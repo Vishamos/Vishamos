@@ -1,9 +1,9 @@
 # 작업 목록
 
-## 현재 진행 (갱신: 2026-11-29 22:40)
-- 진행 중: Char-7(이슈 #4, developer). 사용자 노션 태그 `[vm-…]` 전환(Doc-4)
-- 마지막 완료: 노션 11-26판 대조(plan_review 정리), Char-6 툰 셰이더(`d9764e8`, 에디터 확인 대기), Data-4 기록기(`b7ebc6a`, 실측 대기), Char-5 정지 Idle 복귀(`bfe64a8`, 실행 확인 대기)
-- 대기: 사용자 — Avatar에서 `MouthSmile_R` → `RightEye` 매핑 해제, `FaceExpression` 대응표의 옛 유니티짱 이름(`EYE_DEF_C`·`BLW_*`·`MTH_*`) 정리, 표정 뼈+블렌드셰이프 방식(Char-4) 답, Char-6 머티리얼 확인, Data-4 기록, Char-5 실행 확인, 커밋 안 한 Unity 변경(MainScene, Prefab, Animations, 서브모듈 모델·머티리얼) 커밋 여부
+## 현재 진행 (갱신: 2026-11-29 23:10)
+- 진행 중: 사용자 노션 태그 `[vm-…]` 전환(Doc-4). Char-4 방식(블렌드셰이프 렌더러 참조+이름 드롭다운, 뼈 Transform 참조+"현재 포즈를 1로 기록") 사용자 답 대기
+- 마지막 완료: Char-7 필터 토글(`d8685a4`, 컴파일만 확인. 실행 확인 대기, #4 확인필요), 노션 11-26판 대조(plan_review 정리), Char-6 툰 셰이더(`d9764e8`, 에디터 확인 대기), Data-4 기록기(`b7ebc6a`, 실측 대기), Char-5 정지 Idle 복귀(`bfe64a8`, 실행 확인 대기)
+- 대기: 사용자 — Char-7 실행 확인(필터 꺼진 채 60fps 손 흔들기·멈춘 손 떨림, 실행 중 `useFilter` 켜도 안 튐, `useRootFilter`만 켜기), Avatar에서 `MouthSmile_R` → `RightEye` 매핑 해제, `FaceExpression` 대응표의 옛 유니티짱 이름(`EYE_DEF_C`·`BLW_*`·`MTH_*`) 정리, 표정 뼈+블렌드셰이프 방식(Char-4) 답, Char-6 머티리얼 확인, Data-4 기록, Char-5 실행 확인, 커밋 안 한 Unity 변경(MainScene, Prefab, Animations, 서브모듈 모델·머티리얼) 커밋 여부
 - 다음: Net-6(명세 01 → Synapse `c424b9e`, §3a·§5b) → Char-4(표정 뼈) → Doc-3
 
 ## 운영 방식
@@ -40,8 +40,9 @@
   - 팔: 지금 "내린 자세" 계산(`ArmDownDir`, `armDownOutAngle`, 아래팔 = 편 팔)을 Idle 회전으로 바꾼다
   - 확인: 손을 키보드 아래로 넣으면 0.5초 뒤 손목·손가락이 Idle 모양으로 풀림, 다시 꺼내면 추적으로 돌아옴. 클립이 비어 있으면 경고 한 줄 후 지금 동작(T자세 기준)
 - [x] Char-6 [P1] 툰 셰이더 `Vishamos/Toon`(HLSL): 2단계 명암, 메시 뒤집기 외곽선, 림라이트. 눈은 URP Unlit 유지. 머티리얼 교체는 사용자(에디터) — 기획: 없음(사용자 요청, plan_review 6-1) / 명세: 05
-- [ ] Char-7 [P1] Body One Euro 필터 토글(#4): `HumanoidCharacter`·`HandTrack`(쓰면 `MainCharacter`도)의 몸 점·루트·손 필터를 인스펙터 체크로 끌 수 있게, 기본 꺼짐(값 그대로 통과). 루트만 필터를 거는 체크(기본 꺼짐)를 따로 둠. 켤 때 쓰는 `minCutoff`를 인스펙터에 노출(지금 코드 상수 1). `poseSmoothTime` 보간은 유지하고 인스펙터에서 바꿀 수 있는지 확인. 필터 중복 정리(Char-1의 필터 부분)도 여기서 — 기획: 없음(이슈 #4, plan_review 2026-11-29) / 명세: 없음(Doc-3에서 02로)
+- [x] Char-7 [P1] Body One Euro 필터 토글(#4): `HumanoidCharacter`·`HandTrack`(쓰면 `MainCharacter`도)의 몸 점·루트·손 필터를 인스펙터 체크로 끌 수 있게, 기본 꺼짐(값 그대로 통과). 루트만 필터를 거는 체크(기본 꺼짐)를 따로 둠. 켤 때 쓰는 `minCutoff`를 인스펙터에 노출(지금 코드 상수 1). `poseSmoothTime` 보간은 유지하고 인스펙터에서 바꿀 수 있는지 확인. 필터 중복 정리(Char-1의 필터 부분)도 여기서 — 기획: 없음(이슈 #4, plan_review 2026-11-29) / 명세: 없음(Doc-3에서 02로)
   - 확인: 컴파일. 실행 확인은 사용자(60fps 트래커로 손 흔들기 따라옴, 멈춘 손 떨림)
+  - 결과(`d8685a4`): 필드 `useFilter`(false)·`useRootFilter`(false)·`minCutoff`(1, 몸·루트·손 공용) — `HumanoidCharacter`·`MainCharacter`. 필터 공통 처리 `EuroPoints`(`OneEuro.cs`), 다시 켤 때 리셋. `poseSmoothTime`은 이미 실행 중 변경 가능
 - [ ] Char-2 [P1] 표정 마무리(`FaceExpression`): uLipSync 마이크 세팅·본인 목소리 프로필 보정, 입을 무엇과 무엇으로 블렌딩할지 결정(지금: 음소 비율 × 음량 × Face jawOpen, 미검증. 지금은 "아"만 동작). 세팅 시 uLipSync `Output Sound Gain` 0(마이크 소리가 방송에 다시 나가지 않게, 안전 규칙 1)·`MicManager` 끄기 — 기획: 없음(사용자 요청, plan_review 4-2·4-3)
   - 모델 한계(유니티짱): 한쪽 눈 감기·한쪽 눈썹 없음, 눈 뼈 없음(동공 안 움직임). 최종 모델 요구사항으로 Doc-3에 적는다
 - [x] Char-3 [P1] 시선(동공 UV): `EyeGaze`(계산) + `EyeGazeDriver`(추상) + `EyeGazeUvDriver`(`_BaseMap` Offset). 새 파일만, `HumanoidCharacter`·`FaceExpression`은 고치지 않음 — 기획: `[Vishamos-Character-Concept]` / 명세: 04 1e, §1a
