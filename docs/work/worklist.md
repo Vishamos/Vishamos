@@ -1,14 +1,14 @@
 # 작업 목록
 
 ## 현재 진행 (갱신: 2026-11-29 23:40)
-- 진행 중: Char-4 방식 의논(블렌드셰이프 = 렌더러 참조+이름 드롭다운, 비면 이름 검색: 사용자 동의. 뼈 포즈 기록 방식은 설명 후 답 대기). Char-6 툰 셰이더 관련 사용자 의견 대기
+- 진행 중: Char-4(표정 대응표 실행 쪽, Developer) → Char-8(에디터 쪽). Char-6 툰 셰이더 관련 사용자 의견 대기
 - 마지막 완료: 사용자 Unity 변경 커밋(`ada2013` 프리팹·씬, `6005730` 서브모듈 `0143374`), Char-7 필터 토글(`d8685a4`, 사용자 확인: 이전보다 빨리 따라옴), Char-5 정지 Idle 복귀(사용자 확인: 정상), Avatar `RightEye` 매핑 해제·옛 대응표 정리(사용자)
 - 대기: 사용자 — Data-4 FaceRecorder를 Vishamos 프리팹 루트(FaceReceiver와 같은 오브젝트)에 붙여 10∼20분 기록, 노션 태그 `[vm-…]` 전환(나중에), push 6건(push 전 security)
-- 다음: Char-4 명세(04 1c·1d) → Net-6 → Doc-3
+- 다음: Char-8 → Net-6 → Doc-3
 
 ## 운영 방식
 - 형식·완료 처리는 `visha-common:design-work` 5절. worklist는 메인 스레드만 고친다.
-- 영역: Net(연결), Data(수신 데이터), Char(캐릭터 적용), Doc(문서), Fix(명세 밖 버그), QA(검증 도구). 다음 번호: Net-7, Data-5, Char-8, Doc-7, Fix-5, QA-2.
+- 영역: Net(연결), Data(수신 데이터), Char(캐릭터 적용), Doc(문서), Fix(명세 밖 버그), QA(검증 도구). 다음 번호: Net-7, Data-5, Char-9, Doc-7, Fix-5, QA-2.
 - 기획 근거가 없으면 `기획: 없음(AI 발견)` 또는 `기획: 없음(사용자 요청, plan_review <번호>)`.
 
 ## 올린 이슈
@@ -49,7 +49,9 @@
   - 모델 한계(유니티짱): 한쪽 눈 감기·한쪽 눈썹 없음, 눈 뼈 없음(동공 안 움직임). 최종 모델 요구사항으로 Doc-3에 적는다
 - [x] Char-3 [P1] 시선(동공 UV): `EyeGaze`(계산) + `EyeGazeDriver`(추상) + `EyeGazeUvDriver`(`_BaseMap` Offset). 새 파일만, `HumanoidCharacter`·`FaceExpression`은 고치지 않음 — 기획: `[Vishamos-Character-Concept]` / 명세: 04 1e, §1a
   - 확인: 새 모델 Eye 메시에 붙이고 시선을 옮기면 동공이 따라옴, 깜빡여도 안 튐, Face 끊기면 가운데로
-- [ ] Char-4 [P2] 뼈 표정 채널: Face 값 → 표정 뼈 회전·이동·크기 대응표(`FaceExpression`은 지금 블렌드셰이프만). 모델 나온 뒤 — 기획: `[Vishamos-Character-Concept]` / 명세: 04 1d
+- [ ] Char-4 [P1] 표정 대응표 실행 쪽(`FaceExpression`): 줄 = 출력 하나, 종류 `BlendShape`/`Bone`, 렌더러·뼈 참조, 비면 이름으로 찾기, 뼈 포즈 보간, 경고(Humanoid 뼈, 같은 대상 중복). 기존 `target` 칸 이름 유지(프리팹 호환) — 기획: `[vm-Character-Concept]` / 명세: 04 §1b(1b-1∼1b-4, 1b-7∼1b-9)
+  - 확인: 컴파일. 지금 프리팹으로 플레이하면 지금과 같은 표정(jawOpen·mouthSmile)
+- [ ] Char-8 [P1] 표정 대응표 에디터 쪽: 블렌드셰이프 이름 드롭다운, 자동 찾기 버튼, `Bone` 줄 "현재 포즈를 1로 기록" 버튼. 새 에디터 파일의 `.meta`는 사용자 에디터 포커스 필요. Char-4 뒤 — 기획: `[vm-Character-Concept]` / 명세: 04 §1b(1b-2, 1b-5, 1b-6)
 - [ ] Char-1 [P2] `MainCharacter`(기즈모)와 `HumanoidCharacter` 정리: `MainCharacter` 내부 HandTrack 중복(필터 중복은 Char-7). 기즈모 테스트를 계속 쓸지 정한 뒤 — 기획: 없음(AI 발견)
 
 ## QA. 검증 도구
