@@ -33,7 +33,7 @@
 | 1e-3 | 스무딩은 `HumanoidCharacter`의 `poseSmoothTime`과 같은 시간 상수 보간(값은 `EyeGaze` 인스펙터) | AI 제안 | 머리 회전 3-6과 같은 방식 |
 | 1e-4 | `eyeBlink` 두 눈 평균이 0.5를 넘으면 직전 시선을 유지한다(감는 동안 시선 값이 튐) | AI 제안 | ARKit 동작 |
 | 1e-5 | Face 신호 없음: 0.5초 유지 후 0.5초에 걸쳐 가운데(0,0)로 | 확정(사용자 답변) | plan_review 3-5와 같은 규칙 |
-| 1e-6 | UV 적용(`EyeGazeUvDriver`): 대상 Renderer, 머티리얼 슬롯, 속성 이름(기본 `_BaseMap`), 축별 최대 이동량(기본 0.15, 부호로 방향 뒤집기). 시작할 때 원래 Offset을 저장하고 그 기준으로 더한다. 머티리얼은 인스턴스(`Renderer.materials`)로 바꿔 에셋 원본을 건드리지 않는다. 텍스처 Wrap Mode는 Clamp, 가장자리는 흰색이어야 한다 | AI 제안 | 2026-11-26 대화. 툰 셰이더도 `_BaseMap` Tiling/Offset을 유지하면 그대로 쓴다(2c) |
+| 1e-6 | UV 적용(`EyeGazeUvDriver`): 대상 Renderer, 머티리얼 슬롯, 속성 이름(기본 `_BaseMap`), 축별 최대 이동량(기본 0.15, 부호로 방향 뒤집기. 방향은 모델 UV 배치에 따라 다르므로 새 모델마다 가로·세로를 각각 실행 화면에서 확인한다). 시작할 때 원래 Offset을 저장하고 그 기준으로 더한다. 머티리얼은 인스턴스(`Renderer.materials`)로 바꿔 에셋 원본을 건드리지 않는다. 텍스처 Wrap Mode는 Clamp, 가장자리는 흰색이어야 한다 | AI 제안 | 2026-11-26 대화. 툰 셰이더도 `_BaseMap` Tiling/Offset을 유지하면 그대로 쓴다(2c) |
 
 - 1c·1d·1e는 한 모델에서 섞어 쓸 수 있다. 어느 표정을 어느 방식으로 할지는 모델이 정한다.
 - Face 값의 왼쪽/오른쪽은 저장값 기준(거울, 캐릭터 기준)이다(명세 01 4.4h). 외눈처럼 한쪽만 쓰는 모델은 대응표에서 한쪽 값만 연결한다.
@@ -68,6 +68,6 @@
 |---|---|---|
 | 1a Humanoid, 1c 블렌드셰이프, 1f 모음 | 구현됨(테스트) | `HumanoidCharacter`, `FaceExpression` |
 | 1d 표정 뼈 (Char-4) | 미착수 | |
-| 1e 시선 (Char-3) | 완료(UV 드라이버) | `e21e993`. 2026-11-26 `Vishamos_Default`로 실행 확인, 기본 부호로 거울 방향 일치. 이 모델의 Max Offset은 (0.6, 0.5)(사용자 조절). 눈 머티리얼 URP Unlit |
+| 1e 시선 (Char-3) | 완료(UV 드라이버) | `e21e993`. 2026-11-26 `Vishamos_Default`로 실행 확인, 가로는 기본 부호로 거울 방향 일치, 세로는 반대여서 부호 반전. 이 모델의 Max Offset은 (0.6, -0.5)(사용자 조절). 눈 머티리얼 URP Unlit |
 | Face 값 기록·범위 측정 (Data-4) | 미착수 | |
 | URP 툰 셰이더 | 미착수 | 요청 시 |
