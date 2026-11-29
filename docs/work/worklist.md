@@ -1,10 +1,10 @@
 # 작업 목록
 
-## 현재 진행 (갱신: 2026-11-29 23:10)
-- 진행 중: 사용자 노션 태그 `[vm-…]` 전환(Doc-4). Char-4 방식(블렌드셰이프 렌더러 참조+이름 드롭다운, 뼈 Transform 참조+"현재 포즈를 1로 기록") 사용자 답 대기
-- 마지막 완료: Char-7 필터 토글(`d8685a4`, 컴파일만 확인. 실행 확인 대기, #4 확인필요), 노션 11-26판 대조(plan_review 정리), Char-6 툰 셰이더(`d9764e8`, 에디터 확인 대기), Data-4 기록기(`b7ebc6a`, 실측 대기), Char-5 정지 Idle 복귀(`bfe64a8`, 실행 확인 대기)
-- 대기: 사용자 — Char-7 실행 확인(필터 꺼진 채 60fps 손 흔들기·멈춘 손 떨림, 실행 중 `useFilter` 켜도 안 튐, `useRootFilter`만 켜기), Avatar에서 `MouthSmile_R` → `RightEye` 매핑 해제, `FaceExpression` 대응표의 옛 유니티짱 이름(`EYE_DEF_C`·`BLW_*`·`MTH_*`) 정리, 표정 뼈+블렌드셰이프 방식(Char-4) 답, Char-6 머티리얼 확인, Data-4 기록, Char-5 실행 확인, 커밋 안 한 Unity 변경(MainScene, Prefab, Animations, 서브모듈 모델·머티리얼) 커밋 여부
-- 다음: Net-6(명세 01 → Synapse `c424b9e`, §3a·§5b) → Char-4(표정 뼈) → Doc-3
+## 현재 진행 (갱신: 2026-11-29 23:40)
+- 진행 중: Char-4 방식 의논(블렌드셰이프 = 렌더러 참조+이름 드롭다운, 비면 이름 검색: 사용자 동의. 뼈 포즈 기록 방식은 설명 후 답 대기). Char-6 툰 셰이더 관련 사용자 의견 대기
+- 마지막 완료: 사용자 Unity 변경 커밋(`ada2013` 프리팹·씬, `6005730` 서브모듈 `0143374`), Char-7 필터 토글(`d8685a4`, 사용자 확인: 이전보다 빨리 따라옴), Char-5 정지 Idle 복귀(사용자 확인: 정상), Avatar `RightEye` 매핑 해제·옛 대응표 정리(사용자)
+- 대기: 사용자 — Data-4 FaceRecorder를 Vishamos 프리팹 루트(FaceReceiver와 같은 오브젝트)에 붙여 10∼20분 기록, 노션 태그 `[vm-…]` 전환(나중에), push 6건(push 전 security)
+- 다음: Char-4 명세(04 1c·1d) → Net-6 → Doc-3
 
 ## 운영 방식
 - 형식·완료 처리는 `visha-common:design-work` 5절. worklist는 메인 스레드만 고친다.
@@ -38,10 +38,12 @@
   - Idle: 인스펙터 필드로 클립 받기(`Assets/Imports/Animation/Idle.fbx`의 `Idle_OneFrame`, Humanoid). `Start`에서 ① T자세 저장(`CaptureRestPose`) ② 클립 1회 샘플링(`SampleAnimation`, 안 되면 Playables `Evaluate(0)`) ③ 팔·손·손가락 로컬 회전 저장 ④ T자세로 되돌림. 순서가 바뀌면 방향 계산 기준이 틀어진다(03 1c). Controller는 넣지 않는다
   - 손: 지금 `ApplyHand`(`HumanoidCharacter.cs:486`)는 손 미검출 또는 손목 안 보임이면 이전 회전 유지 → 키보드 아래에서 꺾인 채 남음. 팔과 같이 안 보인 시간을 재 0.5초(`armDownDelay`) 뒤 `armDownDuration`에 걸쳐 Idle 로컬 회전으로 보간(아래팔 기준이라 팔이 내려가도 붙어 감)
   - 팔: 지금 "내린 자세" 계산(`ArmDownDir`, `armDownOutAngle`, 아래팔 = 편 팔)을 Idle 회전으로 바꾼다
+  - 사용자 실행 확인(2026-11-29): 정상
   - 확인: 손을 키보드 아래로 넣으면 0.5초 뒤 손목·손가락이 Idle 모양으로 풀림, 다시 꺼내면 추적으로 돌아옴. 클립이 비어 있으면 경고 한 줄 후 지금 동작(T자세 기준)
 - [x] Char-6 [P1] 툰 셰이더 `Vishamos/Toon`(HLSL): 2단계 명암, 메시 뒤집기 외곽선, 림라이트. 눈은 URP Unlit 유지. 머티리얼 교체는 사용자(에디터) — 기획: 없음(사용자 요청, plan_review 6-1) / 명세: 05
 - [x] Char-7 [P1] Body One Euro 필터 토글(#4): `HumanoidCharacter`·`HandTrack`(쓰면 `MainCharacter`도)의 몸 점·루트·손 필터를 인스펙터 체크로 끌 수 있게, 기본 꺼짐(값 그대로 통과). 루트만 필터를 거는 체크(기본 꺼짐)를 따로 둠. 켤 때 쓰는 `minCutoff`를 인스펙터에 노출(지금 코드 상수 1). `poseSmoothTime` 보간은 유지하고 인스펙터에서 바꿀 수 있는지 확인. 필터 중복 정리(Char-1의 필터 부분)도 여기서 — 기획: 없음(이슈 #4, plan_review 2026-11-29) / 명세: 없음(Doc-3에서 02로)
   - 확인: 컴파일. 실행 확인은 사용자(60fps 트래커로 손 흔들기 따라옴, 멈춘 손 떨림)
+  - 사용자 실행 확인(2026-11-29): 이전보다 꽤 빨리 따라옴
   - 결과(`d8685a4`): 필드 `useFilter`(false)·`useRootFilter`(false)·`minCutoff`(1, 몸·루트·손 공용) — `HumanoidCharacter`·`MainCharacter`. 필터 공통 처리 `EuroPoints`(`OneEuro.cs`), 다시 켤 때 리셋. `poseSmoothTime`은 이미 실행 중 변경 가능
 - [ ] Char-2 [P1] 표정 마무리(`FaceExpression`): uLipSync 마이크 세팅·본인 목소리 프로필 보정, 입을 무엇과 무엇으로 블렌딩할지 결정(지금: 음소 비율 × 음량 × Face jawOpen, 미검증. 지금은 "아"만 동작). 세팅 시 uLipSync `Output Sound Gain` 0(마이크 소리가 방송에 다시 나가지 않게, 안전 규칙 1)·`MicManager` 끄기 — 기획: 없음(사용자 요청, plan_review 4-2·4-3)
   - 모델 한계(유니티짱): 한쪽 눈 감기·한쪽 눈썹 없음, 눈 뼈 없음(동공 안 움직임). 최종 모델 요구사항으로 Doc-3에 적는다
