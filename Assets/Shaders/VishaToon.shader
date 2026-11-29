@@ -19,6 +19,9 @@ Shader "Vishamos/Toon"
         _RimColor ("Rim Color (A = Strength)", Color) = (1, 1, 1, 0.5)
         _RimWidth ("Rim Width", Range(0, 1)) = 0.3
         _RimSoftness ("Rim Softness", Range(0.001, 0.5)) = 0.05
+        [Enum(Normal, 0, Silhouette, 1)] _RimMode ("Rim Mode", Float) = 1
+        _RimPixelWidth ("Rim Pixel Width (Silhouette)", Range(0, 20)) = 4
+        _RimDepthThreshold ("Rim Depth Threshold m (Silhouette)", Float) = 0.1
     }
 
     SubShader
@@ -45,6 +48,9 @@ Shader "Vishamos/Toon"
             half4 _RimColor;
             half _RimWidth;
             half _RimSoftness;
+            float _RimMode;
+            float _RimPixelWidth;
+            float _RimDepthThreshold;
         CBUFFER_END
 
         TEXTURE2D(_BaseMap);
@@ -66,6 +72,7 @@ Shader "Vishamos/Toon"
             #pragma multi_compile_instancing
 
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareDepthTexture.hlsl"
 
             struct Attributes
             {
@@ -100,6 +107,23 @@ Shader "Vishamos/Toon"
                 return output;
             }
 
+            // 명세 05 §4d. 투시 카메라 기준(직교 카메라는 깊이 선형화가 다름)
+            half SilhouetteRimMask(float2 pixelPosition, float3 positionWS, half3 normalWS)
+            {
+                float3 normalVS = TransformWorldToViewDir(normalWS);
+                float2 directionCS = mul((float2x2)UNITY_MATRIX_P, normalVS.xy);
+            #if UNITY_UV_STARTS_AT_TOP
+                directionCS.y = -directionCS.y;
+            #endif
+                float2 direction = directionCS * rsqrt(max(dot(directionCS, directionCS), 1e-8));
+
+                float2 samplePixel = pixelPosition + direction * _RimPixelWidth;
+                float2 sampleUV = saturate(GetNormalizedScreenSpaceUV(samplePixel));
+                float sceneDepth = LinearEyeDepth(SampleSceneDepth(sampleUV), _ZBufferParams);
+                float selfDepth = LinearEyeDepth(positionWS, GetWorldToViewMatrix());
+                return sceneDepth - selfDepth > _RimDepthThreshold ? 1.0h : 0.0h;
+            }
+
             half4 Frag(Varyings input) : SV_Target
             {
                 UNITY_SETUP_INSTANCE_ID(input);
@@ -117,9 +141,17 @@ Shader "Vishamos/Toon"
                 half3 color = albedo * shade * mainLight.color;
                 color += albedo * SampleSH(normalWS) * _AmbientStrength;
 
-                half rim = 1.0h - saturate(dot(normalWS, viewDirWS));
-                half rimEdge = 1.0h - _RimWidth;
-                half rimMask = smoothstep(rimEdge - _RimSoftness, rimEdge + _RimSoftness, rim);
+                half rimMask;
+                if (_RimMode > 0.5)
+                {
+                    rimMask = SilhouetteRimMask(input.positionCS.xy, input.positionWS, normalWS);
+                }
+                else
+                {
+                    half rim = 1.0h - saturate(dot(normalWS, viewDirWS));
+                    half rimEdge = 1.0h - _RimWidth;
+                    rimMask = smoothstep(rimEdge - _RimSoftness, rimEdge + _RimSoftness, rim);
+                }
                 color += _RimColor.rgb * _RimColor.a * rimMask;
 
                 return half4(color, 1.0h);
