@@ -1,10 +1,10 @@
 # 작업 목록
 
-## 현재 진행 (갱신: 2026-11-30 00:20)
-- 진행 중: Char-8(표정 대응표 에디터 쪽, Developer). 툰 셰이더 눈가·입가 림 색 방식 사용자 답 대기(마스크+두 번째 림 색 / 정점 색 / 실루엣 림)
-- 마지막 완료: Char-4 표정 대응표 실행 쪽(`433a30b`, 컴파일만 확인), 명세 04 §1b(`46565d3`), 사용자 Unity 변경 커밋(`ada2013` 프리팹·씬, `6005730` 서브모듈 `0143374`), Char-7 필터 토글(`d8685a4`, 사용자 확인: 이전보다 빨리 따라옴), Char-5 정지 Idle 복귀(사용자 확인: 정상), Avatar `RightEye` 매핑 해제·옛 대응표 정리(사용자)
-- 대기: 사용자 — Char-4 실행 확인(지금 프리팹 표정 그대로, `Bone` 줄 시험), Data-4 FaceRecorder를 Vishamos 프리팹 루트(FaceReceiver와 같은 오브젝트)에 붙여 10∼20분 기록, 노션 태그 `[vm-…]` 전환(나중에), push 6건(push 전 security)
-- 다음: Char-8 → Net-6 → Doc-3
+## 현재 진행 (갱신: 2026-11-30 00:50)
+- 진행 중: 없음. 툰 셰이더 눈가·입가 림 방식 사용자 답 대기(마스크+두 번째 림 색 / 정점 색 / 실루엣 림, 명세 05 §4에 추가 예정)
+- 마지막 완료: Char-8 표정 대응표 에디터(`a02f9f1`, 컴파일 확인), Char-4 실행 쪽(`433a30b`), 명세 04 §1b(`46565d3`), Char-7 필터 토글(사용자 확인)
+- 대기: 사용자 — Char-4·8 확인(기존 jawOpen·mouthSmile 표정 그대로, 자동 찾기 "추가 0개"·Ctrl+Z, 렌더러 지정 시 드롭다운. 뼈 줄·포즈 기록은 표정 뼈 모델이 나온 뒤 확인해도 됨), Data-4 FaceRecorder를 Vishamos 프리팹 루트에 붙여 10∼20분 기록, 노션 태그 `[vm-…]` 전환(나중에), push 11건(push 전 security)
+- 다음: 툰 림 작업(답 후) → Net-6 → Doc-3. Char-4·8 확인 후 명세 04 구현 현황 갱신
 
 ## 운영 방식
 - 형식·완료 처리는 `visha-common:design-work` 5절. worklist는 메인 스레드만 고친다.
@@ -52,7 +52,8 @@
 - [x] Char-4 [P1] 표정 대응표 실행 쪽(`FaceExpression`): 줄 = 출력 하나, 종류 `BlendShape`/`Bone`, 렌더러·뼈 참조, 비면 이름으로 찾기, 뼈 포즈 보간, 경고(Humanoid 뼈, 같은 대상 중복). 기존 `target` 칸 이름 유지(프리팹 호환) — 기획: `[vm-Character-Concept]` / 명세: 04 §1b(1b-1∼1b-4, 1b-7∼1b-9)
   - 확인: 컴파일. 지금 프리팹으로 플레이하면 지금과 같은 표정(jawOpen·mouthSmile)
   - 결과(`433a30b`): 새 칸 `kind`(BlendShape)·`renderer`·`bone`·`rotation`·`position`·`scale`(1,1,1). 뼈 이름은 `target` 칸을 같이 씀. 렌더러를 지정하면 그 렌더러에서만 찾음. 경고는 종류별 한 줄(없는 대상 / Humanoid 뼈 / 같은 대상 중복). 기존 프리팹 줄의 `scale`이 1로 채워지는지 미확인(Bone으로 바꿀 때 확인)
-- [ ] Char-8 [P1] 표정 대응표 에디터 쪽: 블렌드셰이프 이름 드롭다운, 자동 찾기 버튼, `Bone` 줄 "현재 포즈를 1로 기록" 버튼. 새 에디터 파일의 `.meta`는 사용자 에디터 포커스 필요. Char-4 뒤 — 기획: `[vm-Character-Concept]` / 명세: 04 §1b(1b-2, 1b-5, 1b-6)
+- [x] Char-8 [P1] 표정 대응표 에디터 쪽: 블렌드셰이프 이름 드롭다운, 자동 찾기 버튼, `Bone` 줄 "현재 포즈를 1로 기록" 버튼. 새 에디터 파일의 `.meta`는 사용자 에디터 포커스 필요. Char-4 뒤 — 기획: `[vm-Character-Concept]` / 명세: 04 §1b(1b-2, 1b-5, 1b-6)
+  - 결과(`a02f9f1`): `Assets/Editor/FaceExpressionEditor.cs`(자동 찾기 버튼, 플레이 중에도 사용 가능)·`FaceExpressionMappingDrawer.cs`(종류별 칸, 드롭다운, 목록에 없는 이름은 `(목록에 없음)` 표시, scale 0 경고, 포즈 기록 버튼은 원본이 FBX일 때만·플레이 중 비활성). 여러 렌더러에 같은 이름이면 렌더러마다 한 줄. 자동 찾기는 Humanoid 뼈를 거르지 않음(실행 때 경고)
 - [ ] Char-1 [P2] `MainCharacter`(기즈모)와 `HumanoidCharacter` 정리: `MainCharacter` 내부 HandTrack 중복(필터 중복은 Char-7). 기즈모 테스트를 계속 쓸지 정한 뒤 — 기획: 없음(AI 발견)
 
 ## QA. 검증 도구
