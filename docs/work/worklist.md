@@ -1,14 +1,14 @@
 # 작업 목록
 
 ## 현재 진행 (갱신: 2026-11-30 00:50)
-- 진행 중: 없음. 툰 셰이더 눈가·입가 림 방식 사용자 답 대기(마스크+두 번째 림 색 / 정점 색 / 실루엣 림, 명세 05 §4에 추가 예정)
+- 진행 중: Char-9 실루엣 림(Developer)
 - 마지막 완료: Char-4·8 사용자 확인(표정 그대로, 자동 찾기, 드롭다운 정상, 2026-11-30), Char-8 표정 대응표 에디터(`a02f9f1`, 컴파일 확인), Char-4 실행 쪽(`433a30b`), 명세 04 §1b(`46565d3`), Char-7 필터 토글(사용자 확인)
 - 대기: 사용자 — Char-4·8 뼈 줄·포즈 기록 확인(표정 뼈 모델이 나온 뒤), Data-4 FaceRecorder를 Vishamos 프리팹 루트에 붙여 10∼20분 기록, 노션 태그 `[vm-…]` 전환(나중에), push 11건(push 전 security)
-- 다음: 툰 림 작업(답 후) → Net-6 → Doc-3
+- 다음: Char-9 후 사용자 에디터 설정(명세 05 4g)·머티리얼 비교 → Net-6 → Doc-3
 
 ## 운영 방식
 - 형식·완료 처리는 `visha-common:design-work` 5절. worklist는 메인 스레드만 고친다.
-- 영역: Net(연결), Data(수신 데이터), Char(캐릭터 적용), Doc(문서), Fix(명세 밖 버그), QA(검증 도구). 다음 번호: Net-7, Data-5, Char-9, Doc-7, Fix-5, QA-2.
+- 영역: Net(연결), Data(수신 데이터), Char(캐릭터 적용), Doc(문서), Fix(명세 밖 버그), QA(검증 도구). 다음 번호: Net-7, Data-5, Char-10, Doc-7, Fix-5, QA-2.
 - 기획 근거가 없으면 `기획: 없음(AI 발견)` 또는 `기획: 없음(사용자 요청, plan_review <번호>)`.
 
 ## 올린 이슈
@@ -45,6 +45,8 @@
   - 확인: 컴파일. 실행 확인은 사용자(60fps 트래커로 손 흔들기 따라옴, 멈춘 손 떨림)
   - 사용자 실행 확인(2026-11-29): 이전보다 꽤 빨리 따라옴
   - 결과(`d8685a4`): 필드 `useFilter`(false)·`useRootFilter`(false)·`minCutoff`(1, 몸·루트·손 공용) — `HumanoidCharacter`·`MainCharacter`. 필터 공통 처리 `EuroPoints`(`OneEuro.cs`), 다시 켤 때 리셋. `poseSmoothTime`은 이미 실행 중 변경 가능
+- [ ] Char-9 [P1] 툰 셰이더 실루엣 림: `_RimMode`(Normal / Silhouette, 기본 Silhouette), 깊이 텍스처로 바깥 윤곽에만 림, `_RimPixelWidth`·`_RimDepthThreshold`. `Assets/Shaders/VishaToon.shader`만 — 기획: 없음(사용자 요청, plan_review 2026-11-30) / 명세: 05 §4(4c∼4g)
+  - 확인: 셰이더 컴파일(에디터 Console 오류 없음은 사용자). 에디터 설정 4g 후 두 머티리얼 비교(사용자)
 - [ ] Char-2 [P1] 표정 마무리(`FaceExpression`): uLipSync 마이크 세팅·본인 목소리 프로필 보정, 입을 무엇과 무엇으로 블렌딩할지 결정(지금: 음소 비율 × 음량 × Face jawOpen, 미검증. 지금은 "아"만 동작). 세팅 시 uLipSync `Output Sound Gain` 0(마이크 소리가 방송에 다시 나가지 않게, 안전 규칙 1)·`MicManager` 끄기 — 기획: 없음(사용자 요청, plan_review 4-2·4-3)
   - 모델 한계(유니티짱): 한쪽 눈 감기·한쪽 눈썹 없음, 눈 뼈 없음(동공 안 움직임). 최종 모델 요구사항으로 Doc-3에 적는다
 - [x] Char-3 [P1] 시선(동공 UV): `EyeGaze`(계산) + `EyeGazeDriver`(추상) + `EyeGazeUvDriver`(`_BaseMap` Offset). 새 파일만, `HumanoidCharacter`·`FaceExpression`은 고치지 않음 — 기획: `[Vishamos-Character-Concept]` / 명세: 04 1e, §1a
