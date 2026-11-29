@@ -136,31 +136,39 @@ MonoBehaviour:
     sources: 2b0000002c000000
     inMin: 0.1
     inMax: 0.6
+    kind: 0
+    renderer: {fileID: 8628422383363779207}
     maxWeight: 100
+    bone: {fileID: 0}
+    rotation: {x: 0, y: 0, z: 0}
+    position: {x: 0, y: 0, z: 0}
+    scale: {x: 1, y: 1, z: 1}
   - target: jawOpen
     sources: 18000000
     inMin: 0.1
     inMax: 0.7
+    kind: 0
+    renderer: {fileID: 0}
     maxWeight: 100
+    bone: {fileID: 0}
+    rotation: {x: 0, y: 0, z: 0}
+    position: {x: 0, y: 0, z: 0}
+    scale: {x: 1, y: 1, z: 1}
+  - target: jawOpen
+    sources: 18000000
+    inMin: 0.1
+    inMax: 0.7
+    kind: 1
+    renderer: {fileID: 0}
+    maxWeight: 100
+    bone: {fileID: 7806157952970447217}
+    rotation: {x: 0, y: 0, z: 0}
+    position: {x: 0, y: 0, z: 0}
+    scale: {x: 1, y: 1, z: 1}
   lipSync: {fileID: 0}
   jawMin: 0.05
   jawMax: 0.5
-  vowels:
-  - phoneme: A
-    target: MTH_A
-    maxWeight: 100
-  - phoneme: I
-    target: MTH_I
-    maxWeight: 100
-  - phoneme: U
-    target: MTH_U
-    maxWeight: 100
-  - phoneme: E
-    target: MTH_E
-    maxWeight: 100
-  - phoneme: O
-    target: MTH_O
-    maxWeight: 100
+  vowels: []
   smoothTime: 0.05
   holdTime: 0.5
   returnDuration: 0.5
@@ -275,8 +283,18 @@ SkinnedMeshRenderer:
   m_CorrespondingSourceObject: {fileID: -4690563698735411091, guid: 8da50d1392f03e94796db05e21631002, type: 3}
   m_PrefabInstance: {fileID: 8520591467375115430}
   m_PrefabAsset: {fileID: 0}
+--- !u!4 &7806157952970447217 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -7319981589180783145, guid: 8da50d1392f03e94796db05e21631002, type: 3}
+  m_PrefabInstance: {fileID: 8520591467375115430}
+  m_PrefabAsset: {fileID: 0}
 --- !u!4 &8193597719372323661 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 8da50d1392f03e94796db05e21631002, type: 3}
+  m_PrefabInstance: {fileID: 8520591467375115430}
+  m_PrefabAsset: {fileID: 0}
+--- !u!137 &8628422383363779207 stripped
+SkinnedMeshRenderer:
+  m_CorrespondingSourceObject: {fileID: -9114889020240603615, guid: 8da50d1392f03e94796db05e21631002, type: 3}
   m_PrefabInstance: {fileID: 8520591467375115430}
   m_PrefabAsset: {fileID: 0}
