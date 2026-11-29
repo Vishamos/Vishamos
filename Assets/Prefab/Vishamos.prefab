@@ -71,6 +71,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3ae83224174d87d4c86ac8730ea6ebaa, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::HumanoidCharacter
+  useFilter: 0
+  useRootFilter: 0
+  minCutoff: 1
   beta: 0
   visibleThreshold: 0.65
   poseSmoothTime: 0.05
@@ -123,29 +126,19 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 4756916845269254186}
-  m_Enabled: 0
+  m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 3025142091c92cd4a9adcd5398daef0d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FaceExpression
   mappings:
-  - target: EYE_DEF_C
-    sources: 0800000009000000
-    inMin: 0.1
-    inMax: 0.8
-    maxWeight: 100
-  - target: MTH_SMILE1
+  - target: mouthSmile
     sources: 2b0000002c000000
     inMin: 0.1
     inMax: 0.6
     maxWeight: 100
-  - target: BLW_ANG1
-    sources: 0000000001000000
-    inMin: 0.1
-    inMax: 0.6
-    maxWeight: 100
-  - target: BLW_SAP
-    sources: 02000000
+  - target: jawOpen
+    sources: 18000000
     inMin: 0.1
     inMax: 0.7
     maxWeight: 100
@@ -196,6 +189,14 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 4756916845269687306}
     m_Modifications:
+    - target: {fileID: -9114889020240603615, guid: 8da50d1392f03e94796db05e21631002, type: 3}
+      propertyPath: 'm_BlendShapeWeights.Array.data[0]'
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -9114889020240603615, guid: 8da50d1392f03e94796db05e21631002, type: 3}
+      propertyPath: 'm_BlendShapeWeights.Array.data[1]'
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 8da50d1392f03e94796db05e21631002, type: 3}
       propertyPath: m_LocalPosition.x
       value: 0
@@ -246,14 +247,14 @@ PrefabInstance:
     m_AddedComponents:
     - targetCorrespondingSourceObject: {fileID: 9128687957997169595, guid: 8da50d1392f03e94796db05e21631002, type: 3}
       insertIndex: -1
-      addedObject: {fileID: 8721512720727898158}
+      addedObject: {fileID: 2272643902789556104}
   m_SourcePrefab: {fileID: 100100000, guid: 8da50d1392f03e94796db05e21631002, type: 3}
 --- !u!1 &617175252623988509 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 9128687957997169595, guid: 8da50d1392f03e94796db05e21631002, type: 3}
   m_PrefabInstance: {fileID: 8520591467375115430}
   m_PrefabAsset: {fileID: 0}
---- !u!114 &8721512720727898158
+--- !u!114 &2272643902789556104
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -268,7 +269,7 @@ MonoBehaviour:
   targetRenderer: {fileID: 5249224509677284555}
   materialIndex: 0
   propertyName: _BaseMap
-  maxOffset: {x: 0.6, y: 0.5}
+  maxOffset: {x: 0.5, y: 0.5}
 --- !u!137 &5249224509677284555 stripped
 SkinnedMeshRenderer:
   m_CorrespondingSourceObject: {fileID: -4690563698735411091, guid: 8da50d1392f03e94796db05e21631002, type: 3}
