@@ -11,16 +11,9 @@ public class HandTrack
     public readonly Vector3[] Pos = new Vector3[PointCount]; // 필터 후
     public bool Visible { get; private set; }
 
-    private readonly EuroVector3[] filter = new EuroVector3[PointCount];
+    private readonly EuroPoints filter = new(PointCount);
     private readonly Vector3[] lastRaw = new Vector3[PointCount];
-    private uint prevTimestamp;
     private bool needReset = true;
-
-    public HandTrack()
-    {
-        for (int i = 0; i < PointCount; i++)
-            filter[i] = new EuroVector3();
-    }
 
     // 트래커 재시작·몸 놓침 때 부른다. 숨기고, 다시 잡히면 초기화한다.
     public void RequestReset()
@@ -29,7 +22,7 @@ public class HandTrack
         Visible = false;
     }
 
-    public void Update(bool detected, Vector3[] raw, uint timestamp, float beta)
+    public void Update(bool detected, Vector3[] raw, uint timestamp, bool useFilter, float minCutoff, float beta)
     {
         Visible = detected;
         if (!detected) // 놓치면 숨기고, 다시 잡히면 이 손만 초기화
@@ -38,26 +31,17 @@ public class HandTrack
             return;
         }
 
-        float dt;
         if (needReset)
         {
-            foreach (EuroVector3 f in filter) f.Reset();
-            dt = 0f;
+            filter.Reset();
             needReset = false;
         }
-        else
-        {
-            // 손은 몸보다 느리게 갱신되어 같은 값이 반복해서 온다. 바뀐 프레임만 필터에 넣는다(Body §3.2)
-            if (SameAsLast(raw))
-                return;
-            dt = (timestamp - prevTimestamp) / 1000f;
-        }
+        // 손은 몸보다 느리게 갱신되어 같은 값이 반복해서 온다. 바뀐 프레임만 필터에 넣는다(Body §3.2)
+        else if (SameAsLast(raw))
+            return;
 
         Array.Copy(raw, lastRaw, PointCount);
-        prevTimestamp = timestamp;
-
-        for (int i = 0; i < PointCount; i++)
-            Pos[i] = filter[i].FilterVector(raw[i], dt, beta);
+        filter.Filter(raw, Pos, timestamp, useFilter, minCutoff, beta);
     }
 
     private bool SameAsLast(Vector3[] raw)

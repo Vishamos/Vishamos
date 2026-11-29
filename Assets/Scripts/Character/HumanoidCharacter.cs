@@ -31,7 +31,13 @@ public class HumanoidCharacter : MonoBehaviour
 {
     private const int BodyPointCount = (int)EBodyParts.max;
 
+    [Header("필터 (One Euro, 이슈 #4)")]
+    [SerializeField] private bool useFilter = false;     // 몸 점·루트·손. 끄면 받은 값 그대로
+    [SerializeField] private bool useRootFilter = false; // useFilter가 꺼져 있어도 루트만 거른다
+    [SerializeField] [Range(0.01f, 5f)] private float minCutoff = 1f;
     [SerializeField] [Range(0.0f, 10f)] private float beta = 0f;
+
+    [Header("몸 점")]
     // 이 값을 넘는 점만 쓴다. 0.5 근처는 MediaPipe 추측값이라 크게 튄다(이슈 #2, 2026-11-23 실측). 화면을 보며 맞춘다
     [SerializeField] [Range(0.0f, 1f)] private float visibleThreshold = 0.65f;
 
@@ -148,19 +154,15 @@ public class HumanoidCharacter : MonoBehaviour
     private readonly HandTrack rightHand = new();
 
     // 몸 필터 (캐릭터 기준 좌표, 골반 원점)
-    private readonly EuroVector3[] bodyFilter = new EuroVector3[BodyPointCount];
+    private readonly EuroPoints bodyFilter = new(BodyPointCount);
     private readonly Vector3[] bodyPos = new Vector3[BodyPointCount];
     private readonly bool[] bodyVisible = new bool[BodyPointCount];
     private int lastRestart;
-    private bool needReset = true;
-    private uint prevTimestamp;
 
     // 루트 필터
-    private readonly EuroVector3 rootFilter = new();
+    private readonly EuroPoints rootFilter = new(1);
     private Vector3 rootPos;          // 캐릭터 기준, 카메라 원점(z 음수)
     private bool hasRoot;
-    private bool rootNeedReset = true;
-    private uint rootPrevTimestamp;
     private Vector3 rootTargetBase;   // 시작할 때 rootTarget의 localPosition (씬에 배치한 자리)
     private Vector3 rootOrigin;       // 원점 (캐릭터 기준 루트 위치)
     private bool needOrigin = true;   // 다음 유효 루트 값으로 원점을 잡는다
@@ -177,12 +179,6 @@ public class HumanoidCharacter : MonoBehaviour
     private float headReturnWeight; // 0 = 추적 회전, 1 = 정면
 
     private float poseLerp = 1f; // 이번 프레임의 보간 비율 (LateUpdate에서 계산)
-
-    private void Awake()
-    {
-        for (int i = 0; i < BodyPointCount; i++)
-            bodyFilter[i] = new EuroVector3();
-    }
 
     private void Start()
     {
@@ -443,8 +439,8 @@ public class HumanoidCharacter : MonoBehaviour
         if (receiver.RestartCount != lastRestart) // 트래커 재시작
         {
             lastRestart = receiver.RestartCount;
-            needReset = true;
-            rootNeedReset = true;
+            bodyFilter.Reset();
+            rootFilter.Reset();
             leftHand.RequestReset();
             rightHand.RequestReset();
         }
@@ -452,33 +448,20 @@ public class HumanoidCharacter : MonoBehaviour
         if (!frame.BodyDetected) // 놓치면 모든 점을 안 보임으로(팔은 내려감), 다시 잡히면 필터 초기화
         {
             System.Array.Clear(bodyVisible, 0, BodyPointCount);
-            needReset = true;
-            rootNeedReset = true;
+            bodyFilter.Reset();
+            rootFilter.Reset();
             leftHand.RequestReset();
             rightHand.RequestReset();
             return;
         }
 
-        float dt;
-        if (needReset)
-        {
-            foreach (EuroVector3 f in bodyFilter) f.Reset();
-            dt = 0f;
-            needReset = false;
-        }
-        else
-            dt = (frame.TimestampMs - prevTimestamp) / 1000f;
-        prevTimestamp = frame.TimestampMs;
-
+        bodyFilter.Filter(frame.PosePosition, bodyPos, frame.TimestampMs, useFilter, minCutoff, beta);
         for (int i = 0; i < BodyPointCount; i++)
-        {
-            bodyPos[i] = bodyFilter[i].FilterVector(frame.PosePosition[i], dt, beta);
             bodyVisible[i] = frame.PoseVisibility[i] > visibleThreshold;
-        }
 
         UpdateRoot(frame);
-        leftHand.Update(frame.LeftHandDetected, frame.LeftHand, frame.TimestampMs, handBeta);
-        rightHand.Update(frame.RightHandDetected, frame.RightHand, frame.TimestampMs, handBeta);
+        leftHand.Update(frame.LeftHandDetected, frame.LeftHand, frame.TimestampMs, useFilter, minCutoff, handBeta);
+        rightHand.Update(frame.RightHandDetected, frame.RightHand, frame.TimestampMs, useFilter, minCutoff, handBeta);
     }
 
     // 루트 위치: 유효한 프레임만 필터에 넣고, 무효면 이전 위치 유지(명세 01 4.3g)
@@ -487,18 +470,7 @@ public class HumanoidCharacter : MonoBehaviour
         if (!frame.RootValid)
             return;
 
-        float dt;
-        if (rootNeedReset)
-        {
-            rootFilter.Reset();
-            dt = 0f;
-            rootNeedReset = false;
-        }
-        else
-            dt = (frame.TimestampMs - rootPrevTimestamp) / 1000f;
-        rootPrevTimestamp = frame.TimestampMs;
-
-        rootPos = rootFilter.FilterVector(frame.Root, dt, beta);
+        rootPos = rootFilter.Filter(frame.Root, frame.TimestampMs, useFilter || useRootFilter, minCutoff, beta);
         hasRoot = true;
 
         if (needOrigin)

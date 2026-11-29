@@ -11,6 +11,10 @@ public class MainCharacter : MonoBehaviour
     private const int HandPointCount = (int)EHandParts.max;
     private const float VisibleThreshold = 0.4f;
 
+    [Header("필터 (One Euro, 이슈 #4)")]
+    [SerializeField] private bool useFilter = false;     // 몸 점·루트·손. 끄면 받은 값 그대로
+    [SerializeField] private bool useRootFilter = false; // useFilter가 꺼져 있어도 루트만 거른다
+    [SerializeField] [Range(0.01f, 5f)] private float minCutoff = 1f;
     [SerializeField] [Range(0.0f, 10f)] private float beta = 0f;
 
     [Header("디버그 기즈모 (에디터 전용)")]
@@ -19,28 +23,18 @@ public class MainCharacter : MonoBehaviour
     [SerializeField] private float handGizmoRadius = 0.008f;
 
     // 필터 결과. 캐릭터 기준 좌표(미러 적용됨). 휴머노이드 적용도 이 값을 쓴다.
-    private readonly EuroVector3[] bodyFilter = new EuroVector3[BodyPointCount];
+    private readonly EuroPoints bodyFilter = new(BodyPointCount);
     private readonly Vector3[] bodyPos = new Vector3[BodyPointCount];      // 골반 원점
     private readonly bool[] bodyVisible = new bool[BodyPointCount];
     private bool hasBody;
 
-    private readonly EuroVector3 rootFilter = new();
+    private readonly EuroPoints rootFilter = new(1);
     private Vector3 rootPos;                                                  // 원점 없음(plan_review 2-9)
-    private uint rootPrevTimestamp;
-    private bool rootNeedReset = true;
 
     private readonly HandTrack leftHand = new();
     private readonly HandTrack rightHand = new();
 
     private int lastRestart;
-    private bool needReset = true;
-    private uint prevTimestamp;
-
-    private void Awake()
-    {
-        for (int i = 0; i < BodyPointCount; i++)
-            bodyFilter[i] = new EuroVector3();
-    }
 
     private void Start()
     {
@@ -67,8 +61,8 @@ public class MainCharacter : MonoBehaviour
         if (receiver.RestartCount != lastRestart) // 트래커 재시작: 전부 초기화
         {
             lastRestart = receiver.RestartCount;
-            needReset = true;
-            rootNeedReset = true;
+            bodyFilter.Reset();
+            rootFilter.Reset();
             leftHand.RequestReset();
             rightHand.RequestReset();
         }
@@ -76,34 +70,21 @@ public class MainCharacter : MonoBehaviour
         if (!frame.BodyDetected) // 몸을 놓치면 표시를 끄고, 다시 잡히면 초기화
         {
             hasBody = false;
-            needReset = true;
-            rootNeedReset = true;
+            bodyFilter.Reset();
+            rootFilter.Reset();
             leftHand.RequestReset();
             rightHand.RequestReset();
             return;
         }
 
-        float dt;
-        if (needReset)
-        {
-            foreach (var f in bodyFilter) f.Reset();
-            dt = 0f;
-            needReset = false;
-        }
-        else
-            dt = (frame.TimestampMs - prevTimestamp) / 1000f;
-        prevTimestamp = frame.TimestampMs;
-
+        bodyFilter.Filter(frame.PosePosition, bodyPos, frame.TimestampMs, useFilter, minCutoff, beta);
         for (int i = 0; i < BodyPointCount; i++)
-        {
-            bodyPos[i] = bodyFilter[i].FilterVector(frame.PosePosition[i], dt, beta);
             bodyVisible[i] = frame.PoseVisibility[i] > VisibleThreshold;
-        }
         hasBody = true;
 
         UpdateRoot(frame);
-        leftHand.Update(frame.LeftHandDetected, frame.LeftHand, frame.TimestampMs, beta);
-        rightHand.Update(frame.RightHandDetected, frame.RightHand, frame.TimestampMs, beta);
+        leftHand.Update(frame.LeftHandDetected, frame.LeftHand, frame.TimestampMs, useFilter, minCutoff, beta);
+        rightHand.Update(frame.RightHandDetected, frame.RightHand, frame.TimestampMs, useFilter, minCutoff, beta);
     }
 
     // 루트 위치: 유효한 프레임만 필터에 넣고, 무효면 이전 위치 유지(명세 01 4.3g)
@@ -112,18 +93,7 @@ public class MainCharacter : MonoBehaviour
         if (!frame.RootValid)
             return;
 
-        float dt;
-        if (rootNeedReset)
-        {
-            rootFilter.Reset();
-            dt = 0f;
-            rootNeedReset = false;
-        }
-        else
-            dt = (frame.TimestampMs - rootPrevTimestamp) / 1000f;
-        rootPrevTimestamp = frame.TimestampMs;
-
-        rootPos = rootFilter.FilterVector(frame.Root, dt, beta);
+        rootPos = rootFilter.Filter(frame.Root, frame.TimestampMs, useFilter || useRootFilter, minCutoff, beta);
     }
 
     private void OnDrawGizmos()
@@ -181,7 +151,7 @@ public class MainCharacter : MonoBehaviour
             Visible = false;
         }
 
-        public void Update(bool detected, Vector3[] raw, uint timestamp, float beta)
+        public void Update(bool detected, Vector3[] raw, uint timestamp, bool useFilter, float minCutoff, float beta)
         {
             Visible = detected;
             if (!detected) // 놓치면 숨기고, 다시 잡히면 이 손만 초기화
@@ -208,8 +178,15 @@ public class MainCharacter : MonoBehaviour
             Array.Copy(raw, lastRaw, HandPointCount);
             prevTimestamp = timestamp;
 
+            if (!useFilter)
+            {
+                Array.Copy(raw, Pos, HandPointCount);
+                needReset = true;
+                return;
+            }
+
             for (int i = 0; i < HandPointCount; i++)
-                Pos[i] = filter[i].FilterVector(raw[i], dt, beta);
+                Pos[i] = filter[i].FilterVector(raw[i], dt, minCutoff, beta);
         }
 
         private bool SameAsLast(Vector3[] raw)
