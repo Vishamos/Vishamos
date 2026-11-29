@@ -1,0 +1,178 @@
+using UnityEditor;
+using UnityEngine;
+
+// 대응표 한 줄: 종류에 맞는 칸만, 블렌드셰이프 이름 드롭다운(명세 04 §1b-2), 값 1 포즈 기록(§1b-6).
+[CustomPropertyDrawer(typeof(FaceExpression.Mapping))]
+public class FaceExpressionMappingDrawer : PropertyDrawer
+{
+    private static readonly string[] CommonFields = { "kind", "sources", "inMin", "inMax" };
+    private static readonly string[] BlendShapeFields = { "renderer", "target", "maxWeight" };
+    private static readonly string[] BoneFields = { "bone", "target", "rotation", "position", "scale" };
+
+    private static float Line => EditorGUIUtility.singleLineHeight;
+    private static float Space => EditorGUIUtility.standardVerticalSpacing;
+    private static float HelpHeight => Line * 2f;
+
+    public override float GetPropertyHeight(SerializedProperty property, GUIContent label)
+    {
+        float h = Line;
+        if (!property.isExpanded)
+            return h;
+        bool bone = IsBone(property);
+        foreach (string name in CommonFields)
+            h += Space + EditorGUI.GetPropertyHeight(property.FindPropertyRelative(name), true);
+        foreach (string name in bone ? BoneFields : BlendShapeFields)
+            h += Space + EditorGUI.GetPropertyHeight(property.FindPropertyRelative(name), true);
+        if (bone)
+        {
+            if (IsScaleZero(property))
+                h += Space + HelpHeight;
+            h += Space + Line;
+        }
+        return h;
+    }
+
+    public override void OnGUI(Rect position, SerializedProperty property, GUIContent label)
+    {
+        EditorGUI.BeginProperty(position, label, property);
+        var rect = new Rect(position.x, position.y, position.width, Line);
+        property.isExpanded = EditorGUI.Foldout(rect, property.isExpanded, label, true);
+        if (property.isExpanded)
+        {
+            EditorGUI.indentLevel++;
+            bool bone = IsBone(property);
+            foreach (string name in CommonFields)
+                rect = Field(rect, property.FindPropertyRelative(name));
+            foreach (string name in bone ? BoneFields : BlendShapeFields)
+            {
+                SerializedProperty p = property.FindPropertyRelative(name);
+                rect = !bone && name == "target" ? ShapePopup(rect, property, p) : Field(rect, p);
+            }
+            if (bone)
+                rect = PoseRecord(rect, property);
+            EditorGUI.indentLevel--;
+        }
+        EditorGUI.EndProperty();
+    }
+
+    private static bool IsBone(SerializedProperty map)
+    {
+        return map.FindPropertyRelative("kind").enumValueIndex == (int)FaceExpression.EOutputKind.Bone;
+    }
+
+    private static bool IsScaleZero(SerializedProperty map)
+    {
+        return map.FindPropertyRelative("scale").vector3Value == Vector3.zero;
+    }
+
+    private static Rect Next(Rect rect, float height)
+    {
+        return new Rect(rect.x, rect.yMax + Space, rect.width, height);
+    }
+
+    private static Rect Field(Rect rect, SerializedProperty p)
+    {
+        rect = Next(rect, EditorGUI.GetPropertyHeight(p, true));
+        EditorGUI.PropertyField(rect, p, true);
+        return rect;
+    }
+
+    private static Rect ShapePopup(Rect rect, SerializedProperty map, SerializedProperty target)
+    {
+        var renderer = map.FindPropertyRelative("renderer").objectReferenceValue as SkinnedMeshRenderer;
+        Mesh mesh = renderer ? renderer.sharedMesh : null;
+        if (!mesh)
+            return Field(rect, target);
+
+        string current = target.stringValue;
+        int count = mesh.blendShapeCount;
+        int index = -1;
+        for (int i = 0; i < count && index < 0; i++)
+        {
+            if (mesh.GetBlendShapeName(i) == current)
+                index = i;
+        }
+        int offset = index < 0 ? 1 : 0;
+        var options = new GUIContent[count + offset];
+        if (offset == 1)
+            options[0] = new GUIContent(current.Length == 0 ? "(비어 있음)" : $"{current} (목록에 없음)");
+        for (int i = 0; i < count; i++)
+            options[i + offset] = new GUIContent(mesh.GetBlendShapeName(i));
+
+        rect = Next(rect, Line);
+        var label = new GUIContent(target.displayName);
+        EditorGUI.BeginProperty(rect, label, target);
+        int selected = index < 0 ? 0 : index;
+        int chosen = EditorGUI.Popup(rect, label, selected, options);
+        if (chosen != selected && chosen >= offset)
+            target.stringValue = mesh.GetBlendShapeName(chosen - offset);
+        EditorGUI.EndProperty();
+        return rect;
+    }
+
+    private static Rect PoseRecord(Rect rect, SerializedProperty map)
+    {
+        if (IsScaleZero(map))
+        {
+            rect = Next(rect, HelpHeight);
+            EditorGUI.HelpBox(EditorGUI.IndentedRect(rect), "scale이 (0,0,0)입니다. 값 1에서 뼈 크기가 0이 됩니다. 보통 (1,1,1)로 고치세요.", MessageType.Warning);
+        }
+
+        rect = Next(rect, Line);
+        Rect line = EditorGUI.IndentedRect(rect);
+        var button = new Rect(line.x, line.y, Mathf.Min(line.width, 150f), Line);
+        var reasonRect = new Rect(button.xMax + 4f, line.y, Mathf.Max(0f, line.xMax - button.xMax - 4f), Line);
+
+        string reason = SourceProblem(map, out Transform bone, out Transform source);
+        using (new EditorGUI.DisabledScope(reason != null))
+        {
+            if (GUI.Button(button, "현재 포즈를 1로 기록"))
+                Record(map, bone, source);
+        }
+        if (reason != null)
+        {
+            int indent = EditorGUI.indentLevel;
+            EditorGUI.indentLevel = 0;
+            EditorGUI.LabelField(reasonRect, new GUIContent(reason, reason), EditorStyles.miniLabel);
+            EditorGUI.indentLevel = indent;
+        }
+        return rect;
+    }
+
+    private static string SourceProblem(SerializedProperty map, out Transform bone, out Transform source)
+    {
+        source = null;
+        bone = map.FindPropertyRelative("bone").objectReferenceValue as Transform;
+        if (!bone && map.serializedObject.targetObject is Component owner)
+            bone = FaceExpressionEditor.FindTransform(owner.GetComponentsInChildren<Transform>(true), map.FindPropertyRelative("target").stringValue);
+
+        if (EditorApplication.isPlaying)
+            return "플레이 중에는 기록할 수 없음";
+        if (!bone)
+            return "뼈를 찾을 수 없음(bone 참조나 target 이름 확인)";
+        Transform found = PrefabUtility.GetCorrespondingObjectFromOriginalSource(bone);
+        if (!found || found == bone)
+            return "모델 원본을 찾을 수 없음(프리팹 연결 끊김)";
+        if (PrefabUtility.GetPrefabAssetType(found.gameObject) != PrefabAssetType.Model)
+            return "원본이 모델(FBX)이 아님(모델에 없는 뼈)";
+        source = found;
+        return null;
+    }
+
+    private static void Record(SerializedProperty map, Transform bone, Transform source)
+    {
+        Vector3 euler = (Quaternion.Inverse(source.localRotation) * bone.localRotation).eulerAngles;
+        map.FindPropertyRelative("rotation").vector3Value = new Vector3(Mathf.DeltaAngle(0f, euler.x), Mathf.DeltaAngle(0f, euler.y), Mathf.DeltaAngle(0f, euler.z));
+        map.FindPropertyRelative("position").vector3Value = bone.localPosition - source.localPosition;
+        Vector3 s = bone.localScale;
+        Vector3 rest = source.localScale;
+        map.FindPropertyRelative("scale").vector3Value = new Vector3(s.x / rest.x, s.y / rest.y, s.z / rest.z);
+        map.serializedObject.ApplyModifiedProperties();
+
+        Undo.RecordObject(bone, "현재 포즈를 1로 기록");
+        bone.localRotation = source.localRotation;
+        bone.localPosition = source.localPosition;
+        bone.localScale = source.localScale;
+        Undo.SetCurrentGroupName("현재 포즈를 1로 기록");
+    }
+}
