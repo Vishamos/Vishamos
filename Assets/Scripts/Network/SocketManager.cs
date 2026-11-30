@@ -23,6 +23,7 @@ public class SocketManager : SingletonMonoBehaviour<SocketManager>
     private const int CloseTimeoutMs = 1000;
     private const int MaxPendingLogs = 20; // 3.6e
     private const float MaxConfigSeconds = 60f;
+    private const int MaxControllerMessageChars = 200; // 3.6m
 
     public EState State { get; private set; } = EState.Waiting;
 
@@ -50,7 +51,8 @@ public class SocketManager : SingletonMonoBehaviour<SocketManager>
     private bool sending;
 
     // 3.6d: Unity 로그와 같은 문장을 컨트롤러에도 보낸다. level은 error·warn·info
-    public static void Report(string level, string message)
+    // controllerMessage가 있으면 컨트롤러 log에는 그 문장을 보낸다(3.6m: 예외 문장·긴 서버 메시지 제외)
+    public static void Report(string level, string message, string controllerMessage = null)
     {
         switch (level)
         {
@@ -61,7 +63,7 @@ public class SocketManager : SingletonMonoBehaviour<SocketManager>
 
         if (pendingLogs.Count >= MaxPendingLogs)
             pendingLogs.RemoveAt(0);
-        pendingLogs.Add(new PendingLog { level = level, message = message, time = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() });
+        pendingLogs.Add(new PendingLog { level = level, message = controllerMessage ?? message, time = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() });
 
         if (Instance && Instance.State == EState.Connected)
             Instance.FlushLogs();
@@ -117,6 +119,7 @@ public class SocketManager : SingletonMonoBehaviour<SocketManager>
             client = new ClientWebSocket();
             connCts = CancellationTokenSource.CreateLinkedTokenSource(token);
             string reason = null;
+            string controllerReason = null; // 3.6m: 예외일 때만 고정 문구 + 종류 이름
 
             try
             {
@@ -156,6 +159,7 @@ public class SocketManager : SingletonMonoBehaviour<SocketManager>
             catch (Exception e)
             {
                 reason = e.Message;
+                controllerReason = $"연결 예외 {e.GetType().Name}";
             }
             finally
             {
@@ -170,7 +174,7 @@ public class SocketManager : SingletonMonoBehaviour<SocketManager>
                     FaceReceiver.Instance.OnDisconnected();
             }
 
-            SetState(EState.Failed, reason);
+            SetState(EState.Failed, reason, controllerReason);
 
             if (stopReason != null)
             {
@@ -275,7 +279,9 @@ public class SocketManager : SingletonMonoBehaviour<SocketManager>
             return;
         }
 
-        Report("warn", $"[Synapse] 에러 {code} {message}");
+        string shortMessage = message != null && message.Length > MaxControllerMessageChars
+            ? message.Substring(0, MaxControllerMessageChars) : message;
+        Report("warn", $"[Synapse] 에러 {code} {message}", $"[Synapse] 에러 {code} {shortMessage}");
     }
 
     // 3.6: 41의 config.get·config.set. 키는 ApplyConfigKey 한 곳에서 처리한다
@@ -460,13 +466,15 @@ public class SocketManager : SingletonMonoBehaviour<SocketManager>
         }
     }
 
-    private void SetState(EState next, string reason = null)
+    private void SetState(EState next, string reason = null, string controllerReason = null)
     {
         if (State == next)
             return;
-        string text = $"[Synapse] {Label(State)} → {Label(next)}{(reason != null ? $" ({reason})" : "")}";
+        string head = $"[Synapse] {Label(State)} → {Label(next)}";
+        string text = reason != null ? $"{head} ({reason})" : head;
+        string controllerText = controllerReason != null ? $"{head} ({controllerReason})" : null;
         State = next;
-        Report("info", text); // 연결성공이면 쌓인 로그를 보낸 뒤 이 줄이 나간다
+        Report("info", text, controllerText); // 연결성공이면 쌓인 로그를 보낸 뒤 이 줄이 나간다
     }
 
     private static string Label(EState s) => s switch
