@@ -33,6 +33,7 @@ OBS로 송출하는 버추얼 캐릭터 프로그램(Unity 6000.3, URP). VishaSy
 | 노션 `VishaSTD / Vishamos` | 기획서 원본(사용자 작성, 읽기 전용). 기획 수준(방향)만 담는다. 명세 근거는 태그 `[Vishamos-…]`와 plan_review "결정됨"(명세에 `확정(대화)`) |
 | 노션 `VishaSTD / 기기 사양` | 송출컴·게임컴 사양, 기기 연결 구성 |
 | `docs/tech_spec/` | 기술 명세(구현 기준)와 명세별 "구현 현황" |
+| `docs/protocol/README.md` | 컨트롤러(41)가 읽는 Vishamos 연동 규약(명세 01 §3.6에서 옮김) |
 | `docs/ARCHITECTURE.md` | 스크립트 구조 |
 | `docs/work/worklist.md` | "현재 진행"과 남은 작업 |
 | `docs/work/plan_review.md` | 사용자 할 일 / 결정됨 / 보류 |
