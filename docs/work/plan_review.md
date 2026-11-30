@@ -8,6 +8,7 @@
 - 0-4 툰 실루엣 림 확인(명세 05 4g): Console 셰이더 오류 없음, Silhouette/Normal 머티리얼 비교 결과 알려 주기
 - 0-5 표정 뼈 모델이 나온 뒤: 표정 대응표 Bone 줄 실행·"현재 포즈를 1로 기록" 확인(명세 04 1b)
 - 0-6 Net-6 연결 확인(명세 01 3.1·3.2d·3.2f): ① 서버를 끈 채 실행 → 대기중 → 연결중 → 연결실패가 약 3초 간격으로 반복, 예외 없음 ② `RegisterTimeoutSeconds`를 1로 두고 실행 → 등록중 → 연결실패(등록 응답 시간 초과) → 재접속(서버가 1초 안에 답하면 생략) ③ 서버 켜고 컨트롤러 없이 연결성공 → Unity 로그에 404가 반복되지 않음 ④ `ServerHost`를 잘못된 값(예: `a b`)으로 → "재접속을 멈춥니다" 한 줄 뒤 재접속 없음. 컨트롤러 쪽(config.get·set, log)은 Controller가 연동한 뒤
+- 0-7 Net-7 보정 키 확인(명세 01 3.6i∼3.6l): ① 컨트롤러 없이 F7(어깨 보일 때 저장, 안 보이면 경고)·F8(얼굴 추적 끄면 경고)·F9·F10(로그 "루트 이동 고정/해제")이 예전처럼 동작 ② 컨트롤러 연동 뒤 `config.set` `{"recenter":"body"}`(head·root도), `{"root_locked":false}`→답에 `root_locked:false`, F10 뒤 `config.get`이 따라 바뀜, `{"recenter":"x"}`→`[설정] recenter 값이 잘못됨`, 보정 키만 보내면 `config.json` 안 바뀜, 캐릭터 비활성화 뒤 `recenter`→`[설정] 캐릭터가 없어 recenter를 처리하지 못함`·답에 `root_locked` 없음
 - 4-2a Face 실측: `FaceRecorder`(`b7ebc6a`)를 Vishamos 프리팹 루트에 붙여 방송처럼 10∼20분 기록 → 요약 CSV 전달(보류 4-2에 씀)
 
 ## 결정됨
