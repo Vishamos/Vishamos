@@ -16,14 +16,10 @@ public class FileIO : SingletonMonoBehaviour<FileIO>
     public static bool HasServer => !string.IsNullOrWhiteSpace(cfg?.ServerHost);
 
     // 머리 정면 보정(plan_review 3-4). 저장된 값이 없거나 0이면 identity
-    public static Quaternion GetFaceFront
-    {
-        get
-        {
-            Quaternion q = cfg != null ? cfg.FaceFront : Quaternion.identity;
-            return q.x * q.x + q.y * q.y + q.z * q.z + q.w * q.w < 0.25f ? Quaternion.identity : q.normalized;
-        }
-    }
+    public static Quaternion GetFaceFront => ValidRotation(cfg != null ? cfg.FaceFront : Quaternion.identity);
+
+    // 몸 정면 보정(카메라가 정면에서 벗어난 각도)
+    public static Quaternion GetBodyFront => ValidRotation(cfg != null ? cfg.BodyFront : Quaternion.identity);
 
     public static void SaveFaceFront(Quaternion front)
     {
@@ -32,6 +28,17 @@ public class FileIO : SingletonMonoBehaviour<FileIO>
         cfg.FaceFront = front;
         File.WriteAllText(filePath, JsonUtility.ToJson(cfg, true));
     }
+
+    public static void SaveBodyFront(Quaternion front)
+    {
+        if (cfg == null)
+            return;
+        cfg.BodyFront = front;
+        File.WriteAllText(filePath, JsonUtility.ToJson(cfg, true));
+    }
+
+    private static Quaternion ValidRotation(Quaternion q) =>
+        q.x * q.x + q.y * q.y + q.z * q.z + q.w * q.w < 0.25f ? Quaternion.identity : q.normalized;
 
     protected override void OnAwake()
     {
@@ -68,4 +75,5 @@ public class SynapseConfig
     public int ServerPort = 4000;
     public float ReconnectSeconds = 3f;
     public Quaternion FaceFront = Quaternion.identity;
+    public Quaternion BodyFront = Quaternion.identity;
 }

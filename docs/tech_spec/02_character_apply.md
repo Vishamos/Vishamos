@@ -19,6 +19,7 @@
 | m6 | One Euro 토글(Char-7, `d8685a4`): `useFilter`·`useRootFilter`(기본 false), `minCutoff`(1, 몸·루트·손 공용) — `HumanoidCharacter`·`MainCharacter`. 공통 처리 `EuroPoints`(`OneEuro.cs`), 다시 켤 때 리셋. 필터 `dt` = Body `timestamp_ms` 차이. `poseSmoothTime`은 실행 중 변경 가능 | 확정(대화) | plan_review 2026-11-29, 이슈 #4 |
 | m7 | 루트: 원점은 첫 유효 값, 다시 잡기 단축키, 축별 `rootScale`, 기본 고정·F10으로 풀기, 데드존 | 확정(대화) | plan_review 2026-11-23·24 2-9 |
 | m8 | Body 항상 미러, 수신할 때 적용 | 확정(대화) | plan_review 2026-11-23 2-6 |
+| m9 | 몸 정면 보정: F7로 지금 어깨선 좌표계(좌우 회전·기울기)를 정면으로 저장(`config.json` `BodyFront`), 몸 점·손 점·루트 이동 방향에 역회전을 곱한다. 두 어깨가 보일 때만 저장 | 확정(대화) | plan_review 2026-11-30 |
 
 ## 최종 모델 요구사항 (03에 옮길 후보)
 - 테스트 모델(유니티짱) 한계: 한쪽 눈 감기·한쪽 눈썹 블렌드셰이프 없음, 눈 뼈 없음(동공 안 움직임). 최종 모델은 이것들이 있어야 한다.
@@ -32,3 +33,4 @@
 |---|---|---|
 | m5 Idle 복귀 | 구현·사용자 확인 | Char-5 |
 | m6 One Euro 토글 | 구현 | `d8685a4` |
+| m9 몸 정면 보정 | 구현(사용자 확인 전) | 이 커밋 |

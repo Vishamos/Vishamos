@@ -4,13 +4,14 @@
 - 진행 중: 없음
 - 마지막 완료: Char-9 `7b60f53`, Data-4 `b7ebc6a`
 - 대기: 없음
-- 다음: Net-6 → Doc-3
+- 다음: Net-6 → Net-7 → Doc-3
 
 ## 영역
-Net(연결), Data(수신 데이터), Char(캐릭터 적용, 테스트 구현), Doc(문서), Fix(명세 밖 버그), QA(검증 도구) / 다음 번호: Net-7, Data-5, Char-10, Doc-7, Fix-5, QA-2
+Net(연결), Data(수신 데이터), Char(캐릭터 적용, 테스트 구현), Doc(문서), Fix(명세 밖 버그), QA(검증 도구) / 다음 번호: Net-8, Data-5, Char-10, Doc-7, Fix-5, QA-2
 
 ## Net. 연결
 - [ ] Net-6 [P1] 컨트롤러 연동 1단계: Synapse 참조 `c424b9e`로 갱신, §3a 연결 동작 대조·§5b `config.get`·`config.set`·`log`(명세 먼저) — 기획: `[vm-Client]`, `[vs-Client-CommonConnect]` / 명세: 01
+- [ ] Net-7 [P1] 보정 단축키(F7∼F10)를 `config.json`·`config.get`/`config.set` 키로, 컨트롤러 실행 방식은 이슈에서 결정 — 기획: 없음(사용자 요청) / 이슈: Vishamos-#7
 
 ## Doc. 문서
 - [ ] Doc-3 [P1] 캐릭터 적용 명세 02를 재료 모음에서 명세로 정리, `HumanoidCharacter` 머리 주석 축소 — 기획: 없음(테스트 선행) / 명세: 02 (보류 대기: 0-2)

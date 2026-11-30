@@ -40,6 +40,8 @@ public class HumanoidCharacter : MonoBehaviour
     [Header("몸 점")]
     // 이 값을 넘는 점만 쓴다. 0.5 근처는 MediaPipe 추측값이라 크게 튄다(이슈 #2, 2026-11-23 실측). 화면을 보며 맞춘다
     [SerializeField] [Range(0.0f, 1f)] private float visibleThreshold = 0.65f;
+    // 카메라가 정면이 아닐 때: 모니터를 보고 바로 앉아 누르면 어깨선의 좌우 회전·기울기를 정면으로 저장(config.json)
+    [SerializeField] private Key bodyRecenterKey = Key.F7;
 
     [Header("보간")]
     // 데이터는 초당 약 30번이라 그대로 넣으면 화면이 60fps여도 30Hz 계단으로 보인다.
@@ -158,6 +160,7 @@ public class HumanoidCharacter : MonoBehaviour
     private readonly Vector3[] bodyPos = new Vector3[BodyPointCount];
     private readonly bool[] bodyVisible = new bool[BodyPointCount];
     private int lastRestart;
+    private Quaternion bodyFrontInv = Quaternion.identity; // 몸·손·루트 방향에 곱한다
 
     // 루트 필터
     private readonly EuroPoints rootFilter = new(1);
@@ -266,6 +269,7 @@ public class HumanoidCharacter : MonoBehaviour
         if (headBone)
             headRestRot = toLocal * headBone.rotation;
         headFrontInv = Quaternion.Inverse(FileIO.GetFaceFront);
+        bodyFrontInv = Quaternion.Inverse(FileIO.GetBodyFront);
 
         leftRig = CaptureHand(animator, toLocal, HumanBodyBones.LeftHand, HumanBodyBones.LeftThumbProximal);
         rightRig = CaptureHand(animator, toLocal, HumanBodyBones.RightHand, HumanBodyBones.RightThumbProximal);
@@ -504,11 +508,32 @@ public class HumanoidCharacter : MonoBehaviour
         Debug.Log("[Humanoid] 머리 정면을 저장했습니다.");
     }
 
+    // 기본 자세의 어깨선은 +x(ShoulderFrame = identity)이므로, 지금 어깨선 좌표계가 곧 카메라의 어긋남이다
+    [ContextMenu("Recenter Body (몸 정면 저장)")]
+    public void RecenterBody()
+    {
+        int l = (int)EBodyParts.left_shoulder;
+        int r = (int)EBodyParts.right_shoulder;
+        Vector3 right = bodyPos[r] - bodyPos[l];
+        if (!bodyVisible[l] || !bodyVisible[r] || right.sqrMagnitude < 1e-8f)
+        {
+            Debug.LogWarning("[Humanoid] 두 어깨가 보일 때만 몸 정면을 저장할 수 있습니다.");
+            return;
+        }
+        Quaternion front = ShoulderFrame(right);
+        bodyFrontInv = Quaternion.Inverse(front);
+        FileIO.SaveBodyFront(front);
+        Debug.Log("[Humanoid] 몸 정면을 저장했습니다.");
+    }
+
     private void Update()
     {
         Keyboard keyboard = Keyboard.current;
         if (keyboard == null)
             return;
+
+        if (bodyRecenterKey != Key.None && keyboard[bodyRecenterKey].wasPressedThisFrame)
+            RecenterBody();
 
         if (recenterKey != Key.None && keyboard[recenterKey].wasPressedThisFrame)
             Recenter();
@@ -582,8 +607,8 @@ public class HumanoidCharacter : MonoBehaviour
             Quaternion target;
             if (visible)
             {
-                Vector3 forward = p[(int)EHandParts.middle_finger_mcp] - p[(int)EHandParts.wrist];
-                Vector3 side = p[(int)EHandParts.index_finger_mcp] - p[(int)EHandParts.pinky_mcp];
+                Vector3 forward = bodyFrontInv * (p[(int)EHandParts.middle_finger_mcp] - p[(int)EHandParts.wrist]);
+                Vector3 side = bodyFrontInv * (p[(int)EHandParts.index_finger_mcp] - p[(int)EHandParts.pinky_mcp]);
                 handDelta = HandFrame(forward, side) * rig.HandRestFrameInv;
                 target = space * (handDelta * rig.HandRestRot);
             }
@@ -604,7 +629,7 @@ public class HumanoidCharacter : MonoBehaviour
             Quaternion target;
             if (visible)
             {
-                Vector3 dir = p[finger.To] - p[finger.From];
+                Vector3 dir = bodyFrontInv * (p[finger.To] - p[finger.From]);
                 if (dir.sqrMagnitude < 1e-10f)
                     continue;
                 // 손 회전을 먼저 적용한 자세에서 출발해 남은 방향 차이만 더한다.
@@ -642,7 +667,7 @@ public class HumanoidCharacter : MonoBehaviour
             int to = (int)Links[i].To;
             if (bodyVisible[from] && bodyVisible[to]) // 보이지 않는 점은 추측값이라 쓰지 않음
             {
-                Vector3 dir = bodyPos[to] - bodyPos[from]; // 캐릭터 기준 좌표
+                Vector3 dir = bodyFrontInv * (bodyPos[to] - bodyPos[from]); // 캐릭터 기준 좌표
                 if (dir.sqrMagnitude >= 1e-8f)
                 {
                     // 기본 자세 방향을 트래킹 방향으로 돌리는 최소 회전. 뼈 축 비틀림(roll)은 반영되지 않는다.
@@ -698,7 +723,7 @@ public class HumanoidCharacter : MonoBehaviour
         if (!lockRoot && (!hasRoot || needOrigin))
             return;
 
-        Vector3 move = lockRoot ? Vector3.zero : Vector3.Scale(rootPos - rootOrigin, rootScale);
+        Vector3 move = lockRoot ? Vector3.zero : Vector3.Scale(bodyFrontInv * (rootPos - rootOrigin), rootScale);
 
         // 목표에서 rootDeadZone 넘게 벗어날 때만 목표를 옮기고, 실제 위치는 목표를 천천히 따라간다.
         // 0.1 격자로 끊으면 경계값(0.849 ↔ 0.851)에서 목표가 오가므로 데드존을 쓴다.
@@ -721,7 +746,7 @@ public class HumanoidCharacter : MonoBehaviour
         if (!hasSpine || !bodyVisible[l] || !bodyVisible[r])
             return; // 이전 회전 유지
 
-        Vector3 right = bodyPos[r] - bodyPos[l]; // 미러 후 캐릭터 기준: 왼어깨 → 오른어깨 = +x 쪽
+        Vector3 right = bodyFrontInv * (bodyPos[r] - bodyPos[l]); // 미러 후 캐릭터 기준: 왼어깨 → 오른어깨 = +x 쪽
         if (right.sqrMagnitude < 1e-8f)
             return;
 
