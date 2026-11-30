@@ -27,7 +27,7 @@ using UnityEngine.Playables;
 //       기본 자세와 트래킹에 같은 계산을 쓰므로 왼손·오른손의 손바닥 방향 부호를 따로 맞출 필요가 없다.
 //       손바닥 회전(LeftPalm)은 쓰지 않는다. 손가락 뼈는 Humanoid 선택 뼈라 모델에 없으면 그 부분만 건너뛴다.
 [RequireComponent(typeof(Animator))]
-public class HumanoidCharacter : MonoBehaviour
+public class HumanoidCharacter : MonoBehaviour, ICalibration
 {
     private const int BodyPointCount = (int)EBodyParts.max;
 
@@ -499,7 +499,7 @@ public class HumanoidCharacter : MonoBehaviour
         FaceReceiver face = FaceReceiver.Instance;
         if (!face || face.State != EReceiveState.Receiving || !face.Frame.Tracking)
         {
-            Debug.LogWarning("[Humanoid] 얼굴을 추적 중일 때만 정면을 저장할 수 있습니다.");
+            SocketManager.Report("warn", "[Humanoid] 얼굴을 추적 중일 때만 정면을 저장할 수 있습니다."); // 명세 01 §3.6j
             return;
         }
         Quaternion front = face.Frame.HeadRotation;
@@ -517,13 +517,30 @@ public class HumanoidCharacter : MonoBehaviour
         Vector3 right = bodyPos[r] - bodyPos[l];
         if (!bodyVisible[l] || !bodyVisible[r] || right.sqrMagnitude < 1e-8f)
         {
-            Debug.LogWarning("[Humanoid] 두 어깨가 보일 때만 몸 정면을 저장할 수 있습니다.");
+            SocketManager.Report("warn", "[Humanoid] 두 어깨가 보일 때만 몸 정면을 저장할 수 있습니다."); // 명세 01 §3.6j
             return;
         }
         Quaternion front = ShoulderFrame(right);
         bodyFrontInv = Quaternion.Inverse(front);
         FileIO.SaveBodyFront(front);
         Debug.Log("[Humanoid] 몸 정면을 저장했습니다.");
+    }
+
+    bool ICalibration.RootLocked
+    {
+        get => lockRoot;
+        set => lockRoot = value;
+    }
+
+    private void OnEnable()
+    {
+        SocketManager.Calibration = this;
+    }
+
+    private void OnDisable()
+    {
+        if (SocketManager.Calibration == (ICalibration)this)
+            SocketManager.Calibration = null;
     }
 
     private void Update()

@@ -13,7 +13,8 @@ public class SocketManager : SingletonMonoBehaviour<SocketManager>
     // 명세 01 §3.1: 이름은 Synapse §3a와 같다
     public enum EState { Waiting, Connecting, Registering, Connected, Failed }
 
-    private enum EConfigResult { Unknown, Invalid, Applied }
+    // Handled: 적용했지만 config.json에 저장할 값이 없음(3.6l) 또는 이미 알림을 보냄(3.6k)
+    private enum EConfigResult { Unknown, Invalid, Applied, Handled }
 
     private const int MySignature = 11;
     private const int ControllerSignature = 41;
@@ -24,6 +25,9 @@ public class SocketManager : SingletonMonoBehaviour<SocketManager>
     private const float MaxConfigSeconds = 60f;
 
     public EState State { get; private set; } = EState.Waiting;
+
+    // 보정 대상 캐릭터. 캐릭터가 켜질 때 등록하고 꺼질 때 해제한다(3.6k)
+    public static ICalibration Calibration { get; set; }
 
     private struct PendingLog
     {
@@ -317,9 +321,37 @@ public class SocketManager : SingletonMonoBehaviour<SocketManager>
                     return EConfigResult.Invalid;
                 FileIO.SetRegisterTimeoutSeconds(timeout);
                 return EConfigResult.Applied;
+            case "root_locked":
+                if (value.Type != JTokenType.Boolean)
+                    return EConfigResult.Invalid;
+                if (!HasCalibration(key))
+                    return EConfigResult.Handled;
+                Calibration.RootLocked = (bool)value;
+                return EConfigResult.Handled;
+            case "recenter":
+                string target = AsString(value);
+                if (target != "body" && target != "head" && target != "root")
+                    return EConfigResult.Invalid;
+                if (!HasCalibration(key))
+                    return EConfigResult.Handled;
+                if (target == "body")
+                    Calibration.RecenterBody();
+                else if (target == "head")
+                    Calibration.RecenterHead();
+                else
+                    Calibration.Recenter();
+                return EConfigResult.Handled;
             default:
                 return EConfigResult.Unknown;
         }
+    }
+
+    private static bool HasCalibration(string key)
+    {
+        if (Calibration != null)
+            return true;
+        Report("warn", $"[설정] 캐릭터가 없어 {key}를 처리하지 못함");
+        return false;
     }
 
     // 0 초과 60 이하
@@ -334,11 +366,14 @@ public class SocketManager : SingletonMonoBehaviour<SocketManager>
 
     private void SendConfig()
     {
-        Send("config.get", new JObject
+        var data = new JObject
         {
             ["reconnect_sec"] = FileIO.GetReconnectSeconds,
             ["register_timeout_sec"] = FileIO.GetRegisterTimeoutSeconds,
-        });
+        };
+        if (Calibration != null) // 3.6k
+            data["root_locked"] = Calibration.RootLocked;
+        Send("config.get", data);
     }
 
     private void FlushLogs()

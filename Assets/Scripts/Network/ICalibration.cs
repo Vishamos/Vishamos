@@ -1,0 +1,9 @@
+// 명세 01 §3.6i: SocketManager가 캐릭터 구체 타입 없이 보정 키를 처리하기 위한 연결점.
+// 실패 문장은 구현 쪽이 SocketManager.Report로 보낸다(3.6j)
+public interface ICalibration
+{
+    bool RootLocked { get; set; }
+    void Recenter();
+    void RecenterHead();
+    void RecenterBody();
+}
