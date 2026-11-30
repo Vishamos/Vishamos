@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Text;
 using System.Threading;
@@ -44,7 +45,23 @@ public class SocketManager : SingletonMonoBehaviour<SocketManager>
     private CancellationTokenSource lifeCts;
     private CancellationTokenSource connCts;
     private string stopReason;
-    private readonly byte[] buffer = new byte[MaxMessageBytes];
+    private readonly byte[] buffer = new byte[MaxMessageBytes]; // 수신 스레드 전용
+
+    // 3.4i: 수신 스레드가 넣고 메인 스레드가 Update에서 꺼낸다. 바이너리는 송신원마다 최신 하나
+    private readonly ConcurrentQueue<string> texts = new ConcurrentQueue<string>();
+    private readonly object latestLock = new object();
+    private byte[] bodyLatest = new byte[MaxMessageBytes];
+    private byte[] bodyWork = new byte[MaxMessageBytes];
+    private int bodyLatestLength;
+    private byte[] faceLatest = new byte[MaxMessageBytes];
+    private byte[] faceWork = new byte[MaxMessageBytes];
+    private int faceLatestLength;
+    private bool hasUnknown;
+    private int unknownFrom;
+    private byte unknownKind;
+    private byte unknownVersion;
+    private int unknownLength;
+    private volatile bool overflowed;
     private readonly HashSet<int> loggedUnknownFrom = new HashSet<int>();
     private readonly HashSet<int> loggedReceiveError = new HashSet<int>();
     private readonly Queue<byte[]> outbox = new Queue<byte[]>();
@@ -140,7 +157,17 @@ public class SocketManager : SingletonMonoBehaviour<SocketManager>
                 SetState(EState.Registering);
                 connCts.CancelAfter(TimeSpan.FromSeconds(FileIO.GetRegisterTimeoutSeconds)); // 3.2d. 등록되면 해제
                 await client.SendAsync(new ArraySegment<byte>(register), WebSocketMessageType.Text, true, connCts.Token);
-                await ReceiveLoopAsync(connCts.Token);
+                ClientWebSocket ws = client;
+                CancellationToken connToken = connCts.Token;
+                try
+                {
+                    await Task.Run(() => ReceiveLoopAsync(ws, connToken));
+                }
+                finally
+                {
+                    if (!token.IsCancellationRequested)
+                        ProcessTexts(); // 끊기기 직전에 받은 에러(3.2f 404 등)를 끊김 이유에 반영
+                }
                 if (token.IsCancellationRequested)
                     return; // 종료 신호를 보낸 뒤 수신 루프가 정상으로 빠져나온 경우
 
@@ -168,6 +195,14 @@ public class SocketManager : SingletonMonoBehaviour<SocketManager>
                 client.Dispose();
                 client = null;
                 outbox.Clear();
+                while (texts.TryDequeue(out _)) { }
+                lock (latestLock)
+                {
+                    bodyLatestLength = 0;
+                    faceLatestLength = 0;
+                    hasUnknown = false;
+                }
+                overflowed = false;
                 if (BodyReceiver.Instance)
                     BodyReceiver.Instance.OnDisconnected();
                 if (FaceReceiver.Instance)
@@ -193,9 +228,10 @@ public class SocketManager : SingletonMonoBehaviour<SocketManager>
         }
     }
 
-    private async Awaitable ReceiveLoopAsync(CancellationToken token)
+    // 3.4i: 수신 스레드에서 돈다. Unity API·Debug를 부르지 않고 메인 스레드가 Update에서 꺼내 처리한다
+    private async Task ReceiveLoopAsync(ClientWebSocket ws, CancellationToken token)
     {
-        while (client.State == WebSocketState.Open)
+        while (ws.State == WebSocketState.Open)
         {
             int offset = 0;
             bool overflow = false;
@@ -208,7 +244,7 @@ public class SocketManager : SingletonMonoBehaviour<SocketManager>
                     overflow = true;
                     offset = 0;
                 }
-                result = await client.ReceiveAsync(buffer.AsMemory(offset), token);
+                result = await ws.ReceiveAsync(buffer.AsMemory(offset), token).ConfigureAwait(false);
                 offset += result.Count;
             } while (!result.EndOfMessage);
 
@@ -217,23 +253,116 @@ public class SocketManager : SingletonMonoBehaviour<SocketManager>
 
             if (overflow)
             {
-                Debug.LogWarning($"[Synapse] {MaxMessageBytes / 1024}KB를 넘는 메시지를 버렸습니다.");
+                overflowed = true;
                 continue;
             }
 
             if (result.MessageType == WebSocketMessageType.Text)
-                HandleText(offset);
-            else if (State == EState.Connected) // 3.2c
-                HandleBinary(offset);
+                texts.Enqueue(Encoding.UTF8.GetString(buffer, 0, offset));
+            else
+                StoreBinary(offset);
         }
     }
 
-    private void HandleText(int length)
+    // 수신 스레드. 덮어쓴 이전 프레임은 버린다(3.4i)
+    private void StoreBinary(int length)
+    {
+        if (length < 4)
+            return;
+
+        int from = buffer[1];
+        if (from == 31)
+        {
+            BodyReceiver body = BodyReceiver.Instance;
+            if (body is not null) // Unity의 == 연산자를 피한다(수신 스레드)
+                body.RecordArrival(buffer, length); // 4.3j: 버린 프레임도 받은 시점에 센다
+        }
+
+        lock (latestLock)
+        {
+            switch (from)
+            {
+                case 31:
+                    Buffer.BlockCopy(buffer, 0, bodyLatest, 0, length);
+                    bodyLatestLength = length;
+                    break;
+                case 22:
+                    Buffer.BlockCopy(buffer, 0, faceLatest, 0, length);
+                    faceLatestLength = length;
+                    break;
+                default:
+                    hasUnknown = true;
+                    unknownFrom = from;
+                    unknownKind = buffer[2];
+                    unknownVersion = buffer[3];
+                    unknownLength = length;
+                    break;
+            }
+        }
+    }
+
+    private void Update()
+    {
+        ProcessTexts();
+
+        if (overflowed)
+        {
+            overflowed = false;
+            Debug.LogWarning($"[Synapse] {MaxMessageBytes / 1024}KB를 넘는 메시지를 버렸습니다.");
+        }
+
+        int bodyLength;
+        int faceLength;
+        bool unknown;
+        int from;
+        byte kind;
+        byte version;
+        int length;
+        lock (latestLock)
+        {
+            bodyLength = bodyLatestLength;
+            if (bodyLength > 0)
+            {
+                (bodyLatest, bodyWork) = (bodyWork, bodyLatest);
+                bodyLatestLength = 0;
+            }
+            faceLength = faceLatestLength;
+            if (faceLength > 0)
+            {
+                (faceLatest, faceWork) = (faceWork, faceLatest);
+                faceLatestLength = 0;
+            }
+            unknown = hasUnknown;
+            hasUnknown = false;
+            from = unknownFrom;
+            kind = unknownKind;
+            version = unknownVersion;
+            length = unknownLength;
+        }
+
+        if (State != EState.Connected) // 3.2c
+            return;
+
+        if (bodyLength > 0)
+            HandleBinary(31, bodyWork, bodyLength);
+        if (faceLength > 0)
+            HandleBinary(22, faceWork, faceLength);
+        if (unknown && loggedUnknownFrom.Add(from)) // 4.1c: 송신원마다 처음 한 번
+            Debug.LogWarning($"[Synapse] 버린 메시지: from {from} 종류 {kind} 버전 {version} 길이 {length}");
+    }
+
+    private void ProcessTexts()
+    {
+        while (texts.TryDequeue(out string text))
+            HandleText(text);
+    }
+
+    private void HandleText(string text)
     {
         JObject msg;
         try
         {
-            msg = JObject.Parse(Encoding.UTF8.GetString(buffer, 0, length));
+            msg = JObject.Parse(text);
         }
         catch (Exception e)
         {
@@ -442,28 +571,18 @@ public class SocketManager : SingletonMonoBehaviour<SocketManager>
 
     private static string AsString(JToken t) => t != null && t.Type == JTokenType.String ? (string)t : null;
 
-    private void HandleBinary(int length)
+    private void HandleBinary(int from, byte[] data, int length)
     {
-        if (length < 4)
-            return;
-
-        int from = buffer[1];
         try
         {
-            switch (from)
+            if (from == 31)
             {
-                case 31:
-                    if (BodyReceiver.Instance)
-                        BodyReceiver.Instance.Receive(buffer, length);
-                    break;
-                case 22:
-                    if (FaceReceiver.Instance)
-                        FaceReceiver.Instance.Receive(buffer, length);
-                    break;
-                default:
-                    if (loggedUnknownFrom.Add(from)) // 4.1c: 송신원마다 처음 한 번
-                        Debug.LogWarning($"[Synapse] 버린 메시지: from {from} 종류 {buffer[2]} 버전 {buffer[3]} 길이 {length}");
-                    break;
+                if (BodyReceiver.Instance)
+                    BodyReceiver.Instance.Receive(data, length);
+            }
+            else if (FaceReceiver.Instance)
+            {
+                FaceReceiver.Instance.Receive(data, length);
             }
         }
         catch (Exception e)

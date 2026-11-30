@@ -170,8 +170,10 @@ public class BodyReceiver : SingletonMonoBehaviour<BodyReceiver>
     private bool loggedDrop;
 
     // 명세 01 §4.3j 수신 통계. body_stats(3.6)가 켜져 있을 때만 모은다. 저장하지 않는다
+    // 수신 스레드(RecordArrival)와 메인 스레드(Update)가 같이 쓰므로 statsLock 안에서 다룬다(3.4i)
     private const float StatsSeconds = 5f;
-    private bool statsEnabled;
+    private readonly object statsLock = new object();
+    private bool statsEnabled; // 메인 스레드만 바꾼다
     private float statsWindowStart;
     private int statsCount;
     private long statsGaps;
@@ -206,10 +208,13 @@ public class BodyReceiver : SingletonMonoBehaviour<BodyReceiver>
     {
         if (statsEnabled == viewBodyStats)
             return;
-        statsEnabled = viewBodyStats;
-        ResetStatsWindow();
-        statsLatencyBase = double.MaxValue;
-        statsHasPrev = false;
+        lock (statsLock)
+        {
+            statsEnabled = viewBodyStats;
+            ResetStatsWindow();
+            statsLatencyBase = double.MaxValue;
+            statsHasPrev = false;
+        }
     }
 
     private static double NowMs() => System.Diagnostics.Stopwatch.GetTimestamp() * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
@@ -228,11 +233,26 @@ public class BodyReceiver : SingletonMonoBehaviour<BodyReceiver>
         statsLatencyMax = double.MinValue;
     }
 
-    // restarted: 4.3e seq 감소. 이전 프레임·지연 기준 최솟값을 처음부터 다시 잡는다
-    private void RecordStats(uint seq, uint timestamp, bool restarted)
+    // 수신 스레드에서 메시지마다 부른다. 메인 스레드가 버린 프레임도 센다(3.4i). Unity API를 부르지 않는다
+    public void RecordArrival(byte[] buffer, int length)
+    {
+        if (!IsBodyPacket(buffer, length))
+            return;
+        ReadOnlySpan<byte> data = new ReadOnlySpan<byte>(buffer, 0, length);
+        uint seq = BinaryPrimitives.ReadUInt32LittleEndian(data.Slice(8));
+        uint timestamp = BinaryPrimitives.ReadUInt32LittleEndian(data.Slice(12));
+        lock (statsLock)
+        {
+            if (statsEnabled)
+                RecordStats(seq, timestamp);
+        }
+    }
+
+    // seq 감소(4.3e 재시작)면 이전 프레임·지연 기준 최솟값을 처음부터 다시 잡는다
+    private void RecordStats(uint seq, uint timestamp)
     {
         double now = NowMs();
-        if (restarted)
+        if (statsHasPrev && seq < statsPrevSeq)
         {
             statsHasPrev = false;
             statsLatencyBase = double.MaxValue;
@@ -280,25 +300,40 @@ public class BodyReceiver : SingletonMonoBehaviour<BodyReceiver>
         if (elapsed < StatsSeconds)
             return;
 
-        if (statsCount == 0)
+        int count;
+        long gaps;
+        double cameraAvg;
+        double cameraMax;
+        double arrivalMax;
+        double jitter;
+        double growth;
+        lock (statsLock)
+        {
+            count = statsCount;
+            gaps = statsGaps;
+            cameraAvg = statsCameraCount > 0 ? statsCameraSum / statsCameraCount : 0;
+            cameraMax = statsCameraMax;
+            arrivalMax = statsArrivalMax;
+            jitter = statsLatencyMax - statsLatencyMin;
+            growth = count > 0 ? statsLatencySum / count - statsLatencyBase : 0;
+            ResetStatsWindow();
+        }
+
+        if (count == 0)
         {
             SocketManager.Report("info", "[Body 통계] 수신 0개");
         }
         else
         {
-            double rate = statsCount / (double)elapsed;
-            double cameraAvg = statsCameraCount > 0 ? statsCameraSum / statsCameraCount : 0;
-            double jitter = statsLatencyMax - statsLatencyMin;
-            double growth = statsLatencySum / statsCount - statsLatencyBase;
+            double rate = count / (double)elapsed;
             SocketManager.Report("info",
-                $"[Body 통계] 수신 {statsCount}개(초당 {rate.ToString("F1", System.Globalization.CultureInfo.InvariantCulture)}), " +
-                $"seq 건너뜀 {statsGaps}, 카메라 간격 평균 {Math.Round(cameraAvg)}ms·최대 {Math.Round(statsCameraMax)}ms, " +
-                $"도착 간격 최대 {Math.Round(statsArrivalMax)}ms, 지연 흔들림 {Math.Round(jitter)}ms, 지연 증가 {Math.Round(growth)}ms");
+                $"[Body 통계] 수신 {count}개(초당 {rate.ToString("F1", System.Globalization.CultureInfo.InvariantCulture)}), " +
+                $"seq 건너뜀 {gaps}, 카메라 간격 평균 {Math.Round(cameraAvg)}ms·최대 {Math.Round(cameraMax)}ms, " +
+                $"도착 간격 최대 {Math.Round(arrivalMax)}ms, 지연 흔들림 {Math.Round(jitter)}ms, 지연 증가 {Math.Round(growth)}ms");
         }
-        ResetStatsWindow();
     }
 
-    // SocketManager의 수신 루프(메인 스레드)에서 호출한다. buffer는 호출이 끝나면 재사용되므로 보관하지 않는다.
+    // SocketManager가 메인 스레드에서 매 프레임 최신 하나만 넘긴다(3.4i). buffer는 호출이 끝나면 재사용되므로 보관하지 않는다.
     public void Receive(byte[] buffer, int length)
     {
         if (!IsValid(buffer, length))
@@ -307,12 +342,8 @@ public class BodyReceiver : SingletonMonoBehaviour<BodyReceiver>
         ReadOnlySpan<byte> data = new ReadOnlySpan<byte>(buffer, 0, length);
         uint seq = BinaryPrimitives.ReadUInt32LittleEndian(data.Slice(8));
 
-        bool restarted = FrameId > 0 && seq < Frame.Seq;
-        if (restarted)
+        if (FrameId > 0 && seq < Frame.Seq)
             RestartCount++; // 4.3e. seq가 건너뛰는 것은 정상이라 무시
-
-        if (statsEnabled)
-            RecordStats(seq, BinaryPrimitives.ReadUInt32LittleEndian(data.Slice(12)), restarted);
 
         // 미러: 손 검출 비트(bit1 왼손, bit2 오른손)를 서로 바꾼다
         byte flags = data[4];
@@ -352,9 +383,12 @@ public class BodyReceiver : SingletonMonoBehaviour<BodyReceiver>
         disconnected = true;
     }
 
+    private static bool IsBodyPacket(byte[] buffer, int length) =>
+        length == PacketLength && buffer[1] == From && buffer[2] == Kind && buffer[3] == Version;
+
     private bool IsValid(byte[] buffer, int length)
     {
-        if (length == PacketLength && buffer[1] == From && buffer[2] == Kind && buffer[3] == Version)
+        if (IsBodyPacket(buffer, length))
             return true;
 
         // 4.1c: 처음 한 번만 로그 (v1 트래커를 켜 두면 초당 30번 버리므로)
