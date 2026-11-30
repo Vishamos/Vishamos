@@ -25,7 +25,7 @@ Assets/Scripts/
 - 데이터 흐름: `SocketManager` → `BodyReceiver.Receive` → `OnChangeFrameID` 이벤트 → 각 캐릭터가 필터 → `LateUpdate`에서 적용
 - `BodyFrame`의 Left/Right는 **미러 후 캐릭터 기준**이다(명세 01 4.3i). 캐릭터는 +z를 바라보는 기준이라, 모델 루트를 y 180° 돌려 카메라를 보게 한다.
 - `MainCharacter`와 `HumanoidCharacter`는 서로 독립이고 필터를 각자 가진다. `MainCharacter`에는 `HandTrack`과 같은 내부 클래스가 따로 있다(정리 대상, worklist Char-1).
-- 캐릭터 적용(휴머노이드, 루트, 손)은 **명세 없이 진행한 테스트 구현**이다. 최종 캐릭터 명세는 노션 정리 후(worklist Doc-3).
+- 캐릭터 적용(휴머노이드, 루트, 손)은 **명세 없이 진행한 테스트 구현**이다. 최종 캐릭터 명세는 `docs/tech_spec/02_character_apply.md`(재료 모음, worklist Doc-3).
 
 ## 씬·에셋
 - `Assets/Scenes/MainScene.unity`: Main Camera(배경 알파 0), 매니저(`Prefab/Core/FileIO.prefab` 안에 SocketManager·BodyReceiver·MainManager 등), 캐릭터 프리팹
