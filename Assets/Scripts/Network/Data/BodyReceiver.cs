@@ -169,6 +169,124 @@ public class BodyReceiver : SingletonMonoBehaviour<BodyReceiver>
     private bool disconnected;
     private bool loggedDrop;
 
+    // 명세 01 §4.3j 수신 통계. body_stats(3.6)가 켜져 있을 때만 모은다. 저장하지 않는다
+    private const float StatsSeconds = 5f;
+    private bool statsEnabled;
+    private float statsWindowStart;
+    private int statsCount;
+    private long statsGaps;
+    private int statsCameraCount;
+    private double statsCameraSum;
+    private double statsCameraMax;
+    private double statsArrivalMax;
+    private double statsLatencySum;
+    private double statsLatencyMin;
+    private double statsLatencyMax;
+    private double statsLatencyBase; // 켠 뒤(또는 재시작 뒤) 지금까지의 최솟값
+    private bool statsHasPrev;       // 이전 프레임 값이 있나(켠 직후·재시작 직후에는 없음)
+    private uint statsPrevSeq;
+    private uint statsPrevTimestamp;
+    private double statsPrevArrivalMs;
+
+    public bool StatsEnabled
+    {
+        get => statsEnabled;
+        set
+        {
+            if (statsEnabled == value)
+                return;
+            statsEnabled = value;
+            ResetStatsWindow();
+            statsLatencyBase = double.MaxValue;
+            statsHasPrev = false;
+        }
+    }
+
+    private static double NowMs() => System.Diagnostics.Stopwatch.GetTimestamp() * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
+
+    private void ResetStatsWindow()
+    {
+        statsWindowStart = Time.realtimeSinceStartup;
+        statsCount = 0;
+        statsGaps = 0;
+        statsCameraCount = 0;
+        statsCameraSum = 0;
+        statsCameraMax = 0;
+        statsArrivalMax = 0;
+        statsLatencySum = 0;
+        statsLatencyMin = double.MaxValue;
+        statsLatencyMax = double.MinValue;
+    }
+
+    // restarted: 4.3e seq 감소. 이전 프레임·지연 기준 최솟값을 처음부터 다시 잡는다
+    private void RecordStats(uint seq, uint timestamp, bool restarted)
+    {
+        double now = NowMs();
+        if (restarted)
+        {
+            statsHasPrev = false;
+            statsLatencyBase = double.MaxValue;
+        }
+
+        statsCount++;
+        if (statsHasPrev)
+        {
+            if (seq > statsPrevSeq + 1)
+                statsGaps += seq - statsPrevSeq - 1;
+            double camera = (int)(timestamp - statsPrevTimestamp);
+            if (camera >= 0)
+            {
+                statsCameraCount++;
+                statsCameraSum += camera;
+                if (camera > statsCameraMax)
+                    statsCameraMax = camera;
+            }
+            double arrival = now - statsPrevArrivalMs;
+            if (arrival > statsArrivalMax)
+                statsArrivalMax = arrival;
+        }
+
+        double latency = now - timestamp;
+        statsLatencySum += latency;
+        if (latency < statsLatencyMin)
+            statsLatencyMin = latency;
+        if (latency > statsLatencyMax)
+            statsLatencyMax = latency;
+        if (latency < statsLatencyBase)
+            statsLatencyBase = latency;
+
+        statsHasPrev = true;
+        statsPrevSeq = seq;
+        statsPrevTimestamp = timestamp;
+        statsPrevArrivalMs = now;
+    }
+
+    private void Update()
+    {
+        if (!statsEnabled)
+            return;
+        float elapsed = Time.realtimeSinceStartup - statsWindowStart;
+        if (elapsed < StatsSeconds)
+            return;
+
+        if (statsCount == 0)
+        {
+            SocketManager.Report("info", "[Body 통계] 수신 0개");
+        }
+        else
+        {
+            double rate = statsCount / (double)elapsed;
+            double cameraAvg = statsCameraCount > 0 ? statsCameraSum / statsCameraCount : 0;
+            double jitter = statsLatencyMax - statsLatencyMin;
+            double growth = statsLatencySum / statsCount - statsLatencyBase;
+            SocketManager.Report("info",
+                $"[Body 통계] 수신 {statsCount}개(초당 {rate.ToString("F1", System.Globalization.CultureInfo.InvariantCulture)}), " +
+                $"seq 건너뜀 {statsGaps}, 카메라 간격 평균 {Math.Round(cameraAvg)}ms·최대 {Math.Round(statsCameraMax)}ms, " +
+                $"도착 간격 최대 {Math.Round(statsArrivalMax)}ms, 지연 흔들림 {Math.Round(jitter)}ms, 지연 증가 {Math.Round(growth)}ms");
+        }
+        ResetStatsWindow();
+    }
+
     // SocketManager의 수신 루프(메인 스레드)에서 호출한다. buffer는 호출이 끝나면 재사용되므로 보관하지 않는다.
     public void Receive(byte[] buffer, int length)
     {
@@ -178,8 +296,12 @@ public class BodyReceiver : SingletonMonoBehaviour<BodyReceiver>
         ReadOnlySpan<byte> data = new ReadOnlySpan<byte>(buffer, 0, length);
         uint seq = BinaryPrimitives.ReadUInt32LittleEndian(data.Slice(8));
 
-        if (FrameId > 0 && seq < Frame.Seq)
+        bool restarted = FrameId > 0 && seq < Frame.Seq;
+        if (restarted)
             RestartCount++; // 4.3e. seq가 건너뛰는 것은 정상이라 무시
+
+        if (statsEnabled)
+            RecordStats(seq, BinaryPrimitives.ReadUInt32LittleEndian(data.Slice(12)), restarted);
 
         // 미러: 손 검출 비트(bit1 왼손, bit2 오른손)를 서로 바꾼다
         byte flags = data[4];

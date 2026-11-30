@@ -334,6 +334,12 @@ public class SocketManager : SingletonMonoBehaviour<SocketManager>
                     return EConfigResult.Handled;
                 Calibration.RootLocked = (bool)value;
                 return EConfigResult.Handled;
+            case "body_stats":
+                if (value.Type != JTokenType.Boolean)
+                    return EConfigResult.Invalid;
+                if (BodyReceiver.Instance)
+                    BodyReceiver.Instance.StatsEnabled = (bool)value;
+                return EConfigResult.Handled; // 저장하지 않음(3.6l과 같이 config.json을 쓰지 않음)
             case "recenter":
                 string target = AsString(value);
                 if (target != "body" && target != "head" && target != "root")
@@ -377,6 +383,7 @@ public class SocketManager : SingletonMonoBehaviour<SocketManager>
             ["reconnect_sec"] = FileIO.GetReconnectSeconds,
             ["register_timeout_sec"] = FileIO.GetRegisterTimeoutSeconds,
         };
+        data["body_stats"] = BodyReceiver.Instance && BodyReceiver.Instance.StatsEnabled;
         if (Calibration != null) // 3.6k
             data["root_locked"] = Calibration.RootLocked;
         Send("config.get", data);
