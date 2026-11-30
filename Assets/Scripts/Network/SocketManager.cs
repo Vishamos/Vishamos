@@ -4,25 +4,64 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Net.WebSockets;
+using Newtonsoft.Json.Linq;
 using UnityEngine;
 
 
 public class SocketManager : SingletonMonoBehaviour<SocketManager>
 {
-    public enum EState { Disconnected, Connecting, Registering, Connected }
+    // 명세 01 §3.1: 이름은 Synapse §3a와 같다
+    public enum EState { Waiting, Connecting, Registering, Connected, Failed }
+
+    private enum EConfigResult { Unknown, Invalid, Applied }
 
     private const int MySignature = 11;
+    private const int ControllerSignature = 41;
     private const int MaxMessageBytes = 65536;
     private const int ConnectTimeoutMs = 5000;
     private const int CloseTimeoutMs = 1000;
+    private const int MaxPendingLogs = 20; // 3.6e
+    private const float MaxConfigSeconds = 60f;
 
-    public EState State { get; private set; } = EState.Disconnected;
+    public EState State { get; private set; } = EState.Waiting;
+
+    private struct PendingLog
+    {
+        public string level;
+        public string message;
+        public long time;
+    }
+
+    // 연결성공 전에 생긴 로그. FileIO처럼 SocketManager보다 먼저 쓰는 쪽이 있어 static이다
+    private static readonly List<PendingLog> pendingLogs = new List<PendingLog>();
 
     private ClientWebSocket client;
     private CancellationTokenSource lifeCts;
+    private CancellationTokenSource connCts;
+    private string stopReason;
     private readonly byte[] buffer = new byte[MaxMessageBytes];
     private readonly HashSet<int> loggedUnknownFrom = new HashSet<int>();
     private readonly HashSet<int> loggedReceiveError = new HashSet<int>();
+    private readonly Queue<byte[]> outbox = new Queue<byte[]>();
+    private bool sending;
+
+    // 3.6d: Unity 로그와 같은 문장을 컨트롤러에도 보낸다. level은 error·warn·info
+    public static void Report(string level, string message)
+    {
+        switch (level)
+        {
+            case "error": Debug.LogError(message); break;
+            case "warn": Debug.LogWarning(message); break;
+            default: Debug.Log(message); break;
+        }
+
+        if (pendingLogs.Count >= MaxPendingLogs)
+            pendingLogs.RemoveAt(0);
+        pendingLogs.Add(new PendingLog { level = level, message = message, time = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() });
+
+        if (Instance && Instance.State == EState.Connected)
+            Instance.FlushLogs();
+    }
 
     protected override void OnStart()
     {
@@ -57,13 +96,22 @@ public class SocketManager : SingletonMonoBehaviour<SocketManager>
 
     private async Awaitable RunAsync(CancellationToken token)
     {
-        Uri uri = new Uri($"ws://{FileIO.GetServer}:{FileIO.GetPort}/");
+        // 3.2f: 주소를 만들 수 없으면 재시도하지 않는다
+        if (!Uri.TryCreate($"ws://{FileIO.GetServer}:{FileIO.GetPort}/", UriKind.Absolute, out Uri uri))
+        {
+            SetState(EState.Failed, "주소 형식 오류");
+            Report("error", "[Synapse] 재접속을 멈춥니다: ServerHost·ServerPort로 주소를 만들 수 없습니다. " +
+                $"{FileIO.ConfigPathLabel}를 고치고 다시 실행하세요.");
+            return;
+        }
+
         byte[] register = Encoding.UTF8.GetBytes(
             new SynapseProtocol { to = 0, from = MySignature, type = "client.register", data = "" }.ToJson());
 
         while (!token.IsCancellationRequested)
         {
             client = new ClientWebSocket();
+            connCts = CancellationTokenSource.CreateLinkedTokenSource(token);
             string reason = null;
 
             try
@@ -83,18 +131,23 @@ public class SocketManager : SingletonMonoBehaviour<SocketManager>
                 }
 
                 SetState(EState.Registering);
-                await client.SendAsync(new ArraySegment<byte>(register), WebSocketMessageType.Text, true, token);
-                await ReceiveLoopAsync(token);
+                connCts.CancelAfter(TimeSpan.FromSeconds(FileIO.GetRegisterTimeoutSeconds)); // 3.2d. 등록되면 해제
+                await client.SendAsync(new ArraySegment<byte>(register), WebSocketMessageType.Text, true, connCts.Token);
+                await ReceiveLoopAsync(connCts.Token);
                 if (token.IsCancellationRequested)
                     return; // 종료 신호를 보낸 뒤 수신 루프가 정상으로 빠져나온 경우
 
-                reason = client.CloseStatus.HasValue
+                reason = stopReason ?? (client.CloseStatus.HasValue
                     ? $"{(int)client.CloseStatus.Value} {client.CloseStatusDescription}"
-                    : "종료 신호 없음";
+                    : "종료 신호 없음");
             }
             catch (Exception) when (token.IsCancellationRequested)
             {
                 return; // 3.5c: 종료 중에는 로그를 남기지 않는다
+            }
+            catch (OperationCanceledException)
+            {
+                reason = stopReason ?? "등록 응답 시간 초과"; // connCts만 취소된 경우
             }
             catch (Exception e)
             {
@@ -102,15 +155,24 @@ public class SocketManager : SingletonMonoBehaviour<SocketManager>
             }
             finally
             {
+                connCts.Dispose();
+                connCts = null;
                 client.Dispose();
                 client = null;
+                outbox.Clear();
                 if (BodyReceiver.Instance)
                     BodyReceiver.Instance.OnDisconnected();
                 if (FaceReceiver.Instance)
                     FaceReceiver.Instance.OnDisconnected();
             }
 
-            SetState(EState.Disconnected, reason);
+            SetState(EState.Failed, reason);
+
+            if (stopReason != null)
+            {
+                Report("error", $"[Synapse] 재접속을 멈춥니다: {stopReason}");
+                return;
+            }
 
             try
             {
@@ -160,10 +222,10 @@ public class SocketManager : SingletonMonoBehaviour<SocketManager>
 
     private void HandleText(int length)
     {
-        SynapseIncoming msg;
+        JObject msg;
         try
         {
-            msg = JsonUtility.FromJson<SynapseIncoming>(Encoding.UTF8.GetString(buffer, 0, length));
+            msg = JObject.Parse(Encoding.UTF8.GetString(buffer, 0, length));
         }
         catch (Exception e)
         {
@@ -171,19 +233,166 @@ public class SocketManager : SingletonMonoBehaviour<SocketManager>
             return;
         }
 
-        switch (msg?.type)
+        string type = AsString(msg["type"]);
+        JObject data = msg["data"] as JObject;
+        switch (type)
         {
             case "client.registered":
+                connCts?.CancelAfter(Timeout.InfiniteTimeSpan);
                 SetState(EState.Connected);
                 break;
             case "error":
-                Debug.LogWarning($"[Synapse] 에러 {msg.data?.code} {msg.data?.message}");
+                HandleServerError(data);
+                break;
+            case "config.get":
+            case "config.set":
+                if (State == EState.Connected && msg["from"]?.Type == JTokenType.Integer && (int)msg["from"] == ControllerSignature)
+                    HandleConfig(type, data);
                 break;
             default:
-                Debug.Log($"[Synapse] 처리하지 않는 메시지: {msg?.type} (from {msg?.from})");
+                Debug.Log($"[Synapse] 처리하지 않는 메시지: {type} (from {msg["from"]})");
                 break;
         }
     }
+
+    private void HandleServerError(JObject data)
+    {
+        int code = data?["code"]?.Type == JTokenType.Integer ? (int)data["code"] : 0;
+        string message = AsString(data?["message"]);
+
+        if (code == 404)
+        {
+            // 3.6g: 등록 뒤 404는 41이 없다는 뜻이라 로그를 남기지 않는다(남기면 그 로그가 다시 404를 부름)
+            if (State == EState.Connected)
+                return;
+            // 3.2f: 등록 전 404는 다시 시도해도 같다
+            stopReason = $"에러 404 {message}";
+            connCts?.Cancel();
+            return;
+        }
+
+        Report("warn", $"[Synapse] 에러 {code} {message}");
+    }
+
+    // 3.6: 41의 config.get·config.set. 키는 ApplyConfigKey 한 곳에서 처리한다
+    private void HandleConfig(string type, JObject data)
+    {
+        if (type == "config.set")
+        {
+            if (data == null)
+                return;
+
+            bool applied = false;
+            foreach (JProperty p in data.Properties())
+            {
+                switch (ApplyConfigKey(p.Name, p.Value))
+                {
+                    case EConfigResult.Applied:
+                        applied = true;
+                        break;
+                    case EConfigResult.Invalid:
+                        Report("warn", $"[설정] {p.Name} 값이 잘못됨");
+                        break;
+                }
+            }
+            if (applied)
+                FileIO.SaveConfig();
+        }
+
+        SendConfig();
+    }
+
+    // 키를 더할 때는 이 switch와 SendConfig에 더한다(명세 01 §3.6 키 표)
+    private static EConfigResult ApplyConfigKey(string key, JToken value)
+    {
+        switch (key)
+        {
+            case "reconnect_sec":
+                if (!TryGetSeconds(value, out float reconnect))
+                    return EConfigResult.Invalid;
+                FileIO.SetReconnectSeconds(reconnect);
+                return EConfigResult.Applied;
+            case "register_timeout_sec":
+                if (!TryGetSeconds(value, out float timeout))
+                    return EConfigResult.Invalid;
+                FileIO.SetRegisterTimeoutSeconds(timeout);
+                return EConfigResult.Applied;
+            default:
+                return EConfigResult.Unknown;
+        }
+    }
+
+    // 0 초과 60 이하
+    private static bool TryGetSeconds(JToken value, out float seconds)
+    {
+        seconds = 0f;
+        if (value.Type != JTokenType.Integer && value.Type != JTokenType.Float)
+            return false;
+        seconds = (float)value;
+        return seconds > 0f && seconds <= MaxConfigSeconds;
+    }
+
+    private void SendConfig()
+    {
+        Send("config.get", new JObject
+        {
+            ["reconnect_sec"] = FileIO.GetReconnectSeconds,
+            ["register_timeout_sec"] = FileIO.GetRegisterTimeoutSeconds,
+        });
+    }
+
+    private void FlushLogs()
+    {
+        foreach (PendingLog log in pendingLogs)
+        {
+            Send("log", new JObject
+            {
+                ["level"] = log.level,
+                ["message"] = log.message,
+                ["time"] = log.time,
+            });
+        }
+        pendingLogs.Clear();
+    }
+
+    private void Send(string type, JObject data)
+    {
+        var msg = new JObject
+        {
+            ["to"] = ControllerSignature,
+            ["from"] = MySignature,
+            ["type"] = type,
+            ["data"] = data,
+        };
+        outbox.Enqueue(Encoding.UTF8.GetBytes(msg.ToString(Newtonsoft.Json.Formatting.None)));
+        _ = PumpAsync();
+    }
+
+    // 3.6f: 한 번에 하나만 보낸다. 보내다 실패해도 로그를 남기지 않는다(되먹임 방지)
+    private async Awaitable PumpAsync()
+    {
+        if (sending || lifeCts == null)
+            return;
+
+        sending = true;
+        CancellationToken token = lifeCts.Token;
+        ClientWebSocket ws = client;
+        try
+        {
+            while (outbox.Count > 0 && ws != null && ws.State == WebSocketState.Open)
+            {
+                byte[] bytes = outbox.Dequeue();
+                await ws.SendAsync(new ArraySegment<byte>(bytes), WebSocketMessageType.Text, true, token);
+            }
+        }
+        catch (Exception) { }
+        finally
+        {
+            sending = false;
+        }
+    }
+
+    private static string AsString(JToken t) => t != null && t.Type == JTokenType.String ? (string)t : null;
 
     private void HandleBinary(int length)
     {
@@ -212,7 +421,7 @@ public class SocketManager : SingletonMonoBehaviour<SocketManager>
         catch (Exception e)
         {
             if (loggedReceiveError.Add(from))
-                Debug.LogWarning($"[Synapse] from {from} 해석 중 예외(처음 한 번만 표시): {e}");
+                Debug.LogWarning($"[Synapse] from {from} 해석 중 예외(처음 한 번만 표시): {e.Message}"); // 3.4h
         }
     }
 
@@ -220,15 +429,17 @@ public class SocketManager : SingletonMonoBehaviour<SocketManager>
     {
         if (State == next)
             return;
-        Debug.Log($"[Synapse] {Label(State)} → {Label(next)}{(reason != null ? $" ({reason})" : "")}");
+        string text = $"[Synapse] {Label(State)} → {Label(next)}{(reason != null ? $" ({reason})" : "")}";
         State = next;
+        Report("info", text); // 연결성공이면 쌓인 로그를 보낸 뒤 이 줄이 나간다
     }
 
     private static string Label(EState s) => s switch
     {
-        EState.Disconnected => "연결 안 됨",
-        EState.Connecting => "접속 중",
-        EState.Registering => "등록 대기",
-        _ => "연결됨",
+        EState.Waiting => "대기중",
+        EState.Connecting => "연결중",
+        EState.Registering => "등록중",
+        EState.Connected => "연결성공",
+        _ => "연결실패",
     };
 }
