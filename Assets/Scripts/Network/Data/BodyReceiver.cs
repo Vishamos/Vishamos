@@ -188,18 +188,28 @@ public class BodyReceiver : SingletonMonoBehaviour<BodyReceiver>
     private uint statsPrevTimestamp;
     private double statsPrevArrivalMs;
 
+    // 인스펙터 체크와 config.set body_stats가 이 한 값을 공유한다. 기본 꺼짐
+    [SerializeField] private bool viewBodyStats = false;
+
     public bool StatsEnabled
     {
-        get => statsEnabled;
+        get => viewBodyStats;
         set
         {
-            if (statsEnabled == value)
-                return;
-            statsEnabled = value;
-            ResetStatsWindow();
-            statsLatencyBase = double.MaxValue;
-            statsHasPrev = false;
+            viewBodyStats = value;
+            SyncStats();
         }
+    }
+
+    // 켜고 끌 때 창·기준을 처음부터 다시 잡는다
+    private void SyncStats()
+    {
+        if (statsEnabled == viewBodyStats)
+            return;
+        statsEnabled = viewBodyStats;
+        ResetStatsWindow();
+        statsLatencyBase = double.MaxValue;
+        statsHasPrev = false;
     }
 
     private static double NowMs() => System.Diagnostics.Stopwatch.GetTimestamp() * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
@@ -263,6 +273,7 @@ public class BodyReceiver : SingletonMonoBehaviour<BodyReceiver>
 
     private void Update()
     {
+        SyncStats(); // 인스펙터에서 바꾼 값 반영
         if (!statsEnabled)
             return;
         float elapsed = Time.realtimeSinceStartup - statsWindowStart;
