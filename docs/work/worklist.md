@@ -24,4 +24,4 @@ Net(연결), Data(수신 데이터), Char(캐릭터 적용, 테스트 구현), D
 - [ ] QA-1 [P2] 시나리오 로그 기록기 `Logs/scenario.log`(파일만, 정적 메서드 하나) — 기획: 없음 / 명세: `qa-test` §2
 
 ## 올린 이슈
-- 없음
+- VishasController-#4 Vishamos 컨트롤러 연동(설정 키, `recenter`) — 참조 `docs/protocol/README.md @cb336ec`
