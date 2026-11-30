@@ -24,7 +24,7 @@ OBS로 송출하는 버추얼 캐릭터 프로그램(Unity 6000.3, URP). VishaSy
 
 ## 비밀 값 취급
 - 접속 설정(서버 주소·포트)은 `%LOCALAPPDATA%/VishaSTD/vishamos/config.json`(`FileIO`)에만 있다. 저장소 밖이며 Claude는 읽지 않는다.
-- 로그·화면에 서버 주소, 받은 바이너리 전체, 예외 객체 전체를 내보내지 않는다(`e.Message`까지).
+- 로그·화면에 서버 주소, 받은 바이너리 전체, 예외 객체 전체를 내보내지 않는다. Unity 로그에는 `e.Message`까지 남겨도 된다. 컨트롤러 등 밖으로 보내는 메시지에는 `e.Message`도 넣지 않고 고정 문구·예외 종류 이름만 쓴다(명세 01 3.6m).
 - PC별 Claude 설정은 git에서 제외된 `CLAUDE.local.md`·`.claude/settings.local.json`에 둔다.
 
 ## 지도

@@ -16,6 +16,13 @@ dotnet build Assembly-CSharp.csproj -nologo -v q -clp:ErrorsOnly
 - 출력은 `Temp/Bin/`·`obj/`에 생기며 git에서 제외되어 있다. Unity 에디터가 열려 있어도 실행해도 된다.
 
 ## 한계 (보고에 적는다)
-- `.csproj`는 Unity 에디터가 만든다. **새 `.cs` 파일**을 추가했는데 `.csproj`에 아직 없으면(`grep -c "<새 파일 이름>" Assembly-CSharp.csproj`가 0) 그 파일은 컴파일되지 않는다. 이때는 통과로 보지 않고 "사용자가 에디터에 포커스해 `.csproj` 갱신 필요"로 보고하고 멈춘다.
+- `.csproj`는 Unity 에디터가 만든다. **새 `.cs` 파일**을 추가했는데 `.csproj`에 아직 없으면(`grep -c "<새 파일 이름>" Assembly-CSharp.csproj`가 0) 그 파일은 컴파일되지 않는다. 이때:
+  1. 다른 작업을 마친 뒤 한 번 더 확인한다(에디터가 열려 있으면 그사이 갱신될 수 있음).
+  2. 아직 없으면 임시 복사본으로 빌드한다. 같은 폴더에 두어야 상대 경로가 맞고, `*.csproj`는 git에서 제외되어 있다. 통과하면 **정식 통과**로 본다.
+     - `Assembly-CSharp.csproj`를 프로젝트 루트에 `Assembly-CSharp.simpletest.csproj`로 복사한다.
+     - 복사본의 아무 `<Compile Include="Assets\…" />` 줄 다음에 새 파일마다 `<Compile Include="Assets\<경로, 역슬래시>" />` 줄을 더한다.
+     - `dotnet build Assembly-CSharp.simpletest.csproj -nologo -v q -clp:ErrorsOnly`로 빌드하고, 판정은 위와 같다.
+     - 끝나면 복사본을 지운다.
+  3. 커밋에 필요한 짝 `.meta`(`vishamos-git`)가 없을 때만 멈춘다. 그때는 구현·확인을 모두 끝낸 상태로 "커밋 대기: `.meta` 생성(사용자가 에디터에 포커스)"이라고 보고하고, 커밋할 파일 목록과 메시지 초안을 함께 넘긴다. 사용자가 포커스하면 메인 스레드가 `.meta`를 확인하고 그대로 커밋한다(developer를 다시 부르지 않음).
 - `.csproj`나 `dotnet`이 없으면 우회하지 않고 중단 보고한다(`setup-check`).
 - 컴파일만 본다. 실행 동작(씬, 인스펙터 연결, 트래킹 수신)은 사용자가 확인할 것으로 보고에 적는다.
