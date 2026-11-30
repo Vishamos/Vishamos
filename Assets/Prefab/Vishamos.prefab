@@ -76,6 +76,7 @@ MonoBehaviour:
   minCutoff: 1
   beta: 0
   visibleThreshold: 0.65
+  bodyRecenterKey: 100
   poseSmoothTime: 0.05
   idleClip: {fileID: 0}
   armDownDelay: 0.5
@@ -134,8 +135,8 @@ MonoBehaviour:
   mappings:
   - target: mouthSmile
     sources: 2b0000002c000000
-    inMin: 0.1
-    inMax: 0.6
+    inMin: 0
+    inMax: 1
     kind: 0
     renderer: {fileID: 8628422383363779207}
     maxWeight: 100
@@ -145,21 +146,21 @@ MonoBehaviour:
     scale: {x: 1, y: 1, z: 1}
   - target: jawOpen
     sources: 18000000
-    inMin: 0.1
-    inMax: 0.7
+    inMin: 0
+    inMax: 1
     kind: 0
-    renderer: {fileID: 0}
+    renderer: {fileID: 8628422383363779207}
     maxWeight: 100
-    bone: {fileID: 0}
+    bone: {fileID: 7806157952970447217}
     rotation: {x: 0, y: 0, z: 0}
     position: {x: 0, y: 0, z: 0}
     scale: {x: 1, y: 1, z: 1}
-  - target: jawOpen
-    sources: 18000000
+  - target: eyeBlink
+    sources: 08000000
     inMin: 0.1
-    inMax: 0.7
-    kind: 1
-    renderer: {fileID: 0}
+    inMax: 1
+    kind: 0
+    renderer: {fileID: 8628422383363779207}
     maxWeight: 100
     bone: {fileID: 7806157952970447217}
     rotation: {x: 0, y: 0, z: 0}
