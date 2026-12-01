@@ -4,7 +4,7 @@ using UnityEngine;
 
 // Face 블렌드셰이프(ARKit 52개)를 모델 블렌드셰이프나 뼈로 옮긴다. 대응표 한 줄 = 출력 하나(명세 04 §1b).
 // 기본값은 표준: ARKit 52개를 같은 이름의 블렌드셰이프에 1:1(범위 0∼1), 모음은 음소 이름과 같은 블렌드셰이프(명세 03 §3).
-// 모델에 없는 이름은 건너뛴다(시작할 때 경고 한 줄). 추적이 끊기면 잠시 유지 후 무표정으로(머리와 같은 규칙, plan_review 3-5).
+// 모델에 없는 이름은 건너뛴다(시작할 때 경고 한 줄). 추적이 끊기면 잠시 유지 후 무표정으로(머리와 같은 규칙, 명세 02 m11).
 // 입 모음: uLipSync 음소 비율 × uLipSync 음량 × Face jawOpen(보정 후). 모양은 소리, 벌림은 얼굴.
 //          lipSync를 비우면 Face만으로 첫 모음(A)에 jawOpen을 건다.
 public class FaceExpression : MonoBehaviour

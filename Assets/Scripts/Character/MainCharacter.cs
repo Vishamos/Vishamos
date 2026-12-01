@@ -29,7 +29,7 @@ public class MainCharacter : MonoBehaviour
     private bool hasBody;
 
     private readonly EuroPoints rootFilter = new(1);
-    private Vector3 rootPos;                                                  // 원점 없음(plan_review 2-9)
+    private Vector3 rootPos;                                                  // 원점 없음(명세 02 m7)
 
     private readonly HandTrack leftHand = new();
     private readonly HandTrack rightHand = new();

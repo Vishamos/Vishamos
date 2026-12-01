@@ -2,7 +2,7 @@
 
 - 작성: 2026-11-26
 - 상태: **초안** (사용자 승인 전)
-- 근거: plan_review 6-1(URP 기반 툰), 명세 04 2c(`_BaseMap` Tiling/Offset 유지, 눈은 URP Unlit), 2026-11-26 대화(직접 작성, 2단계, 메시 뒤집기 외곽선, 림라이트), 2026-11-30 대화(실루엣 림)
+- 근거: 2026-11-25 대화(URP 기반 툰), 명세 04 2c(`_BaseMap` Tiling/Offset 유지, 눈은 URP Unlit), 2026-11-26 대화(직접 작성, 2단계, 메시 뒤집기 외곽선, 림라이트), 2026-11-30 대화(실루엣 림)
 - 범위: 캐릭터 몸 머티리얼용 셰이더 하나. 눈은 URP Unlit 그대로. 배경·다른 물체는 범위 밖.
 
 항목 구분: `확정(사용자 답변)` 대화로 정한 것 / `AI 제안` 근거가 없는 것(승인 필요)
@@ -14,7 +14,7 @@
 | # | 내용 | 구분 | 근거 |
 |---|---|---|---|
 | 1a | URP용 HLSL 셰이더 파일 하나, `Assets/Shaders/VishaToon.shader`, 셰이더 이름 `Vishamos/Toon`. Shader Graph를 쓰지 않는다 | 확정(사용자 답변) | 2026-11-26 직접 작성 |
-| 1b | SRP Batcher 호환(머티리얼 속성은 `UnityPerMaterial` 버퍼에). 스킨드 메시·블렌드셰이프는 Unity가 처리하므로 셰이더에서 따로 하지 않는다 | AI 제안 | 60fps(plan_review 6-7) |
+| 1b | SRP Batcher 호환(머티리얼 속성은 `UnityPerMaterial` 버퍼에). 스킨드 메시·블렌드셰이프는 Unity가 처리하므로 셰이더에서 따로 하지 않는다 | AI 제안 | 60fps(2026-11-25) |
 | 1c | 패스: 본 그리기(`UniversalForward`), 외곽선(§3), `ShadowCaster`(바닥 등에 그림자를 떨어뜨림), `DepthOnly`·`DepthNormals`(URP 깊이 텍스처용) | AI 제안 | URP 표준 구성 |
 
 ## 2. 명암 (2단계)
@@ -56,7 +56,7 @@
 | 배경을 어둡게 | 가장자리에 림라이트 | 4a |
 | `Silhouette` / `Normal` 머티리얼 바꿔 끼우기 | `Silhouette`는 바깥 윤곽에만 림, 눈두덩·입꼬리에는 없음. `Normal`은 지금과 같음. 카메라를 당겨도 `Silhouette` 림 굵기가 비슷 | 4c∼4e |
 | Frame Debugger | 캐릭터 머티리얼이 SRP Batcher로 묶임 | 1b |
-| 플레이 중 Body·Face 수신 | 60fps 유지 | plan_review 6-7 |
+| 플레이 중 Body·Face 수신 | 60fps 유지 | 2026-11-25 |
 
 ---
 

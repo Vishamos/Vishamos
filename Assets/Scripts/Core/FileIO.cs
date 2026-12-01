@@ -39,7 +39,7 @@ public class FileIO : SingletonMonoBehaviour<FileIO>
     // 2.4: 주소가 없으면 접속하지 않는다
     public static bool HasServer => !string.IsNullOrWhiteSpace(cfg?.ServerHost);
 
-    // 머리 정면 보정(plan_review 3-4). 저장된 값이 없거나 0이면 identity
+    // 머리 정면 보정(명세 02 m10). 저장된 값이 없거나 0이면 identity
     public static Quaternion GetFaceFront => ValidRotation(cfg != null ? cfg.FaceFront : Quaternion.identity);
 
     // 몸 정면 보정(카메라가 정면에서 벗어난 각도)
