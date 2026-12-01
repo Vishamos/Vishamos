@@ -41,6 +41,9 @@ public class HumanoidCharacter : MonoBehaviour, ICalibration
     [SerializeField] private EUpperMode upperMode = EUpperMode.tracking; // 시작 값. 저장하지 않음
     [SerializeField] [Min(0.01f)] private float modeBlendDuration = 0.5f; // 트래킹 상한과 Upper 레이어 가중치가 함께 바뀌는 시간(초)
 
+    [Header("자세 키 (명세 06 a22∼a24)")]
+    [SerializeField] private StanceKey[] stanceKeys = new StanceKey[0]; // 시작 목록. 컨트롤러 stance_keys가 통째로 바꾼다(저장 안 함)
+
     [Header("자리비움 (명세 06 a14∼a16)")]
     [SerializeField] [Min(0.1f)] private float awayDelay = 10f; // 몸 전체와 얼굴을 모두 놓친 채 이만큼(초) 지나면 자동 자리비움
     [SerializeField] private bool manualAway = false;          // 시작 값. 컨트롤러 away 키. 저장하지 않음
@@ -183,6 +186,8 @@ public class HumanoidCharacter : MonoBehaviour, ICalibration
     private float lostTime;       // 몸 전체와 얼굴을 함께 놓친 시간(초)
     private bool awayActive;
     private bool hasAwayParam;
+    private bool hasStanceParam;
+    private int stance;
     private bool bodyLost;        // 이번 프레임 Body 놓침(명세 06 a8). LateUpdate에서 정한다
 
     private Animator animator;
@@ -249,6 +254,13 @@ public class HumanoidCharacter : MonoBehaviour, ICalibration
         }
         if (!hasAwayParam)
             Debug.LogWarning("[모션] Controller에 Away(bool) 파라미터가 없어 자리비움 클립 전환은 건너뜁니다.");
+        foreach (AnimatorControllerParameter param in animator.parameters)
+        {
+            if (param.name == "Stance" && param.type == AnimatorControllerParameterType.Int)
+                hasStanceParam = true;
+        }
+        if (!hasStanceParam)
+            Debug.LogWarning("[모션] Controller에 Stance(int) 파라미터가 없어 자세 전환은 건너뜁니다.");
     }
 
     // 명세 06 a8·a14: 수신이 Receiving이 아니거나 몸·얼굴을 놓친 프레임이면 놓침. 수신이 끊기면 bodyVisible이 갱신되지 않으므로 여기서 거른다
@@ -291,10 +303,41 @@ public class HumanoidCharacter : MonoBehaviour, ICalibration
         {
             Debug.Log($"[모션] 상체 모드 {loggedMode} → {upperMode}"); // 명세 06 a20
             loggedMode = upperMode;
+            SetStance(0); // 명세 06 a24
         }
         float target = upperMode == EUpperMode.animation ? 1f : 0f;
         modeBlend = Mathf.MoveTowards(modeBlend, target, Time.deltaTime / modeBlendDuration);
         ApplyModeWeights();
+    }
+
+    private void SetStance(int value)
+    {
+        if (stance == value)
+            return;
+        Debug.Log($"[모션] 자세 {stance} → {value}"); // 명세 06 a20. 키 코드는 남기지 않음(07 4.5l)
+        stance = value;
+    }
+
+    // 명세 06 a23·a24. 입력이 끊겨도(Instance가 없어도) 자세는 유지한다
+    private void UpdateStance()
+    {
+        if (upperMode == EUpperMode.animation)
+        {
+            GameInputReceiver input = GameInputReceiver.Instance;
+            if (input && stanceKeys != null)
+            {
+                for (int i = 0; i < stanceKeys.Length; i++) // 뒤쪽 항목이 이긴다
+                {
+                    StanceKey k = stanceKeys[i];
+                    if (k.Input == EStanceInput.key ? input.GetKeyDown(k.Code) : input.GetButtonDown(k.Code))
+                        SetStance(k.Stance);
+                }
+            }
+        }
+        else
+            SetStance(0);
+        if (hasStanceParam)
+            animator.SetInteger("Stance", stance);
     }
 
     private void ApplyModeWeights()
@@ -570,6 +613,16 @@ public class HumanoidCharacter : MonoBehaviour, ICalibration
         set => manualAway = value;
     }
 
+    StanceKey[] ICalibration.StanceKeys
+    {
+        get => stanceKeys;
+        set
+        {
+            stanceKeys = value;
+            SetStance(0);
+        }
+    }
+
     private void OnEnable()
     {
         SocketManager.Calibration = this;
@@ -613,6 +666,7 @@ public class HumanoidCharacter : MonoBehaviour, ICalibration
 
         Quaternion space = transform.rotation;
         bodyLost = IsBodyLost();
+        UpdateStance(); // 게임 입력은 SocketManager.Update에서 갱신되므로 LateUpdate에서 읽는다(명세 07 4.5k)
 
         ApplyRoot(space);
 

@@ -549,6 +549,13 @@ public class SocketManager : SingletonMonoBehaviour<SocketManager>
                     return EConfigResult.Handled;
                 Calibration.Away = (bool)value;
                 return EConfigResult.Handled;
+            case "stance_keys":
+                if (!TryParseStanceKeys(value, out StanceKey[] stanceKeys))
+                    return EConfigResult.Invalid;
+                if (!HasCalibration(key))
+                    return EConfigResult.Handled;
+                Calibration.StanceKeys = stanceKeys;
+                return EConfigResult.Handled;
             case "body_stats":
                 if (value.Type != JTokenType.Boolean)
                     return EConfigResult.Invalid;
@@ -571,6 +578,37 @@ public class SocketManager : SingletonMonoBehaviour<SocketManager>
             default:
                 return EConfigResult.Unknown;
         }
+    }
+
+    // 명세 01 3.6p: 항목 하나라도 범위 밖이면 전체 거부
+    private static bool TryParseStanceKeys(JToken value, out StanceKey[] keys)
+    {
+        keys = null;
+        if (value is not JArray array)
+            return false;
+
+        var list = new StanceKey[array.Count];
+        for (int i = 0; i < list.Length; i++)
+        {
+            if (array[i] is not JObject item)
+                return false;
+            JToken code = item["code"];
+            JToken stance = item["stance"];
+            if (code?.Type != JTokenType.Integer || stance?.Type != JTokenType.Integer)
+                return false;
+            string input = AsString(item["input"]);
+            if (input != "key" && input != "mouse")
+                return false;
+            long codeValue = (long)code;
+            long stanceValue = (long)stance;
+            if (codeValue < 0 || codeValue > 255 || stanceValue < 0 || stanceValue > int.MaxValue)
+                return false;
+            list[i] = new StanceKey(input == "key" ? EStanceInput.key : EStanceInput.mouse, (int)codeValue, (int)stanceValue);
+            if (!list[i].InRange)
+                return false;
+        }
+        keys = list;
+        return true;
     }
 
     private static bool HasCalibration(string key)
@@ -604,6 +642,10 @@ public class SocketManager : SingletonMonoBehaviour<SocketManager>
             data["root_locked"] = Calibration.RootLocked;
             data["upper_mode"] = Calibration.UpperMode.ToString();
             data["away"] = Calibration.Away;
+            var stanceKeys = new JArray();
+            foreach (StanceKey k in Calibration.StanceKeys)
+                stanceKeys.Add(new JObject { ["input"] = k.Input.ToString(), ["code"] = k.Code, ["stance"] = k.Stance });
+            data["stance_keys"] = stanceKeys;
         }
         Send("config.get", data);
     }
