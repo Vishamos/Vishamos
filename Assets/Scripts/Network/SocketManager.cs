@@ -207,6 +207,8 @@ public class SocketManager : SingletonMonoBehaviour<SocketManager>
                     BodyReceiver.Instance.OnDisconnected();
                 if (FaceReceiver.Instance)
                     FaceReceiver.Instance.OnDisconnected();
+                if (GameInputReceiver.Instance)
+                    GameInputReceiver.Instance.OnDisconnected(); // 4.5j
             }
 
             SetState(EState.Failed, reason, controllerReason);
@@ -278,6 +280,14 @@ public class SocketManager : SingletonMonoBehaviour<SocketManager>
                 body.RecordArrival(buffer, length); // 4.3j: 버린 프레임도 받은 시점에 센다
         }
 
+        if (from == GameInputReceiver.From && GameInputReceiver.IsMousePacket(buffer, length))
+        {
+            GameInputReceiver input = GameInputReceiver.Instance;
+            if (input is not null)
+                input.StoreMouse(buffer, length); // 4.5f
+            return;
+        }
+
         lock (latestLock)
         {
             switch (from)
@@ -303,6 +313,8 @@ public class SocketManager : SingletonMonoBehaviour<SocketManager>
 
     private void Update()
     {
+        if (GameInputReceiver.Instance)
+            GameInputReceiver.Instance.BeginFrame(); // 4.5c: 새 입력을 처리하기 전에 지난 프레임 표시를 지움
         ProcessTexts();
 
         if (overflowed)
@@ -343,6 +355,8 @@ public class SocketManager : SingletonMonoBehaviour<SocketManager>
         if (State != EState.Connected) // 3.2c
             return;
 
+        if (GameInputReceiver.Instance)
+            GameInputReceiver.Instance.UpdateMouse();
         if (bodyLength > 0)
             HandleBinary(31, bodyWork, bodyLength);
         if (faceLength > 0)
@@ -386,10 +400,65 @@ public class SocketManager : SingletonMonoBehaviour<SocketManager>
                 if (State == EState.Connected && msg["from"]?.Type == JTokenType.Integer && (int)msg["from"] == ControllerSignature)
                     HandleConfig(type, data);
                 break;
+            case "obs.input.key":
+            case "obs.input.mouse":
+            case "obs.input.wheel":
+                if (State == EState.Connected && msg["from"]?.Type == JTokenType.Integer && (int)msg["from"] == GameInputReceiver.From)
+                    HandleInput(type, data);
+                break;
             default:
                 Debug.Log($"[Synapse] 처리하지 않는 메시지: {type} (from {msg["from"]})");
                 break;
         }
+    }
+
+    // 4.5: 키·버튼·휠. 값은 로그에 내보내지 않는다(4.5l)
+    private void HandleInput(string type, JObject data)
+    {
+        GameInputReceiver input = GameInputReceiver.Instance;
+        if (!input)
+            return;
+
+        bool ok;
+        int a = 0;
+        int b = 0;
+        string state = AsString(data?["state"]);
+        bool down = state == "down";
+        bool validState = down || state == "up";
+        switch (type)
+        {
+            case "obs.input.key":
+                ok = validState && TryGetInt(data, "rawcode", out a);
+                if (ok)
+                    input.OnKey(a, down);
+                break;
+            case "obs.input.mouse":
+                ok = validState && TryGetInt(data, "button", out a);
+                if (ok)
+                    input.OnButton(a, down);
+                break;
+            default:
+                ok = TryGetInt(data, "rotation", out a) && TryGetInt(data, "direction", out b);
+                if (ok)
+                    input.OnWheel(b, a);
+                break;
+        }
+
+        if (!ok && loggedUnknownFrom.Add(GameInputReceiver.From)) // 4.5m, 4.1c
+            Debug.LogWarning($"[Synapse] 버린 메시지: from {GameInputReceiver.From} 형식 오류");
+    }
+
+    private static bool TryGetInt(JObject data, string key, out int value)
+    {
+        value = 0;
+        JToken t = data?[key];
+        if (t == null || t.Type != JTokenType.Integer)
+            return false;
+        long v = (long)t;
+        if (v < int.MinValue || v > int.MaxValue)
+            return false;
+        value = (int)v;
+        return true;
     }
 
     private void HandleServerError(JObject data)
