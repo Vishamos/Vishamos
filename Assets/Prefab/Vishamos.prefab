@@ -78,7 +78,7 @@ MonoBehaviour:
   visibleThreshold: 0.65
   bodyRecenterKey: 100
   poseSmoothTime: 0.05
-  idleClip: {fileID: 0}
+  idleClip: {fileID: 4061839508520268033, guid: 09c79dd6b5041d74b9d86fd4eae39e6f, type: 3}
   armDownDelay: 0.5
   armDownDuration: 0.5
   armDownOutAngle: 15
