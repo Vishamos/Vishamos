@@ -64,8 +64,8 @@
 | 2a | 03 §2를 따른다: 루트에 `HumanoidCharacter`·`FaceExpression`, Animator Controller 비움, 표정·자세를 덮어쓰는 스크립트 없음. | 확정 | 03 2a·2b |
 | 2b | 대응표(1c∼1f)는 **모델마다 프리팹에 저장**한다. 모델을 바꿔도 코드는 그대로다. | 확정(사용자 답변) | 03 3d |
 | 2c | 셰이더는 URP 기반 툰, 나중에 따로 요청해 만든다. 툰 셰이더는 `_BaseMap`과 Tiling/Offset을 유지한다(1e 시선 UV). 눈 머티리얼은 당분간 URP Unlit(조명 영향 없음)을 쓴다. | 확정(사용자 답변) | 2026-11-25·26 대화 |
-| 2d | 여러 캐릭터 중 고르기(노션: Controller에서 선택, BaseCharacter 기반)는 이 문서 범위 밖이다. | 보류 | 노션 `[Vishamos-Character]`. 재개: 2e 뒤, 전환할 캐릭터가 2개 이상 생길 때 |
-| 2e | 1차 캐릭터 형태: 3D Humanoid FBX(지금 `Vishamos_Default`, URP 툰, 동공 UV, 60fps. 뿔 2 + 사람형, 외눈. 외눈 표정 상세·FaceTransform은 2차)로 확정할지. 노션 `[vm-Character-Concept]`은 컨셉으로 두고, 1차 형태는 구현 선택으로 명세에만 둔다. 재개: 사용자 답 | 보류 | 2026-11-25·29 |
+| 2d | 여러 캐릭터 중 고르기(노션: Controller에서 선택, BaseCharacter 기반)는 이 문서 범위 밖이다. | 보류 | 노션 `[Vishamos-Character]`. 재개: 전환할 캐릭터가 2개 이상 생길 때 |
+| 2e | 1차 캐릭터는 3D Humanoid FBX `Vishamos_Default`(URP 툰, 동공 UV, 60fps). 모델은 블렌드셰이프 중심으로 계속 고치며, 연결은 §1을 따른다. 노션 `[vm-Character-Concept]`은 컨셉으로 둔다 | 확정(대화) | 2026-12-01 |
 | 2f | 흔들림 플러그인 선택(1g). 재개: 흔들림용 뼈가 있는 모델이 나온 뒤 | 보류 | 2026-11-25 |
 
 ---

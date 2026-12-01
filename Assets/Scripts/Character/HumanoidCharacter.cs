@@ -4,28 +4,9 @@ using UnityEngine.Animations;
 using UnityEngine.InputSystem;
 using UnityEngine.Playables;
 
-// Body 프레임(BodyReceiver)을 직접 받아 필터링하고, 휴머노이드 뼈를 돌린다. MainCharacter와 독립.
-// 점 사이 "방향"만 쓰므로 사람과 모델의 체형·크기 차이와 무관하다(Body §4).
-//
-// 배치: Humanoid 리그 모델의 루트(Animator가 있는 오브젝트)에 붙인다.
-//       데이터는 캐릭터가 +z를 바라보는 기준이고 모델도 +z를 보므로, 이 오브젝트를 y 180° 돌리면 카메라를 마주 본다.
-//       Animator Controller는 비워 둔다(있으면 매 프레임 자세를 덮어씀).
-// 팔:   위팔·아래팔 4개 뼈. 두 점 중 하나라도 보이지 않으면(visibleThreshold 이하) 그 뼈는 이전 회전을 유지한다.
-//       손을 놓치거나 손목이 보이지 않으면 손·손가락도 이전 회전을 유지한다.
-//       armDownDelay초 넘게 보이지 않으면 팔·손·손가락이 천천히 Idle 자세(idleClip 첫 프레임의 부모 기준 회전)로 간다(명세 02 m5).
-//       idleClip이 없으면 위팔은 몸 옆으로 내리고 아래팔은 위팔을 따라 편 자세, 손·손가락은 기본 자세로 간다.
-//       다시 보이면 트래킹 자세로 천천히 돌아온다. 몸 전체를 놓쳐도 같다. 시작 직후 T자세도 이 규칙으로 내려간다.
-// 상체: 어깨선으로 좌우 기울기·비틀림을 구해 척추 뼈(Spine·Chest·UpperChest 중 있는 것)에 나눠 건다.
-//       앞뒤 숙임은 골반이 추측값이라 넣지 않는다(Body §3.1).
-// 루트: rootTarget을 지정하면 루트 위치(카메라 기준 골반 위치)의 "원점에서 움직인 양 × rootScale"만큼 옮긴다.
-//       원점은 시작 후 첫 유효 값으로 자동으로 잡고, Recenter()로 다시 잡는다. 놓침·재시작 때는 유지한다(명세 02 m7).
-//       lockRoot가 켜져 있으면 이동하지 않고 배치한 자리로 돌아간다(xyz 전체). 기본은 켜짐(고정), F10으로 풀고 다시 켠다.
-//       흔들림: 이동량이 목표에서 rootDeadZone(m) 넘게 벗어날 때만 목표를 옮기고, rootSmoothTime 동안 따라간다.
-// 머리: Face 머리 회전을 Neck·Head에 나눠 건다. F8로 지금 자세를 정면으로 저장(config.json). 추적이 끊기면 잠시 유지 후 정면으로(명세 02 m10∼m12).
-// 손:   손목·중지 뿌리·검지 뿌리·새끼 뿌리 점으로 손 좌표계를 만들어 손 뼈를 돌리고, 손가락 마디는 점 방향으로 돌린다.
-//       손가락은 손 회전을 먼저 적용한 자세에서 남은 방향 차이만 더한다(손의 비틀림을 따라가게).
-//       기본 자세와 트래킹에 같은 계산을 쓰므로 왼손·오른손의 손바닥 방향 부호를 따로 맞출 필요가 없다.
-//       손바닥 회전(LeftPalm)은 쓰지 않는다. 손가락 뼈는 Humanoid 선택 뼈라 모델에 없으면 그 부분만 건너뛴다.
+// Body 프레임(BodyReceiver)과 Face 머리 회전을 휴머노이드 뼈에 적용한다. MainCharacter와 독립.
+// 동작은 명세 02: 팔 m20, 손 m3·m21, Idle 복귀 m5, 상체 m22, 루트 m7, 머리 m11·m12·m23, 정면 보정 m9·m10.
+// 배치: Humanoid 모델 루트에 붙이고 y 180° 돌린다. Animator Controller는 비운다(m18).
 [RequireComponent(typeof(Animator))]
 public class HumanoidCharacter : MonoBehaviour, ICalibration
 {
