@@ -41,6 +41,10 @@ public class HumanoidCharacter : MonoBehaviour, ICalibration
     [SerializeField] private EUpperMode upperMode = EUpperMode.tracking; // 시작 값. 저장하지 않음
     [SerializeField] [Min(0.01f)] private float modeBlendDuration = 0.5f; // 트래킹 상한과 Upper 레이어 가중치가 함께 바뀌는 시간(초)
 
+    [Header("자리비움 (명세 06 a14∼a16)")]
+    [SerializeField] [Min(0.1f)] private float awayDelay = 10f; // 몸 전체와 얼굴을 모두 놓친 채 이만큼(초) 지나면 자동 자리비움
+    [SerializeField] private bool manualAway = false;          // 시작 값. 컨트롤러 away 키. 저장하지 않음
+
     [Header("루트 위치")]
     [SerializeField] private Transform rootTarget; // 비우면 루트 위치를 쓰지 않는다
     [SerializeField] private Vector3 rootScale = Vector3.one; // 축별 이동 배율. 0이면 그 축 이동을 끈다
@@ -173,6 +177,12 @@ public class HumanoidCharacter : MonoBehaviour, ICalibration
     private float modeBlend;            // 0 = tracking, 1 = animation
     private EUpperMode loggedMode;
     private int upperLayer = -1;
+    private int lowerLayer = -1;
+
+    private float awayBlend;      // 0 = 평상시, 1 = 자리비움
+    private float lostTime;       // 몸 전체와 얼굴을 함께 놓친 시간(초)
+    private bool awayActive;
+    private bool hasAwayParam;
 
     private Animator animator;
     private float poseLerp = 1f; // 이번 프레임의 보간 비율 (LateUpdate에서 계산)
@@ -228,11 +238,45 @@ public class HumanoidCharacter : MonoBehaviour, ICalibration
         upperLayer = animator.GetLayerIndex("Upper");
         if (upperLayer < 0)
             Debug.LogWarning("[모션] Controller에 Upper 레이어가 없어 레이어 가중치는 건너뜁니다. 상체 트래킹 상한만 바뀝니다.");
+        lowerLayer = animator.GetLayerIndex("Lower");
+        if (lowerLayer < 0)
+            Debug.LogWarning("[모션] Controller에 Lower 레이어가 없어 자리비움 때 하체 레이어 가중치는 건너뜁니다.");
+        foreach (AnimatorControllerParameter param in animator.parameters)
+        {
+            if (param.name == "Away" && param.type == AnimatorControllerParameterType.Bool)
+                hasAwayParam = true;
+        }
+        if (!hasAwayParam)
+            Debug.LogWarning("[모션] Controller에 Away(bool) 파라미터가 없어 자리비움 클립 전환은 건너뜁니다.");
+    }
+
+    // 명세 06 a14: Body 몸 전체와 Face 추적을 함께 놓친 채 awayDelay 이어지면 자동. 하나라도 잡히면 바로 해제
+    private bool UpdateAway()
+    {
+        BodyReceiver body = BodyReceiver.Instance;
+        FaceReceiver face = FaceReceiver.Instance;
+        bool bodyLost = !body || body.State != EReceiveState.Receiving || !body.Frame.BodyDetected;
+        bool faceLost = !face || face.State != EReceiveState.Receiving || !face.Frame.Tracking;
+        lostTime = bodyLost && faceLost ? lostTime + Time.deltaTime : 0f;
+
+        bool auto = lostTime >= awayDelay;
+        bool away = manualAway || auto;
+        if (away != awayActive)
+        {
+            awayActive = away;
+            Debug.Log(away ? $"[모션] 자리비움 켜짐({(manualAway ? "수동" : "자동")})" : "[모션] 자리비움 꺼짐"); // 명세 06 a20
+        }
+        return away;
     }
 
     // 모션 가중치를 한 곳에서 정한다. 자리비움(명세 06 a16)은 여기에서 곱한다.
     private void ApplyMode()
     {
+        bool away = UpdateAway();
+        awayBlend = Mathf.MoveTowards(awayBlend, away ? 1f : 0f, Time.deltaTime / modeBlendDuration);
+        if (hasAwayParam)
+            animator.SetBool("Away", away);
+
         if (upperMode != loggedMode)
         {
             Debug.Log($"[모션] 상체 모드 {loggedMode} → {upperMode}"); // 명세 06 a20
@@ -245,9 +289,12 @@ public class HumanoidCharacter : MonoBehaviour, ICalibration
 
     private void ApplyModeWeights()
     {
-        upperWeightLimit = 1f - modeBlend;
+        float notAway = 1f - awayBlend;
+        upperWeightLimit = (1f - modeBlend) * notAway;
         if (upperLayer >= 0)
-            animator.SetLayerWeight(upperLayer, modeBlend);
+            animator.SetLayerWeight(upperLayer, modeBlend * notAway);
+        if (lowerLayer >= 0)
+            animator.SetLayerWeight(lowerLayer, notAway);
     }
 
     // 기본 자세를 이 오브젝트 기준으로 저장한다. 오브젝트를 옮기거나 돌려도 그대로 맞는다.
@@ -505,6 +552,12 @@ public class HumanoidCharacter : MonoBehaviour, ICalibration
     {
         get => upperMode;
         set => upperMode = value;
+    }
+
+    bool ICalibration.Away
+    {
+        get => manualAway;
+        set => manualAway = value;
     }
 
     private void OnEnable()
@@ -772,7 +825,7 @@ public class HumanoidCharacter : MonoBehaviour, ICalibration
         }
 
         // Face 가중치: 끊기면 Animator 머리 자세로(명세 06 a17)
-        float weight = (1f - Mathf.SmoothStep(0f, 1f, headReturnWeight)) * faceWeightLimit;
+        float weight = (1f - Mathf.SmoothStep(0f, 1f, headReturnWeight)) * faceWeightLimit * (1f - awayBlend);
         if (neckBone)
             BlendBone(neckBone, ref neckTrackLocal, neckRestLocal, true, space * (Quaternion.Slerp(Quaternion.identity, headLast, neckWeight) * neckRestRot), weight);
         BlendBone(headBone, ref headTrackLocal, headRestLocal, true, space * (headLast * headRestRot), weight);

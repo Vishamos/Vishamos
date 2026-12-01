@@ -542,6 +542,13 @@ public class SocketManager : SingletonMonoBehaviour<SocketManager>
                     return EConfigResult.Handled;
                 Calibration.UpperMode = mode == "animation" ? EUpperMode.animation : EUpperMode.tracking;
                 return EConfigResult.Handled;
+            case "away":
+                if (value.Type != JTokenType.Boolean)
+                    return EConfigResult.Invalid;
+                if (!HasCalibration(key))
+                    return EConfigResult.Handled;
+                Calibration.Away = (bool)value;
+                return EConfigResult.Handled;
             case "body_stats":
                 if (value.Type != JTokenType.Boolean)
                     return EConfigResult.Invalid;
@@ -596,6 +603,7 @@ public class SocketManager : SingletonMonoBehaviour<SocketManager>
         {
             data["root_locked"] = Calibration.RootLocked;
             data["upper_mode"] = Calibration.UpperMode.ToString();
+            data["away"] = Calibration.Away;
         }
         Send("config.get", data);
     }

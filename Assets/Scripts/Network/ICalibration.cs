@@ -4,6 +4,7 @@ public interface ICalibration
 {
     bool RootLocked { get; set; }
     EUpperMode UpperMode { get; set; } // 명세 01 §3.6o
+    bool Away { get; set; } // 수동 자리비움. 명세 01 §3.6o, 06 a15
     void Recenter();
     void RecenterHead();
     void RecenterBody();
