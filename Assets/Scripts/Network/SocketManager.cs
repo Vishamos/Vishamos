@@ -405,6 +405,8 @@ public class SocketManager : SingletonMonoBehaviour<SocketManager>
             case "obs.input.wheel":
                 if (State == EState.Connected && msg["from"]?.Type == JTokenType.Integer && (int)msg["from"] == GameInputReceiver.From)
                     HandleInput(type, data);
+                else if (State == EState.Connected && loggedUnknownFrom.Add(GameInputReceiver.From))
+                    Debug.LogWarning($"[Synapse] 버린 메시지: {type} from {msg["from"]}");
                 break;
             default:
                 Debug.Log($"[Synapse] 처리하지 않는 메시지: {type} (from {msg["from"]})");
