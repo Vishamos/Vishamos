@@ -12,8 +12,5 @@ Net(연결), Data(수신 데이터), Char(캐릭터 적용, 테스트 구현), D
 ## Char. 캐릭터 적용
 - [ ] Char-2 [P1] 표정 입 마무리: uLipSync 마이크 세팅·입 블렌딩 결정 — 기획: 없음(사용자 요청) / 이슈: Vishamos-#6 (보류: 녹음 데이터·입모양 블렌드셰이프 준비 뒤, 04 §1b-11)
 
-## QA. 검증 도구
-- [ ] QA-1 [P2] 시나리오 로그 기록기 `Logs/scenario.log`(파일만, 정적 메서드 하나) — 기획: 없음 / 명세: `qa-test` §2
-
 ## 올린 이슈
 - VishasController-#4 Vishamos 컨트롤러 연동(설정 키, `recenter`) — 참조 `docs/protocol/README.md @cb336ec`
