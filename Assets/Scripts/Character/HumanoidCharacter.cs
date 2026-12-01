@@ -1,12 +1,11 @@
 using MyMath;
 using UnityEngine;
-using UnityEngine.Animations;
 using UnityEngine.InputSystem;
-using UnityEngine.Playables;
 
 // Body 프레임(BodyReceiver)과 Face 머리 회전을 휴머노이드 뼈에 적용한다. MainCharacter와 독립.
-// 동작은 명세 02: 팔 m20, 손 m3·m21, Idle 복귀 m5, 상체 m22, 루트 m7, 머리 m11·m12·m23, 정면 보정 m9·m10.
-// 배치: Humanoid 모델 루트에 붙이고 y 180° 돌린다. Animator Controller는 비운다(m18).
+// 동작은 명세 02: 팔 m20, 손 m3·m21, Animator 자세 복귀 m5, 상체 m22, 루트 m7, 머리 m11·m12·m23, 정면 보정 m9·m10.
+// Animator 자세 위에 트래킹을 가중치로 덮는다(명세 06 a1·a7).
+// 배치: Humanoid 모델 루트에 붙이고 y 180° 돌린다. Animator Controller는 명세 06 a3·a4(m18).
 [RequireComponent(typeof(Animator))]
 public class HumanoidCharacter : MonoBehaviour, ICalibration
 {
@@ -30,10 +29,8 @@ public class HumanoidCharacter : MonoBehaviour, ICalibration
     [SerializeField] [Range(0f, 0.2f)] private float poseSmoothTime = 0.05f;
 
     [Header("팔 놓침")]
-    [SerializeField] private AnimationClip idleClip;                         // Humanoid 클립. 첫 프레임만 시작할 때 한 번 읽는다
-    [SerializeField] [Min(0f)] private float armDownDelay = 0.5f;            // 안 보인 뒤 내리기 시작할 때까지(초)
-    [SerializeField] [Min(0.01f)] private float armDownDuration = 0.5f;      // 내리기·돌아오기에 걸리는 시간(초)
-    [SerializeField] [Range(0f, 60f)] private float armDownOutAngle = 15f;  // idleClip이 없을 때 내린 팔을 몸 옆에서 바깥으로 벌리는 각도
+    [SerializeField] [Min(0f)] private float armDownDelay = 0.5f;            // 안 보인 뒤 Animator 자세로 가기 시작할 때까지(초)
+    [SerializeField] [Min(0.01f)] private float armDownDuration = 0.5f;      // Animator 자세로 가기·돌아오기에 걸리는 시간(초)
 
     [Header("상체")]
     [SerializeField] [Range(0.0f, 1f)] private float chestWeight = 1f; // 상체 회전을 얼마나 반영할지 (0 = 고정)
@@ -96,15 +93,18 @@ public class HumanoidCharacter : MonoBehaviour, ICalibration
     private Transform[] bones;
     private Vector3[] restDir;    // 기본 자세의 뼈 방향 (이 오브젝트 기준)
     private Quaternion[] restRot; // 기본 자세의 뼈 회전 (이 오브젝트 기준)
-    private Quaternion[] trackedRot; // 마지막으로 추적한 회전 (이 오브젝트 기준). 처음엔 기본 자세
+    private Quaternion[] armRestLocal;  // 기본 자세의 부모 기준 회전 (Controller가 비었을 때의 Animator 자세)
+    private Quaternion[] armTrackLocal; // 스무딩한 트래킹 자세 (부모 기준). 놓치면 마지막 값 유지(명세 06 a18)
     private float[] hiddenTime;      // 연속으로 안 보인 시간(초)
-    private float[] downWeight;      // 0 = 트래킹 자세, 1 = 내린 자세
-    private Quaternion[] idleLocal;  // Idle 자세의 부모 기준 회전
-    private bool hasIdle;
+    private float[] downWeight;      // 0 = 트래킹 자세, 1 = Animator 자세
 
     // 상체
     private readonly Transform[] spine = new Transform[3];
     private readonly Quaternion[] spineRestRot = new Quaternion[3]; // 이 오브젝트 기준
+    private readonly Quaternion[] spineRestLocal = new Quaternion[3];
+    private readonly Quaternion[] spineTrackLocal = new Quaternion[3];
+    private float spineHiddenTime;
+    private float spineDownWeight; // 0 = 트래킹 자세, 1 = Animator 자세
     private Quaternion shoulderRestFrameInv;                         // 기본 자세의 어깨선 좌표계의 역회전
     private bool hasSpine;
 
@@ -114,9 +114,9 @@ public class HumanoidCharacter : MonoBehaviour, ICalibration
         public Transform Bone;
         public Vector3 RestDir;    // 이 오브젝트 기준
         public Quaternion RestRot; // 이 오브젝트 기준
-        public Quaternion IdleLocal; // 부모 기준
-        public Quaternion HeldLocal; // 놓친 순간의 부모 기준 회전
-        public int From, To;       // EHandParts 번호. 트래킹 방향 = Pos[To] − Pos[From]
+        public Quaternion RestLocal;  // 기본 자세, 부모 기준
+        public Quaternion TrackLocal; // 스무딩한 트래킹 자세, 부모 기준
+        public int From, To;      // EHandParts 번호. 트래킹 방향 = Pos[To] − Pos[From]
     }
 
     private class HandRig
@@ -124,12 +124,11 @@ public class HumanoidCharacter : MonoBehaviour, ICalibration
         public Transform Hand;
         public Quaternion HandRestRot;      // 이 오브젝트 기준
         public Quaternion HandRestFrameInv; // 기본 자세 손 좌표계의 역회전
-        public Quaternion HandIdleLocal;    // 부모 기준
-        public Quaternion HandHeldLocal;    // 놓친 순간의 부모 기준 회전
+        public Quaternion HandRestLocal;    // 기본 자세, 부모 기준
+        public Quaternion HandTrackLocal;   // 스무딩한 트래킹 자세, 부모 기준
         public FingerBone[] Fingers;        // 엄지·검지·중지·약지·새끼 × 뿌리·중간·끝. 없는 뼈는 Bone == null
-        public bool Hidden;
         public float HiddenTime;
-        public float IdleWeight;            // 0 = 트래킹 자세, 1 = Idle 자세
+        public float AnimWeight;            // 0 = 트래킹 자세, 1 = Animator 자세
     }
 
     private HandRig leftRig, rightRig;
@@ -157,16 +156,34 @@ public class HumanoidCharacter : MonoBehaviour, ICalibration
     // 머리
     private Transform neckBone, headBone;
     private Quaternion neckRestRot, headRestRot; // 이 오브젝트 기준
+    private Quaternion neckRestLocal, headRestLocal, neckTrackLocal, headTrackLocal; // 부모 기준
     private Quaternion headFrontInv = Quaternion.identity;
     private Quaternion headLast = Quaternion.identity; // 마지막으로 추적한 머리 회전 (정면 보정 후)
     private float headLostTime;
-    private float headReturnWeight; // 0 = 추적 회전, 1 = 정면
+    private float headReturnWeight; // 0 = Face 자세, 1 = Animator 자세
 
+    // 바깥(상체 모드·자리비움)에서 정하는 상한 0∼1. 최종 가중치에 곱한다(명세 06 a6·a16, 지금은 1 고정)
+    private float upperWeightLimit = 1f;
+    private float faceWeightLimit = 1f;
+
+    private Animator animator;
     private float poseLerp = 1f; // 이번 프레임의 보간 비율 (LateUpdate에서 계산)
+
+    public float UpperWeightLimit
+    {
+        get => upperWeightLimit;
+        set => upperWeightLimit = Mathf.Clamp01(value);
+    }
+
+    public float FaceWeightLimit
+    {
+        get => faceWeightLimit;
+        set => faceWeightLimit = Mathf.Clamp01(value);
+    }
 
     private void Start()
     {
-        Animator animator = GetComponent<Animator>();
+        animator = GetComponent<Animator>();
         if (!animator.isHuman)
         {
             Debug.LogError("[Humanoid] Animator 아바타가 Humanoid가 아닙니다. FBX 임포트 설정에서 Rig를 Humanoid로 바꾸세요.");
@@ -175,7 +192,6 @@ public class HumanoidCharacter : MonoBehaviour, ICalibration
         }
 
         CaptureRestPose(animator);
-        CaptureIdlePose(animator);
         if (rootTarget)
             rootTargetBase = rootTarget.localPosition;
 
@@ -195,6 +211,7 @@ public class HumanoidCharacter : MonoBehaviour, ICalibration
     }
 
     // 기본 자세를 이 오브젝트 기준으로 저장한다. 오브젝트를 옮기거나 돌려도 그대로 맞는다.
+    // Start는 첫 Animator 평가 전에 불리므로 Controller가 있어도 기준은 모델 기본 자세(T자세)다(명세 06 a19).
     private void CaptureRestPose(Animator animator)
     {
         Quaternion toLocal = Quaternion.Inverse(transform.rotation);
@@ -202,7 +219,8 @@ public class HumanoidCharacter : MonoBehaviour, ICalibration
         bones = new Transform[Links.Length];
         restDir = new Vector3[Links.Length];
         restRot = new Quaternion[Links.Length];
-        trackedRot = new Quaternion[Links.Length];
+        armRestLocal = new Quaternion[Links.Length];
+        armTrackLocal = new Quaternion[Links.Length];
         hiddenTime = new float[Links.Length];
         downWeight = new float[Links.Length];
 
@@ -219,7 +237,7 @@ public class HumanoidCharacter : MonoBehaviour, ICalibration
             bones[i] = bone;
             restDir[i] = toLocal * (child.position - bone.position);
             restRot[i] = toLocal * bone.rotation;
-            trackedRot[i] = restRot[i];
+            armRestLocal[i] = armTrackLocal[i] = bone.localRotation;
         }
 
         // 상체: 척추 뼈 중 있는 것과, 기본 자세의 어깨선(왼위팔 → 오른위팔)을 저장한다.
@@ -229,6 +247,7 @@ public class HumanoidCharacter : MonoBehaviour, ICalibration
             if (spine[k])
             {
                 spineRestRot[k] = toLocal * spine[k].rotation;
+                spineRestLocal[k] = spineTrackLocal[k] = spine[k].localRotation;
                 hasSpine = true;
             }
         }
@@ -246,92 +265,20 @@ public class HumanoidCharacter : MonoBehaviour, ICalibration
         neckBone = animator.GetBoneTransform(HumanBodyBones.Neck);
         headBone = animator.GetBoneTransform(HumanBodyBones.Head);
         if (neckBone)
+        {
             neckRestRot = toLocal * neckBone.rotation;
+            neckRestLocal = neckTrackLocal = neckBone.localRotation;
+        }
         if (headBone)
+        {
             headRestRot = toLocal * headBone.rotation;
+            headRestLocal = headTrackLocal = headBone.localRotation;
+        }
         headFrontInv = Quaternion.Inverse(FileIO.GetFaceFront);
         bodyFrontInv = Quaternion.Inverse(FileIO.GetBodyFront);
 
         leftRig = CaptureHand(animator, toLocal, HumanBodyBones.LeftHand, HumanBodyBones.LeftThumbProximal);
         rightRig = CaptureHand(animator, toLocal, HumanBodyBones.RightHand, HumanBodyBones.RightThumbProximal);
-    }
-
-    // 기본 자세를 저장한 뒤에 불러야 한다. Idle을 읽고 나서 모든 Transform을 기본 자세로 되돌린다(명세 03 1c).
-    private void CaptureIdlePose(Animator animator)
-    {
-        if (!idleClip)
-        {
-            Debug.LogWarning("[Humanoid] idleClip이 비어 있어 놓친 팔은 몸 옆으로 내리고 손·손가락은 기본 자세로 돌아갑니다. 인스펙터에 Idle 클립을 넣으세요.");
-            return;
-        }
-
-        Transform[] all = GetComponentsInChildren<Transform>(true);
-        var savedPos = new Vector3[all.Length];
-        var savedRot = new Quaternion[all.Length];
-        var savedScale = new Vector3[all.Length];
-        for (int i = 0; i < all.Length; i++)
-        {
-            savedPos[i] = all[i].localPosition;
-            savedRot[i] = all[i].localRotation;
-            savedScale[i] = all[i].localScale;
-        }
-
-        Transform probe = animator.GetBoneTransform(HumanBodyBones.LeftUpperArm);
-        Quaternion probeRest = probe ? probe.localRotation : Quaternion.identity;
-
-        idleClip.SampleAnimation(gameObject, 0f);
-        if (probe && Quaternion.Angle(probe.localRotation, probeRest) < 0.01f)
-        {
-            PlayableGraph graph = PlayableGraph.Create("HumanoidIdleSample");
-            AnimationPlayableOutput output = AnimationPlayableOutput.Create(graph, "Idle", animator);
-            output.SetSourcePlayable(AnimationClipPlayable.Create(graph, idleClip));
-            graph.Evaluate(0f);
-            graph.Destroy();
-        }
-
-        if (probe && Quaternion.Angle(probe.localRotation, probeRest) >= 0.01f)
-        {
-            idleLocal = new Quaternion[Links.Length];
-            for (int i = 0; i < Links.Length; i++)
-            {
-                if (bones[i])
-                    idleLocal[i] = bones[i].localRotation;
-            }
-            hasIdle = true;
-            CaptureHandIdle(leftRig);
-            CaptureHandIdle(rightRig);
-        }
-        else
-            Debug.LogWarning("[Humanoid] idleClip을 읽지 못해 기본 동작(팔 내리기, 손 기본 자세)을 씁니다. Humanoid 클립인지 확인하세요.");
-
-        for (int i = 0; i < all.Length; i++)
-        {
-            all[i].localPosition = savedPos[i];
-            all[i].localRotation = savedRot[i];
-            all[i].localScale = savedScale[i];
-        }
-    }
-
-    private static void CaptureHandIdle(HandRig rig)
-    {
-        if (rig.Hand)
-            rig.HandIdleLocal = rig.Hand.localRotation;
-        for (int i = 0; i < rig.Fingers.Length; i++)
-        {
-            if (rig.Fingers[i].Bone)
-                rig.Fingers[i].IdleLocal = rig.Fingers[i].Bone.localRotation;
-        }
-    }
-
-    private static void CaptureHandHeld(HandRig rig)
-    {
-        if (rig.Hand)
-            rig.HandHeldLocal = rig.Hand.localRotation;
-        for (int i = 0; i < rig.Fingers.Length; i++)
-        {
-            if (rig.Fingers[i].Bone)
-                rig.Fingers[i].HeldLocal = rig.Fingers[i].Bone.localRotation;
-        }
     }
 
     // HumanBodyBones에서 손가락 뼈는 엄지·검지·중지·약지·새끼 순서로 뿌리(Proximal)·중간·끝(Distal) 3개씩 이어져 있다.
@@ -369,7 +316,7 @@ public class HumanoidCharacter : MonoBehaviour, ICalibration
                 rig.Fingers[i].Bone = bone;
                 rig.Fingers[i].RestDir = toLocal * dir;
                 rig.Fingers[i].RestRot = toLocal * bone.rotation;
-                rig.Fingers[i].IdleLocal = bone.localRotation;
+                rig.Fingers[i].RestLocal = rig.Fingers[i].TrackLocal = bone.localRotation;
                 rig.Fingers[i].From = FingerPointBase(f) + s;
                 rig.Fingers[i].To = FingerPointBase(f) + s + 1;
             }
@@ -384,7 +331,7 @@ public class HumanoidCharacter : MonoBehaviour, ICalibration
         {
             rig.Hand = hand;
             rig.HandRestRot = toLocal * hand.rotation;
-            rig.HandIdleLocal = hand.localRotation;
+            rig.HandRestLocal = rig.HandTrackLocal = hand.localRotation;
             rig.HandRestFrameInv = Quaternion.Inverse(HandFrame(
                 toLocal * (middle.position - hand.position),
                 toLocal * (index.position - little.position)));
@@ -569,7 +516,7 @@ public class HumanoidCharacter : MonoBehaviour, ICalibration
         ApplyHand(rightRig, rightHand, space, bodyVisible[(int)EBodyParts.right_wrist]);
     }
 
-    // 안 보이는 동안의 회전은 부모 기준으로 두므로 팔이 내려가도 손이 아래팔에 붙어 간다.
+    // 안 보이는 동안의 트래킹 자세는 부모 기준으로 두므로 팔이 움직여도 손이 아래팔에 붙어 간다.
     private void ApplyHand(HandRig rig, HandTrack track, Quaternion space, bool wristVisible)
     {
         if (rig == null)
@@ -579,22 +526,16 @@ public class HumanoidCharacter : MonoBehaviour, ICalibration
         float step = Time.deltaTime / armDownDuration;
         if (visible)
         {
-            rig.Hidden = false;
             rig.HiddenTime = 0f;
-            rig.IdleWeight = Mathf.MoveTowards(rig.IdleWeight, 0f, step);
+            rig.AnimWeight = Mathf.MoveTowards(rig.AnimWeight, 0f, step);
         }
         else
         {
-            if (!rig.Hidden)
-            {
-                rig.Hidden = true;
-                CaptureHandHeld(rig);
-            }
             rig.HiddenTime += Time.deltaTime;
             if (rig.HiddenTime > armDownDelay)
-                rig.IdleWeight = Mathf.MoveTowards(rig.IdleWeight, 1f, step);
+                rig.AnimWeight = Mathf.MoveTowards(rig.AnimWeight, 1f, step);
         }
-        float idleBlend = Mathf.SmoothStep(0f, 1f, rig.IdleWeight);
+        float weight = (1f - Mathf.SmoothStep(0f, 1f, rig.AnimWeight)) * upperWeightLimit;
 
         Vector3[] p = track.Pos; // 손목 원점, 캐릭터 기준
 
@@ -602,7 +543,7 @@ public class HumanoidCharacter : MonoBehaviour, ICalibration
         Quaternion handDelta = Quaternion.identity;
         if (rig.Hand)
         {
-            Quaternion target;
+            Quaternion target = Quaternion.identity;
             if (visible)
             {
                 Vector3 forward = bodyFrontInv * (p[(int)EHandParts.middle_finger_mcp] - p[(int)EHandParts.wrist]);
@@ -610,51 +551,41 @@ public class HumanoidCharacter : MonoBehaviour, ICalibration
                 handDelta = HandFrame(forward, side) * rig.HandRestFrameInv;
                 target = space * (handDelta * rig.HandRestRot);
             }
-            else
-                target = rig.Hand.parent.rotation * rig.HandHeldLocal;
             if (applyHands)
-                SetBlendedRotation(rig.Hand, target, rig.HandIdleLocal, idleBlend);
+                BlendBone(rig.Hand, ref rig.HandTrackLocal, rig.HandRestLocal, visible, target, weight);
         }
 
         if (!applyFingers)
             return;
 
         // 뿌리 → 끝 순서로 적용한다. 각 마디에 절대 회전을 넣으므로 부모 마디의 영향은 덮어써진다.
-        foreach (FingerBone finger in rig.Fingers)
+        for (int i = 0; i < rig.Fingers.Length; i++)
         {
+            ref FingerBone finger = ref rig.Fingers[i];
             if (!finger.Bone)
                 continue;
-            Quaternion target;
+            bool hasTarget = false;
+            Quaternion target = Quaternion.identity;
             if (visible)
             {
                 Vector3 dir = bodyFrontInv * (p[finger.To] - p[finger.From]);
-                if (dir.sqrMagnitude < 1e-10f)
-                    continue;
-                // 손 회전을 먼저 적용한 자세에서 출발해 남은 방향 차이만 더한다.
-                // 기본 자세에서 바로 돌리면 손의 비틀림(roll)을 물려받지 못해 마디 메시가 꼬인다.
-                Vector3 handRestDir = handDelta * finger.RestDir;
-                target = space * (Quaternion.FromToRotation(handRestDir, dir) * handDelta * finger.RestRot);
+                if (dir.sqrMagnitude >= 1e-10f)
+                {
+                    // 손 회전을 먼저 적용한 자세에서 출발해 남은 방향 차이만 더한다.
+                    // 기본 자세에서 바로 돌리면 손의 비틀림(roll)을 물려받지 못해 마디 메시가 꼬인다.
+                    Vector3 handRestDir = handDelta * finger.RestDir;
+                    target = space * (Quaternion.FromToRotation(handRestDir, dir) * handDelta * finger.RestRot);
+                    hasTarget = true;
+                }
             }
-            else
-                target = finger.Bone.parent.rotation * finger.HeldLocal;
-            SetBlendedRotation(finger.Bone, target, finger.IdleLocal, idleBlend);
+            BlendBone(finger.Bone, ref finger.TrackLocal, finger.RestLocal, hasTarget, target, weight);
         }
     }
 
-    // target(세계 기준)과 Idle 자세(부모 기준)를 idleBlend로 섞어 넣는다
-    private void SetBlendedRotation(Transform bone, Quaternion target, Quaternion idle, float idleBlend)
-    {
-        if (idleBlend > 0f)
-            target = Quaternion.Slerp(target, bone.parent.rotation * idle, idleBlend);
-        SetRotation(bone, target);
-    }
-
-    // 보이는 뼈는 트래킹 방향으로, 오래 안 보인 뼈는 내린 자세로. 둘 사이는 downWeight로 섞는다.
+    // 보이는 뼈는 트래킹 방향으로, 오래 안 보인 뼈는 Animator 자세로. 둘 사이는 downWeight로 섞는다.
     private void ApplyArms(Quaternion space)
     {
-        Quaternion toLocal = Quaternion.Inverse(space);
         float step = Time.deltaTime / armDownDuration;
-        Quaternion upperRot = Quaternion.identity; // 이번 프레임에 넣은 위팔 회전(이 오브젝트 기준). 바로 다음 아래팔이 쓴다
 
         for (int i = 0; i < Links.Length; i++)
         {
@@ -663,13 +594,16 @@ public class HumanoidCharacter : MonoBehaviour, ICalibration
 
             int from = (int)Links[i].From;
             int to = (int)Links[i].To;
+            bool hasTarget = false;
+            Quaternion target = Quaternion.identity;
             if (bodyVisible[from] && bodyVisible[to]) // 보이지 않는 점은 추측값이라 쓰지 않음
             {
                 Vector3 dir = bodyFrontInv * (bodyPos[to] - bodyPos[from]); // 캐릭터 기준 좌표
                 if (dir.sqrMagnitude >= 1e-8f)
                 {
                     // 기본 자세 방향을 트래킹 방향으로 돌리는 최소 회전. 뼈 축 비틀림(roll)은 반영되지 않는다.
-                    trackedRot[i] = Quaternion.FromToRotation(restDir[i], dir) * restRot[i];
+                    target = space * (Quaternion.FromToRotation(restDir[i], dir) * restRot[i]);
+                    hasTarget = true;
                 }
                 hiddenTime[i] = 0f;
                 downWeight[i] = Mathf.MoveTowards(downWeight[i], 0f, step);
@@ -681,35 +615,9 @@ public class HumanoidCharacter : MonoBehaviour, ICalibration
                     downWeight[i] = Mathf.MoveTowards(downWeight[i], 1f, step);
             }
 
-            Quaternion rot = trackedRot[i];
-            if (downWeight[i] > 0f)
-            {
-                Quaternion down;
-                if (hasIdle)
-                    down = toLocal * bones[i].parent.rotation * idleLocal[i];
-                else
-                    down = IsUpperArm(i)
-                        ? Quaternion.FromToRotation(restDir[i], ArmDownDir(i)) * restRot[i]
-                        : upperRot * Quaternion.Inverse(restRot[i - 1]) * restRot[i]; // 위팔과의 기본 자세 관계 = 편 팔
-                rot = Quaternion.Slerp(rot, down, Mathf.SmoothStep(0f, 1f, downWeight[i]));
-            }
-            SetRotation(bones[i], space * rot);
-            if (IsUpperArm(i))
-                upperRot = rot;
+            float weight = (1f - Mathf.SmoothStep(0f, 1f, downWeight[i])) * upperWeightLimit;
+            BlendBone(bones[i], ref armTrackLocal[i], armRestLocal[i], hasTarget, target, weight);
         }
-    }
-
-    // Links는 위팔 → 아래팔 순서로 짝지어 있다(아래팔 i의 위팔 = i − 1)
-    private static bool IsUpperArm(int link) =>
-        Links[link].Bone == HumanBodyBones.LeftUpperArm || Links[link].Bone == HumanBodyBones.RightUpperArm;
-
-    // 내린 위팔 방향(캐릭터 기준). 아래에서 바깥(왼팔 −x, 오른팔 +x)으로 armDownOutAngle만큼 벌린다
-    private Vector3 ArmDownDir(int link)
-    {
-        HumanBodyBones bone = Links[link].Bone;
-        float side = bone == HumanBodyBones.LeftUpperArm || bone == HumanBodyBones.LeftLowerArm ? -1f : 1f;
-        float a = armDownOutAngle * Mathf.Deg2Rad;
-        return new Vector3(side * Mathf.Sin(a), -Mathf.Cos(a), 0f);
     }
 
     // rootTarget을 "배치한 자리 + (루트 위치 − 원점) × rootScale"로 옮긴다. 이동량은 캐릭터 기준이라
@@ -737,19 +645,41 @@ public class HumanoidCharacter : MonoBehaviour, ICalibration
 
     // 어깨선 회전(delta)을 척추 뼈들에 나눠 준다. 자식 뼈는 부모 회전을 물려받으므로
     // 각 뼈에 "그 뼈까지의 누적 비중"만큼 돌린 절대 회전을 넣는다. 맨 위 뼈는 delta 전체가 된다.
+    // 어깨가 안 보이면 팔처럼 armDownDelay 뒤 Animator 자세로 간다(명세 06 a8).
     private void ApplySpine(Quaternion space)
     {
-        int l = (int)EBodyParts.left_shoulder;
-        int r = (int)EBodyParts.right_shoulder;
-        if (!hasSpine || !bodyVisible[l] || !bodyVisible[r])
-            return; // 이전 회전 유지
-
-        Vector3 right = bodyFrontInv * (bodyPos[r] - bodyPos[l]); // 미러 후 캐릭터 기준: 왼어깨 → 오른어깨 = +x 쪽
-        if (right.sqrMagnitude < 1e-8f)
+        if (!hasSpine)
             return;
 
-        Quaternion delta = ShoulderFrame(right) * shoulderRestFrameInv; // 기본 어깨선 → 트래킹 어깨선
-        delta = Quaternion.Slerp(Quaternion.identity, delta, chestWeight);
+        int l = (int)EBodyParts.left_shoulder;
+        int r = (int)EBodyParts.right_shoulder;
+        bool visible = bodyVisible[l] && bodyVisible[r];
+        Quaternion delta = Quaternion.identity;
+        if (visible)
+        {
+            Vector3 right = bodyFrontInv * (bodyPos[r] - bodyPos[l]); // 미러 후 캐릭터 기준: 왼어깨 → 오른어깨 = +x 쪽
+            if (right.sqrMagnitude < 1e-8f)
+                visible = false;
+            else
+            {
+                delta = ShoulderFrame(right) * shoulderRestFrameInv; // 기본 어깨선 → 트래킹 어깨선
+                delta = Quaternion.Slerp(Quaternion.identity, delta, chestWeight);
+            }
+        }
+
+        float step = Time.deltaTime / armDownDuration;
+        if (visible)
+        {
+            spineHiddenTime = 0f;
+            spineDownWeight = Mathf.MoveTowards(spineDownWeight, 0f, step);
+        }
+        else
+        {
+            spineHiddenTime += Time.deltaTime;
+            if (spineHiddenTime > armDownDelay)
+                spineDownWeight = Mathf.MoveTowards(spineDownWeight, 1f, step);
+        }
+        float weight = (1f - Mathf.SmoothStep(0f, 1f, spineDownWeight)) * upperWeightLimit;
 
         float total = 0f;
         for (int k = 0; k < spine.Length; k++)
@@ -766,7 +696,8 @@ public class HumanoidCharacter : MonoBehaviour, ICalibration
             if (!spine[k])
                 continue;
             cumulative += SpineWeight(k) / total;
-            SetRotation(spine[k], space * (Quaternion.Slerp(Quaternion.identity, delta, cumulative) * spineRestRot[k]));
+            Quaternion target = space * (Quaternion.Slerp(Quaternion.identity, delta, cumulative) * spineRestRot[k]);
+            BlendBone(spine[k], ref spineTrackLocal[k], spineRestLocal[k], visible, target, weight);
         }
     }
 
@@ -791,17 +722,24 @@ public class HumanoidCharacter : MonoBehaviour, ICalibration
                 headReturnWeight = Mathf.MoveTowards(headReturnWeight, 1f, Time.deltaTime / headReturnDuration);
         }
 
-        Quaternion delta = Quaternion.Slerp(headLast, Quaternion.identity, Mathf.SmoothStep(0f, 1f, headReturnWeight));
+        // Face 가중치: 끊기면 Animator 머리 자세로(명세 06 a17)
+        float weight = (1f - Mathf.SmoothStep(0f, 1f, headReturnWeight)) * faceWeightLimit;
         if (neckBone)
-            SetRotation(neckBone, space * (Quaternion.Slerp(Quaternion.identity, delta, neckWeight) * neckRestRot));
-        SetRotation(headBone, space * (delta * headRestRot));
+            BlendBone(neckBone, ref neckTrackLocal, neckRestLocal, true, space * (Quaternion.Slerp(Quaternion.identity, headLast, neckWeight) * neckRestRot), weight);
+        BlendBone(headBone, ref headTrackLocal, headRestLocal, true, space * (headLast * headRestRot), weight);
     }
 
-    // 뼈를 목표 회전(세계 기준) 쪽으로 poseLerp만큼 돌린다. 뼈 회전은 모두 이 함수로 넣는다.
-    // Animator Controller가 비어 있어 지난 프레임 회전이 그대로 남아 있으므로, 그 회전에서 출발한다.
-    private void SetRotation(Transform bone, Quaternion target)
+    // 트래킹 자세(부모 기준)를 스무딩해 따로 보관하고, 이번 프레임 Animator 자세와 w로 섞어 넣는다(명세 06 a7·a18).
+    // 뼈를 쓰기 전의 localRotation이 Animator 자세다. Controller가 비어 있으면 Animator가 뼈를 안 쓰므로 기본 자세를 쓴다(명세 02 m5).
+    private void BlendBone(Transform bone, ref Quaternion trackLocal, Quaternion restLocal, bool hasTarget, Quaternion targetWorld, float weight)
     {
-        bone.rotation = poseLerp >= 1f ? target : Quaternion.Slerp(bone.rotation, target, poseLerp);
+        if (hasTarget)
+        {
+            Quaternion targetLocal = Quaternion.Inverse(bone.parent.rotation) * targetWorld;
+            trackLocal = poseLerp >= 1f ? targetLocal : Quaternion.Slerp(trackLocal, targetLocal, poseLerp);
+        }
+        Quaternion anim = animator.runtimeAnimatorController != null ? bone.localRotation : restLocal;
+        bone.localRotation = weight >= 1f ? trackLocal : Quaternion.Slerp(anim, trackLocal, weight);
     }
 
     private float SpineWeight(int k) =>
