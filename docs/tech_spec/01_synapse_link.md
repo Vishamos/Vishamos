@@ -278,6 +278,6 @@
 | §3.6i∼3.6l 보정 키(`recenter`, `root_locked`) | 구현(컴파일 확인, 실행·컨트롤러 연동 미확인). 캐릭터는 `ICalibration`으로 `SocketManager.Calibration`에 등록 | `a08f7f8` |
 | §3.6m 컨트롤러 log의 예외 문장 제한 | 구현(컴파일 확인). 예외로 끊기면 컨트롤러에는 `연결 예외 <예외 종류>`, 서버 에러 message는 200자. 서버 종료 설명·404 중단 이유 안의 서버 문장은 자르지 않음 | `4da206d` |
 | §4.3j Body 수신 통계(`body_stats`) | 구현(컴파일 확인, 컨트롤러 연동 미확인). `BodyReceiver`가 모아 5초마다 `Report`. BodyReceiver가 없으면 `body_stats`는 무시하고 답은 false. 인스펙터 `View Body Stats`와 같은 값 | `a437682`, `2407796` |
-| §3.4i 수신을 프레임 수와 분리 | 구현(컴파일 확인, 송출컴 실행 미확인). 수신은 `Task.Run` 백그라운드, 바이너리는 송신원별 최신 버퍼(lock), 텍스트는 `ConcurrentQueue`, `Update`에서 꺼냄. 연결 상태 확인은 꺼낼 때, 연결이 끝나면 남은 데이터를 비움. `OnChangeFrameID`는 프레임당 최대 1회 | `efcfc5d` |
+| §3.4i 수신을 프레임 수와 분리 | 완료. 2026-12-01 사용자 확인: 1시간 이상 실행해도 기본 지연 외 지연 증가 없음. 수신은 `Task.Run` 백그라운드, 바이너리는 송신원별 최신 버퍼(lock), 텍스트는 `ConcurrentQueue`, `Update`에서 꺼냄. 연결 상태 확인은 꺼낼 때, 연결이 끝나면 남은 데이터를 비움. `OnChangeFrameID`는 프레임당 최대 1회 | `efcfc5d` |
 | §4.5 게임컴 입력 | 완료. 2026-12-01 실측: 게임컴 키·버튼·휠·마우스 이동 수신(확인용 로그로 확인 뒤 로그 코드 제거). `GameInputReceiver`(MainScene `Input` 오브젝트). 키·버튼·휠 JSON은 기존 텍스트 파싱 경로를 써서 키 메시지마다 할당이 있음(드문 이벤트라 허용, 3.4f는 바이너리 기준). 마우스 받은 시각은 수신 스레드 `Stopwatch` 기준 | `b2a77cb`, `37ff3b3` |
 | §4.4 Face | 완료. 2026-11-24 실측: 눈·입·머리 값 수신, 거울 기준으로 옴(4.4h, Face §4a) | `b8f5eb5` |
