@@ -104,7 +104,7 @@ public class HumanoidCharacter : MonoBehaviour, ICalibration
     private readonly Quaternion[] spineRestLocal = new Quaternion[3];
     private readonly Quaternion[] spineTrackLocal = new Quaternion[3];
     private float spineHiddenTime;
-    private float spineDownWeight; // 0 = 트래킹 자세, 1 = Animator 자세
+    private float spineDownWeight = 1f; // 0 = 트래킹 자세, 1 = Animator 자세. 시작은 1(명세 06 a8)
     private Quaternion shoulderRestFrameInv;                         // 기본 자세의 어깨선 좌표계의 역회전
     private bool hasSpine;
 
@@ -128,7 +128,7 @@ public class HumanoidCharacter : MonoBehaviour, ICalibration
         public Quaternion HandTrackLocal;   // 스무딩한 트래킹 자세, 부모 기준
         public FingerBone[] Fingers;        // 엄지·검지·중지·약지·새끼 × 뿌리·중간·끝. 없는 뼈는 Bone == null
         public float HiddenTime;
-        public float AnimWeight;            // 0 = 트래킹 자세, 1 = Animator 자세
+        public float AnimWeight = 1f;       // 0 = 트래킹 자세, 1 = Animator 자세. 시작은 1(명세 06 a8)
     }
 
     private HandRig leftRig, rightRig;
@@ -160,7 +160,7 @@ public class HumanoidCharacter : MonoBehaviour, ICalibration
     private Quaternion headFrontInv = Quaternion.identity;
     private Quaternion headLast = Quaternion.identity; // 마지막으로 추적한 머리 회전 (정면 보정 후)
     private float headLostTime;
-    private float headReturnWeight; // 0 = Face 자세, 1 = Animator 자세
+    private float headReturnWeight = 1f; // 0 = Face 자세, 1 = Animator 자세. 시작은 1(명세 06 a8)
 
     // 바깥(상체 모드·자리비움)에서 정하는 상한 0∼1. 최종 가중치에 곱한다(명세 06 a6·a16, 지금은 1 고정)
     private float upperWeightLimit = 1f;
@@ -223,6 +223,7 @@ public class HumanoidCharacter : MonoBehaviour, ICalibration
         armTrackLocal = new Quaternion[Links.Length];
         hiddenTime = new float[Links.Length];
         downWeight = new float[Links.Length];
+        System.Array.Fill(downWeight, 1f); // 시작은 Animator 자세(명세 06 a8)
 
         for (int i = 0; i < Links.Length; i++)
         {
