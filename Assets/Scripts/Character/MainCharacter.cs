@@ -8,7 +8,6 @@ using UnityEngine;
 public class MainCharacter : MonoBehaviour
 {
     private const int BodyPointCount = (int)EBodyParts.max;
-    private const int HandPointCount = (int)EHandParts.max;
     private const float VisibleThreshold = 0.4f;
 
     [Header("필터 (One Euro, 이슈 #4)")]
@@ -124,79 +123,7 @@ public class MainCharacter : MonoBehaviour
 
         // 손 좌표는 손목 원점, 축은 캐릭터 기준이라 손목 위치를 더하기만 한다(회전 없음, Body §3.2)
         Gizmos.color = color;
-        for (int i = 0; i < HandPointCount; i++)
+        for (int i = 0; i < HandTrack.PointCount; i++)
             Gizmos.DrawSphere(wrist + hand.Pos[i], handGizmoRadius);
-    }
-
-    // 손 하나의 필터 상태. 검출 여부·초기화·dt를 손마다 따로 관리한다.
-    private class HandTrack
-    {
-        public readonly Vector3[] Pos = new Vector3[HandPointCount]; // 손목 원점, 필터 후
-        public bool Visible { get; private set; }
-
-        private readonly EuroVector3[] filter = new EuroVector3[HandPointCount];
-        private readonly Vector3[] lastRaw = new Vector3[HandPointCount];
-        private uint prevTimestamp;
-        private bool needReset = true;
-
-        public HandTrack()
-        {
-            for (int i = 0; i < HandPointCount; i++)
-                filter[i] = new EuroVector3();
-        }
-
-        public void RequestReset()
-        {
-            needReset = true;
-            Visible = false;
-        }
-
-        public void Update(bool detected, Vector3[] raw, uint timestamp, bool useFilter, float minCutoff, float beta)
-        {
-            Visible = detected;
-            if (!detected) // 놓치면 숨기고, 다시 잡히면 이 손만 초기화
-            {
-                needReset = true;
-                return;
-            }
-
-            float dt;
-            if (needReset)
-            {
-                foreach (var f in filter) f.Reset();
-                dt = 0f;
-                needReset = false;
-            }
-            else
-            {
-                // 손은 몸보다 느리게 갱신되어 같은 값이 반복해서 온다. 바뀐 프레임만 필터에 넣는다(Body §3.2)
-                if (SameAsLast(raw))
-                    return;
-                dt = (timestamp - prevTimestamp) / 1000f;
-            }
-
-            Array.Copy(raw, lastRaw, HandPointCount);
-            prevTimestamp = timestamp;
-
-            if (!useFilter)
-            {
-                Array.Copy(raw, Pos, HandPointCount);
-                needReset = true;
-                return;
-            }
-
-            for (int i = 0; i < HandPointCount; i++)
-                Pos[i] = filter[i].FilterVector(raw[i], dt, minCutoff, beta);
-        }
-
-        private bool SameAsLast(Vector3[] raw)
-        {
-            for (int i = 0; i < HandPointCount; i++)
-            {
-                if (raw[i] != lastRaw[i])
-                    return false;
-            }
-            return true;
-        }
     }
 }
