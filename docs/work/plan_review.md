@@ -12,3 +12,5 @@
 - 0-8 Data-5 Body 수신 통계(명세 07 4.3j): 지금은 Play 중 BodyReceiver 인스펙터 `View Body Stats` 체크 → 5초마다 Unity 콘솔에 `[Body 통계] …`, 체크 풀면 멈춤. 컨트롤러 연동 뒤: `config.set {"body_stats":true}` → 5초마다 `[Body 통계] …` 한 줄(Unity 콘솔·컨트롤러), 트래커 끄면 `수신 0개`, 다시 켜면 지연 증가가 0 근처로, `false`로 멈춤·`config.json` 안 바뀜, `"yes"`면 `[설정] body_stats 값이 잘못됨`, config.set으로 켜면 인스펙터 체크도 켜짐. 포즈 지연 원인 구분에 씀
 - 4-2a Face 실측: `FaceRecorder`(`b7ebc6a`)를 Vishamos 프리팹 루트에 붙여 방송처럼 10∼20분 기록 → 요약 CSV 전달(명세 04 1b-10에 씀)
 - 0-10 Animator Controller 만들기(명세 06 a3·a4): 레이어 Base(Idle·자리비움 상태, `Away`로 전환)·`Lower`(하체 마스크, 이동 블렌드 트리)·`Upper`(상체 마스크, 에임 블렌드 트리), 파라미터 `MoveX`·`MoveY`·`AimX`·`AimY`(float)·`Away`(bool), 클립은 Humanoid·제자리. Apply Root Motion 끔, Culling `Always Animate`. Char-10 실행 확인 전에 필요
+- 0-11 `GameInputMotion` 붙이기(Char-12): 캐릭터 루트(`HumanoidCharacter`가 있는 오브젝트)에 Add Component → `GameInputMotion`, 기본값 그대로, 프리팹 Apply. 0-10 뒤 실행 확인은 명세 06 §7(WASD 하체 걷기, `upperMode` animation에서 마우스 에임·1초 복귀, 파라미터 없으면 `[모션]` 경고 한 줄)
+- 0-12 FPS 게임에서 에임 측정(명세 07 4.5n, 06 a13): 커서를 가운데로 고정하는 게임에서 마우스를 움직일 때 `upperMode` animation 상체가 도는지 알려 주기. 안 돌면 Synapse에 누적 이동량 송신을 요청

@@ -91,4 +91,5 @@ a4 파라미터(스크립트가 매 프레임 넣는다): `MoveX`·`MoveY`·`Aim
 | a1·a2·a7·a8·a17·a18·a19 트래킹 합성 | 구현(컴파일 확인, 실행 미확인). 바깥 상한 `UpperWeightLimit`·`FaceWeightLimit`(Char-11·13용) | `8f3443a` |
 | a8 시작 자세(Animator 자세에서 출발) | 구현(컴파일 확인, 실행 미확인) | `02ba2d4` |
 | a4∼a6 상체 모드·`upper_mode`(01 3.6o) | 구현(컴파일 확인, 실행·컨트롤러 연동 미확인). `Upper` 레이어 가중치는 Animator 평가 전(`Update`)에 넣음 | `cf4dbc1` |
-| §3, §4 | 미구현 | |
+| §3 게임 입력 → Move·Aim 파라미터 | 구현(컴파일 확인, 실행 미확인). 별도 컴포넌트 `GameInputMotion`(캐릭터 루트), 파라미터는 `LateUpdate`에서 넣음(다음 프레임 반영) | `4c3d237` |
+| §4 자리비움 | 미구현 | |
