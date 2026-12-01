@@ -86,9 +86,9 @@ public class FaceReceiver : SingletonMonoBehaviour<FaceReceiver>
         Frame.Seq = seq;
         Frame.TimeMs = BinaryPrimitives.ReadUInt32LittleEndian(data.Slice(10));
 
-        // 4.4e: 4바이트 경계가 아니라 값마다 읽는다
+        // 4.4e: 4바이트 경계가 아니라 값마다 읽는다, 4.4k
         for (int i = 0; i < (int)EFaceBlendShape.max; i++)
-            Frame.BlendShapes[i] = ReadFloat(data, BlendShapeOffset + i * 4);
+            Frame.BlendShapes[i] = Mathf.Clamp01(ReadFloat(data, BlendShapeOffset + i * 4));
 
         float qx = ReadFloat(data, RotationOffset);
         float qy = ReadFloat(data, RotationOffset + 4);
