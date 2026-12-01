@@ -37,6 +37,10 @@ public class HumanoidCharacter : MonoBehaviour, ICalibration
     // 척추 뼈별 비중 (Spine, Chest, UpperChest 순). 모델에 없는 뼈는 빼고 나머지로 다시 나눈다.
     [SerializeField] private float[] spineWeights = { 0.3f, 0.35f, 0.35f };
 
+    [Header("상체 모드 (명세 06 a5·a6)")]
+    [SerializeField] private EUpperMode upperMode = EUpperMode.tracking; // 시작 값. 저장하지 않음
+    [SerializeField] [Min(0.01f)] private float modeBlendDuration = 0.5f; // 트래킹 상한과 Upper 레이어 가중치가 함께 바뀌는 시간(초)
+
     [Header("루트 위치")]
     [SerializeField] private Transform rootTarget; // 비우면 루트 위치를 쓰지 않는다
     [SerializeField] private Vector3 rootScale = Vector3.one; // 축별 이동 배율. 0이면 그 축 이동을 끈다
@@ -162,18 +166,18 @@ public class HumanoidCharacter : MonoBehaviour, ICalibration
     private float headLostTime;
     private float headReturnWeight = 1f; // 0 = Face 자세, 1 = Animator 자세. 시작은 1(명세 06 a8)
 
-    // 바깥(상체 모드·자리비움)에서 정하는 상한 0∼1. 최종 가중치에 곱한다(명세 06 a6·a16, 지금은 1 고정)
+    // 상한 0∼1. 최종 가중치에 곱한다. 상체는 ApplyMode가 정한다(명세 06 a6·a16)
     private float upperWeightLimit = 1f;
     private float faceWeightLimit = 1f;
+
+    private float modeBlend;            // 0 = tracking, 1 = animation
+    private EUpperMode loggedMode;
+    private int upperLayer = -1;
 
     private Animator animator;
     private float poseLerp = 1f; // 이번 프레임의 보간 비율 (LateUpdate에서 계산)
 
-    public float UpperWeightLimit
-    {
-        get => upperWeightLimit;
-        set => upperWeightLimit = Mathf.Clamp01(value);
-    }
+    public float UpperWeightLimit => upperWeightLimit;
 
     public float FaceWeightLimit
     {
@@ -192,6 +196,10 @@ public class HumanoidCharacter : MonoBehaviour, ICalibration
         }
 
         CaptureRestPose(animator);
+        FindUpperLayer();
+        loggedMode = upperMode;
+        modeBlend = upperMode == EUpperMode.animation ? 1f : 0f;
+        ApplyModeWeights();
         if (rootTarget)
             rootTargetBase = rootTarget.localPosition;
 
@@ -208,6 +216,38 @@ public class HumanoidCharacter : MonoBehaviour, ICalibration
     {
         if (BodyReceiver.Instance)
             BodyReceiver.Instance.OnChangeFrameID -= OnBodyFrame;
+    }
+
+    private void FindUpperLayer()
+    {
+        if (!animator.runtimeAnimatorController)
+        {
+            Debug.LogWarning("[모션] Animator Controller가 비어 있어 Upper 레이어 가중치는 건너뜁니다.");
+            return;
+        }
+        upperLayer = animator.GetLayerIndex("Upper");
+        if (upperLayer < 0)
+            Debug.LogWarning("[모션] Controller에 Upper 레이어가 없어 레이어 가중치는 건너뜁니다. 상체 트래킹 상한만 바뀝니다.");
+    }
+
+    // 모션 가중치를 한 곳에서 정한다. 자리비움(명세 06 a16)은 여기에서 곱한다.
+    private void ApplyMode()
+    {
+        if (upperMode != loggedMode)
+        {
+            Debug.Log($"[모션] 상체 모드 {loggedMode} → {upperMode}"); // 명세 06 a20
+            loggedMode = upperMode;
+        }
+        float target = upperMode == EUpperMode.animation ? 1f : 0f;
+        modeBlend = Mathf.MoveTowards(modeBlend, target, Time.deltaTime / modeBlendDuration);
+        ApplyModeWeights();
+    }
+
+    private void ApplyModeWeights()
+    {
+        upperWeightLimit = 1f - modeBlend;
+        if (upperLayer >= 0)
+            animator.SetLayerWeight(upperLayer, modeBlend);
     }
 
     // 기본 자세를 이 오브젝트 기준으로 저장한다. 오브젝트를 옮기거나 돌려도 그대로 맞는다.
@@ -461,6 +501,12 @@ public class HumanoidCharacter : MonoBehaviour, ICalibration
         set => lockRoot = value;
     }
 
+    EUpperMode ICalibration.UpperMode
+    {
+        get => upperMode;
+        set => upperMode = value;
+    }
+
     private void OnEnable()
     {
         SocketManager.Calibration = this;
@@ -474,6 +520,8 @@ public class HumanoidCharacter : MonoBehaviour, ICalibration
 
     private void Update()
     {
+        ApplyMode(); // Animator 평가 전에 레이어 가중치를 넣는다
+
         Keyboard keyboard = Keyboard.current;
         if (keyboard == null)
             return;

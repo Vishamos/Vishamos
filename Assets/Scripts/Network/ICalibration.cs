@@ -3,7 +3,15 @@
 public interface ICalibration
 {
     bool RootLocked { get; set; }
+    EUpperMode UpperMode { get; set; } // 명세 01 §3.6o
     void Recenter();
     void RecenterHead();
     void RecenterBody();
+}
+
+// 명세 06 a5. 이름이 컨트롤러 키 upper_mode의 값이다
+public enum EUpperMode
+{
+    tracking,
+    animation,
 }

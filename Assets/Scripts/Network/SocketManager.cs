@@ -534,6 +534,14 @@ public class SocketManager : SingletonMonoBehaviour<SocketManager>
                     return EConfigResult.Handled;
                 Calibration.RootLocked = (bool)value;
                 return EConfigResult.Handled;
+            case "upper_mode":
+                string mode = AsString(value);
+                if (mode != "tracking" && mode != "animation")
+                    return EConfigResult.Invalid;
+                if (!HasCalibration(key))
+                    return EConfigResult.Handled;
+                Calibration.UpperMode = mode == "animation" ? EUpperMode.animation : EUpperMode.tracking;
+                return EConfigResult.Handled;
             case "body_stats":
                 if (value.Type != JTokenType.Boolean)
                     return EConfigResult.Invalid;
@@ -585,7 +593,10 @@ public class SocketManager : SingletonMonoBehaviour<SocketManager>
         };
         data["body_stats"] = BodyReceiver.Instance && BodyReceiver.Instance.StatsEnabled;
         if (Calibration != null) // 3.6k
+        {
             data["root_locked"] = Calibration.RootLocked;
+            data["upper_mode"] = Calibration.UpperMode.ToString();
+        }
         Send("config.get", data);
     }
 
