@@ -2,15 +2,21 @@
 
 ## 현재 진행 (갱신: 2026-12-01)
 - 진행 중: 없음
-- qa: 명세 06(Char-10∼13) 구조 검토 반려 없음 @`1f4e536`, 사용자 시나리오 대기(`docs/qa/06_motion_mix.md`, 0-10 뒤. Char-15·16은 시나리오에 아직 없음, 시나리오의 `MoveX`·`MoveY`는 `Direction`·`Speed`로 읽음). 위험 1은 Char-14 `e310e24`로 고침(시나리오 4로 확인)
-- 마지막 완료: Char-16 `9fd9ffa`
+- qa: 명세 06 재작성(`bc4f8fe`)으로 `docs/qa/06_motion_mix.md` 시나리오가 옛 방식(상체 모드·Stance·파라미터). Char-17∼22 뒤 다시 씀
+- 마지막 완료: 명세 06 재작성·08 추가 `bc4f8fe`(VishasController-#4에 키 변경 댓글)
 - 대기: 없음
-- 다음: 사용자 Controller 수정(0-10: `Lower`·`Upper`·Base 자리비움, `AimX`·`AimY`·`Away`·`Stance` 추가, 이동은 `Direction`·`Speed` 그대로) → `.controller` 구조 확인 → qa 시나리오 판정(Char-10∼16). 그 뒤 `HumanoidCharacter` 나누기 검토. Char-2는 보류(04 §1b-11)
+- 다음: Char-17 → Char-18·19 → Char-20 → Char-21 → Char-22 → qa. 그 뒤 `HumanoidCharacter` 나누기 검토. Char-2는 보류(04 §1b-11)
 
 ## 영역
-Net(연결), Data(수신 데이터), Char(캐릭터 적용, 테스트 구현), Doc(문서), Fix(명세 밖 버그), QA(검증 도구) / 다음 번호: Net-8, Data-7, Char-17, Doc-10, Fix-7, QA-2
+Net(연결), Data(수신 데이터), Char(캐릭터 적용, 테스트 구현), Doc(문서), Fix(명세 밖 버그), QA(검증 도구) / 다음 번호: Net-8, Data-7, Char-23, Doc-10, Fix-7, QA-2
 
 ## Char. 캐릭터 적용
+- [ ] Char-17 [P1] 옛 상체 모드·Stance·Lower/Upper 가중치·파라미터 코드 정리, `characterMode`(tracking/game) 도입 — 기획: 없음(사용자 요청) / 명세: 06 a4∼a6·a29, 01 3.6o
+- [ ] Char-18 [P1] 자리비움을 CrossFade(`awayState`·`awayFade`)로, game 캐릭터는 자리비움 끔 — 기획: 없음(사용자 요청) / 명세: 06 a16·a38
+- [ ] Char-19 [P1] 뼈 에임(`aimBones`), `AimX`·`AimY` 파라미터 제거, game 캐릭터 Face는 Head만 — 기획: 없음(사용자 요청) / 명세: 06 a10·a30·a31·a39
+- [ ] Char-20 [P1] 동작 목록 `action_keys`(once·hold, 동작 레이어 가중치)와 이름 확인 — 기획: 없음(사용자 요청) / 명세: 06 a28·a32∼a34, 01 3.6p
+- [ ] Char-21 [P1] 구성 교체 `set_keys`(Override Controller `ApplyOverrides`) — 기획: 없음(사용자 요청) / 명세: 06 a35·a36, 01 3.6p
+- [ ] Char-22 [P1] 캐릭터 교체 `character` 키(목록·생성·상태 초기화) — 기획: 없음(사용자 요청) / 명세: 08 c1∼c5·c7, 01 3.6n
 - [ ] Char-2 [P1] 표정 입 마무리: uLipSync 마이크 세팅·입 블렌딩 결정 — 기획: 없음(사용자 요청) / 이슈: Vishamos-#6 (보류: 녹음 데이터·입모양 블렌드셰이프 준비 뒤, 04 §1b-11)
 
 ## 올린 이슈
