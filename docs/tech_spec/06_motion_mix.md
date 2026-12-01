@@ -100,6 +100,6 @@ a4 파라미터(스크립트가 매 프레임 넣는다): `Direction`(float, −
 | a8 시작 자세(Animator 자세에서 출발) | 구현(컴파일 확인, 실행 미확인) | `02ba2d4` |
 | a8 수신 끊김 = 놓침(Body·Face) | 구현(컴파일 확인, 실행 미확인). 판정 `IsBodyLost`·`IsFaceLost`를 자리비움과 공유 | `e310e24` |
 | a4∼a6 상체 모드·`upper_mode`(01 3.6o) | 구현(컴파일 확인, 실행·컨트롤러 연동 미확인). `Upper` 레이어 가중치는 Animator 평가 전(`Update`)에 넣음 | `cf4dbc1` |
-| §3 게임 입력 → Move·Aim 파라미터 | 구현(컴파일 확인, 실행 미확인). 별도 컴포넌트 `GameInputMotion`(캐릭터 루트), 파라미터는 `LateUpdate`에서 넣음(다음 프레임 반영) | `4c3d237` |
+| §3 게임 입력 → Direction·Speed·Aim 파라미터 | 구현(컴파일 확인, 실행 미확인). 별도 컴포넌트 `GameInputMotion`(캐릭터 루트), 파라미터는 `LateUpdate`에서 넣음(다음 프레임 반영). a9 Direction 유지 기준 크기 0.001 | `4c3d237`, `9fd9ffa` |
 | §3 자세 `Stance`·`stance_keys`(a21∼a25, 01 3.6p) | 구현(컴파일 확인, 실행·컨트롤러 연동 미확인). `HumanoidCharacter`의 인스펙터 목록 `stanceKeys` | `b92cdd1` |
 | §4 자리비움·`away`(01 3.6o) | 구현(컴파일 확인, 실행·컨트롤러 연동 미확인). 놓침 판정은 수신 상태가 Receiving이 아니거나 Body `BodyDetected`·Face `Tracking`이 false(한 번도 받지 않은 상태 포함). 수동 `away`가 자동보다 우선 | `cfc3913` |
