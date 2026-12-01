@@ -4,7 +4,7 @@
 - 상태: **초안** (사용자 승인 전)
 - 근거: 노션 `VishaSTD / Vishamos` 2026-11-22 판(1단계 범위 절), 노션 `[vm-Input-Key] 키 입력` 2026-12-01 05:36 판(§4.5)
 - 참조한 외부 규약 (옮겨 적지 않고 절 번호로 참조한다)
-  - Synapse: `Vishamos/VishaSynapse` `docs/protocol/README.md` 2026-11-27판(`c424b9e`. 11 쪽 관련: §3a 공통 연결 동작, §5b 컨트롤러 ↔ 기기 설정·로그) (아래 "Synapse §"). 게임컴 입력은 같은 문서 §5e @`a0a647a`와 이슈 Vishamos-#9 댓글(실측: 키는 `rawcode`, 휠은 `rotation` 부호. 반영 커밋 `d87ca42` push 대기)
+  - Synapse: `Vishamos/VishaSynapse` `docs/protocol/README.md` 2026-11-27판(`c424b9e`. 11 쪽 관련: §3a 공통 연결 동작, §5b 컨트롤러 ↔ 기기 설정·로그) (아래 "Synapse §"). 게임컴 입력은 같은 문서 §5e @`d87ca42`(실측 반영: 키는 `rawcode`, 휠은 `rotation` 부호, 이슈 Vishamos-#9)
   - Body: `Vishamos/VishasBody` `docs/protocol/README.md` 2026-11-24 커밋(`8e96cff`, §2 루트 인덱스 오기 수정), **v2**, 상태 확정 (아래 "Body §"). 트래커는 v2를 보낸다(구현됨)
   - Face: `Vishamos/VishaFace_IOS` `docs/protocol/README.md` 2026-11-25 커밋(`a2d5bde`, §6 크기 기준 문구만. 형식 변경 없음. 2026-11-24판 §4a 거울 기준·§5a 정면·축 부호), v1, **판 변경 규칙 적용**(Face §6, 2026-11-24부터) (아래 "Face §")
 - `근거` 열 규칙: 기획 태그나 외부 규약 절만 적는다. `해석`·`AI 제안` 행에는 이유를 한 문장 덧붙인다.
@@ -279,5 +279,5 @@
 | §3.6m 컨트롤러 log의 예외 문장 제한 | 구현(컴파일 확인). 예외로 끊기면 컨트롤러에는 `연결 예외 <예외 종류>`, 서버 에러 message는 200자. 서버 종료 설명·404 중단 이유 안의 서버 문장은 자르지 않음 | `4da206d` |
 | §4.3j Body 수신 통계(`body_stats`) | 구현(컴파일 확인, 컨트롤러 연동 미확인). `BodyReceiver`가 모아 5초마다 `Report`. BodyReceiver가 없으면 `body_stats`는 무시하고 답은 false. 인스펙터 `View Body Stats`와 같은 값 | `a437682`, `2407796` |
 | §3.4i 수신을 프레임 수와 분리 | 구현(컴파일 확인, 송출컴 실행 미확인). 수신은 `Task.Run` 백그라운드, 바이너리는 송신원별 최신 버퍼(lock), 텍스트는 `ConcurrentQueue`, `Update`에서 꺼냄. 연결 상태 확인은 꺼낼 때, 연결이 끝나면 남은 데이터를 비움. `OnChangeFrameID`는 프레임당 최대 1회 | `efcfc5d` |
-| §4.5 게임컴 입력 | 미구현(Synapse 서버 쪽도 구현 전) | |
+| §4.5 게임컴 입력 | 구현(컴파일 확인, 실제 수신 미확인). `GameInputReceiver`(MainScene `Input` 오브젝트). 키·버튼·휠 JSON은 기존 텍스트 파싱 경로를 써서 키 메시지마다 할당이 있음(드문 이벤트라 허용, 3.4f는 바이너리 기준). 마우스 받은 시각은 수신 스레드 `Stopwatch` 기준 | `b2a77cb` |
 | §4.4 Face | 완료. 2026-11-24 실측: 눈·입·머리 값 수신, 거울 기준으로 옴(4.4h, Face §4a) | `b8f5eb5` |
