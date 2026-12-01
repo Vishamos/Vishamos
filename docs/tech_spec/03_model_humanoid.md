@@ -25,7 +25,7 @@
 | # | 내용 | 구분 | 근거 |
 |---|---|---|---|
 | 2a | 루트(Animator가 있는 오브젝트)에 `HumanoidCharacter`, `FaceExpression`을 붙인다. | 확정(사용자 답변) | 현재 `InfectedUnitychan` 구성 |
-| 2b | **Animator Controller는 비워 둔다.** 표정·자세를 덮어쓰는 스크립트(Unity-chan의 `FaceUpdate`, `AutoBlink` 등)는 붙이지 않는다. | 확정 | 코드가 매 프레임 뼈 회전·블렌드셰이프를 직접 넣음. 있으면 덮어써짐 |
+| 2b | Animator Controller는 명세 06 a3·a4대로 넣는다(Apply Root Motion 끔). 표정·자세를 덮어쓰는 스크립트(Unity-chan의 `FaceUpdate`, `AutoBlink` 등)는 붙이지 않는다. | 확정 | 코드가 매 프레임 뼈 회전·블렌드셰이프를 직접 넣음. 있으면 덮어써짐 |
 | 2c | 흔들림 플러그인을 쓰면 실행 순서를 `HumanoidCharacter` → 흔들림 순으로 둔다(Script Execution Order). | AI 제안 | 반대면 한 프레임 전 자세 기준으로 흔들려 늦게 따라오거나 떨림 |
 
 ## 3. 블렌드셰이프

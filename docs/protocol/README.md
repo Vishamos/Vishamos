@@ -5,7 +5,7 @@ Vishamos(버추얼 캐릭터, 시그니처 11)가 컨트롤러(VishasController,
 - 기준: 기술 명세 [`docs/tech_spec/01_synapse_link.md`](../tech_spec/01_synapse_link.md) §3.1, §3.6. 이 문서는 컨트롤러가 지킬 부분만 옮긴 것이다. 둘이 다르면 명세가 맞고, 이 문서를 고친다.
 - 접속·등록·헤더 `[to, from]`·에러 규칙과 `config.get`·`config.set`·`log`의 `type`·`data` 형식은 VishaSynapse 프로토콜(`Vishamos/VishaSynapse`의 `docs/protocol/README.md`) §5b를 따른다. 이 문서는 Vishamos가 쓰는 키와 동작이다.
 - 상태: 구현됨(2026-11-30), 컨트롤러 연동 실행 확인 전.
-- 갱신: 2026-11-30 (처음 작성, `body_stats` 추가)
+- 갱신: 2026-11-30 (처음 작성, `body_stats` 추가), 2026-12-01 (§2 `upper_mode`·`away`)
 
 ---
 
@@ -27,10 +27,12 @@ Vishamos(버추얼 캐릭터, 시그니처 11)가 컨트롤러(VishasController,
 | `register_timeout_sec` | 수, 0 초과 60 이하 | 있음 | 저장 | 다음 등록부터 |
 | `root_locked` | `true`/`false`. 루트(캐릭터 위치) 이동 고정 | 캐릭터가 있을 때만 | 저장 안 함. 켤 때 캐릭터 기본값(`true`) | 바로 |
 | `recenter` | `"body"`·`"head"`·`"root"` (§2.1) | 없음(쓰기 전용) | 보정 값은 Vishamos가 저장 | 바로 |
+| `upper_mode` | `"tracking"`/`"animation"`. 상체를 Body 트래킹으로 움직일지, 애니메이션(게임 입력 에임)으로 움직일지. 바뀔 때 0.5초에 걸쳐 섞임 | 캐릭터가 있을 때만 | 저장 안 함. 켤 때 `"tracking"` | 바로 |
+| `away` | `true`/`false`. 수동 자리비움(자리비움 동작 재생). `false`면 자동 판정(얼굴·몸이 10초 넘게 안 잡힘)으로 돌아감 | 캐릭터가 있을 때만 | 저장 안 함. 켤 때 `false` | 바로 |
 | `body_stats` | `true`/`false`. Body 수신 통계 로그(§3.1) | 있음 | 저장 안 함. 켤 때 `false` | 바로 |
 
 - 값이 형식·범위를 벗어난 키는 적용하지 않고 log warn `[설정] <키> 값이 잘못됨`을 보낸다. 같은 메시지의 나머지 키는 적용한다.
-- 캐릭터가 없으면(교체·로딩 중) `root_locked`·`recenter`는 적용하지 않고 log warn `[설정] 캐릭터가 없어 <키>를 처리하지 못함`을 보낸다.
+- 캐릭터가 없으면(교체·로딩 중) `root_locked`·`recenter`·`upper_mode`·`away`는 적용하지 않고 log warn `[설정] 캐릭터가 없어 <키>를 처리하지 못함`을 보낸다.
 - `root_locked`는 Vishamos 창의 F10으로도 바뀐다. 컨트롤러 화면은 `config.get`으로 다시 읽어 맞춘다.
 
 ### 2.1 보정 (`recenter`)

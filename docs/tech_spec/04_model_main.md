@@ -61,7 +61,7 @@
 
 | # | 내용 | 구분 | 근거 |
 |---|---|---|---|
-| 2a | 03 §2를 따른다: 루트에 `HumanoidCharacter`·`FaceExpression`, Animator Controller 비움, 표정·자세를 덮어쓰는 스크립트 없음. | 확정 | 03 2a·2b |
+| 2a | 03 §2를 따른다: 루트에 `HumanoidCharacter`·`FaceExpression`, Animator Controller는 06 a3·a4, 표정·자세를 덮어쓰는 스크립트 없음. | 확정 | 03 2a·2b |
 | 2b | 대응표(1c∼1f)는 **모델마다 프리팹에 저장**한다. 모델을 바꿔도 코드는 그대로다. | 확정(사용자 답변) | 03 3d |
 | 2c | 셰이더는 URP 기반 툰, 나중에 따로 요청해 만든다. 툰 셰이더는 `_BaseMap`과 Tiling/Offset을 유지한다(1e 시선 UV). 눈 머티리얼은 당분간 URP Unlit(조명 영향 없음)을 쓴다. | 확정(사용자 답변) | 2026-11-25·26 대화 |
 | 2d | 여러 캐릭터 중 고르기(노션: Controller에서 선택, BaseCharacter 기반)는 이 문서 범위 밖이다. | 보류 | 노션 `[Vishamos-Character]`. 재개: 전환할 캐릭터가 2개 이상 생길 때 |

@@ -11,4 +11,4 @@
 - 0-7 Net-7 보정 키 확인(명세 01 3.6i∼3.6l): ① 컨트롤러 없이 F7(어깨 보일 때 저장, 안 보이면 경고)·F8(얼굴 추적 끄면 경고)·F9·F10(로그 "루트 이동 고정/해제")이 예전처럼 동작 ② 컨트롤러 연동 뒤 `config.set` `{"recenter":"body"}`(head·root도), `{"root_locked":false}`→답에 `root_locked:false`, F10 뒤 `config.get`이 따라 바뀜, `{"recenter":"x"}`→`[설정] recenter 값이 잘못됨`, 보정 키만 보내면 `config.json` 안 바뀜, 캐릭터 비활성화 뒤 `recenter`→`[설정] 캐릭터가 없어 recenter를 처리하지 못함`·답에 `root_locked` 없음
 - 0-8 Data-5 Body 수신 통계(명세 01 4.3j): 지금은 Play 중 BodyReceiver 인스펙터 `View Body Stats` 체크 → 5초마다 Unity 콘솔에 `[Body 통계] …`, 체크 풀면 멈춤. 컨트롤러 연동 뒤: `config.set {"body_stats":true}` → 5초마다 `[Body 통계] …` 한 줄(Unity 콘솔·컨트롤러), 트래커 끄면 `수신 0개`, 다시 켜면 지연 증가가 0 근처로, `false`로 멈춤·`config.json` 안 바뀜, `"yes"`면 `[설정] body_stats 값이 잘못됨`, config.set으로 켜면 인스펙터 체크도 켜짐. 포즈 지연 원인 구분에 씀
 - 4-2a Face 실측: `FaceRecorder`(`b7ebc6a`)를 Vishamos 프리팹 루트에 붙여 방송처럼 10∼20분 기록 → 요약 CSV 전달(명세 04 1b-10에 씀)
-
+- 0-10 Animator Controller 만들기(명세 06 a3·a4): 레이어 Base(Idle·자리비움 상태, `Away`로 전환)·`Lower`(하체 마스크, 이동 블렌드 트리)·`Upper`(상체 마스크, 에임 블렌드 트리), 파라미터 `MoveX`·`MoveY`·`AimX`·`AimY`(float)·`Away`(bool), 클립은 Humanoid·제자리. Apply Root Motion 끔, Culling `Always Animate`. Char-10 실행 확인 전에 필요

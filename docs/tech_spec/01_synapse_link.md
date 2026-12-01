@@ -130,6 +130,7 @@
 | 3.6j | `recenter`를 실행하지 못하면(몸: 두 어깨가 안 보임, 머리: 얼굴 추적 중 아님) Unity 로그와 같은 문장을 `log` warn으로 보낸다. 단축키로 실행한 경우도 같다. 성공은 따로 알리지 않는다. 값이 세 가지 밖이면 3.6c의 `[설정] recenter 값이 잘못됨`. | 해석 | 방송 중에는 Unity 로그를 볼 수 없음 |
 | 3.6k | 캐릭터가 없으면 `recenter`·`root_locked`는 적용하지 않고 `log` warn `[설정] 캐릭터가 없어 <키>를 처리하지 못함`을 보내며, `config.get` 답에서 `root_locked`를 뺀다. | 해석 | 캐릭터 교체·로딩 중 |
 | 3.6l | 보정 키만 있는 `config.set`은 `config.json`을 다시 쓰지 않는다. | 해석 | 저장할 값이 없음 |
+| 3.6o | 모션 키(명세 06): `upper_mode` = `"tracking"`·`"animation"`(상체 모드, 06 a5), `away` = `true`/`false`(수동 자리비움, 06 a15). 둘 다 `config.get` 답에 있고(캐릭터가 있을 때만, 3.6k와 같음) 저장하지 않으며 시작 값은 캐릭터 기본값(`tracking`, `false`). 범위 밖이면 3.6c. 보정 키처럼 이 키만 있는 `config.set`은 `config.json`을 다시 쓰지 않는다(3.6l) | 확정(대화) | 2026-12-01 |
 | 3.6n | 캐릭터·공간 전환 명령의 형식. 지금은 §5b(`config.get`·`config.set`·`log`)와 §3a 연결 동작만 한다. 재개: 전환할 대상(캐릭터·공간)이 2개 이상 생긴 뒤 Synapse·Controller와 정한다. | 보류 | 2026-11-29 |
 
 ---
