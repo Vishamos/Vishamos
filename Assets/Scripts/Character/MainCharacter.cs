@@ -86,7 +86,7 @@ public class MainCharacter : MonoBehaviour
         rightHand.Update(frame.RightHandDetected, frame.RightHand, frame.TimestampMs, useFilter, minCutoff, beta);
     }
 
-    // 루트 위치: 유효한 프레임만 필터에 넣고, 무효면 이전 위치 유지(명세 01 4.3g)
+    // 루트 위치: 유효한 프레임만 필터에 넣고, 무효면 이전 위치 유지(명세 07 4.3g)
     private void UpdateRoot(BodyFrame frame)
     {
         if (!frame.RootValid)

@@ -3,7 +3,7 @@ using System.Buffers.Binary;
 using System.Diagnostics;
 using UnityEngine;
 
-// 게임컴 키보드·마우스 입력(121 OBS) 수신·보관. 명세 01 §4.5, Synapse §5e.
+// 게임컴 키보드·마우스 입력(121 OBS) 수신·보관. 명세 07 §4.5, Synapse §5e.
 // 값은 SocketManager.Update에서 갱신되므로 읽는 쪽은 LateUpdate에서 읽는다(4.5k).
 // 키 코드·좌표·속도는 로그·화면에 내보내지 않는다(4.5l).
 public class GameInputReceiver : SingletonMonoBehaviour<GameInputReceiver>
@@ -17,7 +17,7 @@ public class GameInputReceiver : SingletonMonoBehaviour<GameInputReceiver>
     private const int WheelVertical = 3;
     private const int WheelHorizontal = 4;
 
-    [Header("마우스 속도 (명세 01 §4.5g, §4.5h)")]
+    [Header("마우스 속도 (명세 07 §4.5g, §4.5h)")]
     [SerializeField] private float stopSeconds = 0.1f;
     [SerializeField] private float minIntervalSeconds = 0.02f;
 

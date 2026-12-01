@@ -3,9 +3,9 @@ using System.Buffers.Binary;
 using System.Runtime.InteropServices;
 using UnityEngine;
 
-// Body(31) 프레임 수신·보관. 명세 01 §4.1∼4.3, Body 규약 v2(2026-11-23판).
+// Body(31) 프레임 수신·보관. 명세 07 §4.1∼4.3, Body 규약 v2(2026-11-23판).
 // 해석·보관까지만 한다. 스무딩·캐릭터 적용은 이 값을 읽는 쪽이 한다.
-// 미러(거울)를 항상 적용해 보관한다(명세 01 4.3i): x 부호를 바꾸고 왼쪽/오른쪽 번호를 서로 바꾼다(Body §4).
+// 미러(거울)를 항상 적용해 보관한다(명세 07 4.3i): x 부호를 바꾸고 왼쪽/오른쪽 번호를 서로 바꾼다(Body §4).
 // 그래서 BodyFrame의 왼쪽/오른쪽은 캐릭터 기준이다. 사람이 오른손을 들면 캐릭터의 왼손(Left…)이 올라가고,
 // 카메라를 마주 본 캐릭터에서는 화면 같은 쪽 손이 올라가 거울처럼 보인다.
 
@@ -117,7 +117,7 @@ public class BodyReceiver : SingletonMonoBehaviour<BodyReceiver>
     // float 인덱스 (오프셋 16부터, Body §2 바이트 표 기준). 몸 132 + 손 67 × 2 + 루트 3 = 269개
     private const int LeftHandIndex = 132;   // 사람 왼손 → 미러 후 캐릭터 오른손
     private const int RightHandIndex = 199;  // 사람 오른손 → 미러 후 캐릭터 왼손
-    private const int RootIndex = 266; // byte 1080. Body §2 C# 예의 "f[268..270]"은 오기(명세 01 §7)
+    private const int RootIndex = 266; // byte 1080. Body §2 C# 예의 "f[268..270]"은 오기(명세 07 §7)
 
     public BodyFrame Frame { get; } = new BodyFrame();
 
@@ -169,7 +169,7 @@ public class BodyReceiver : SingletonMonoBehaviour<BodyReceiver>
     private bool disconnected;
     private bool loggedDrop;
 
-    // 명세 01 §4.3j 수신 통계. body_stats(3.6)가 켜져 있을 때만 모은다. 저장하지 않는다
+    // 명세 07 §4.3j 수신 통계. body_stats(3.6)가 켜져 있을 때만 모은다. 저장하지 않는다
     // 수신 스레드(RecordArrival)와 메인 스레드(Update)가 같이 쓰므로 statsLock 안에서 다룬다(3.4i)
     private const float StatsSeconds = 5f;
     private readonly object statsLock = new object();

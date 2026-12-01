@@ -117,7 +117,7 @@ public class FaceRecorder : MonoBehaviour
             return;
         }
 
-        // 추적이 끊긴 프레임은 앱이 보낸 마지막 값이라(명세 01 4.4c) 통계에서 뺀다
+        // 추적이 끊긴 프레임은 앱이 보낸 마지막 값이라(명세 07 4.4c) 통계에서 뺀다
         if (!frame.Tracking)
             return;
 

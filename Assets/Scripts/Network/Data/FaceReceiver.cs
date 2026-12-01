@@ -2,7 +2,7 @@ using System;
 using System.Buffers.Binary;
 using UnityEngine;
 
-// Face iOS(22) 프레임 수신·보관. 명세 01 §4.1, §4.2, §4.4, Face 규약 v1(2026-11-23판, 8903e4b).
+// Face iOS(22) 프레임 수신·보관. 명세 07 §4.1, §4.2, §4.4, Face 규약 v1(2026-11-23판, 8903e4b).
 // 앱이 이미 거울 반전해 보내므로 반전하지 않는다(4.4h, 2026-11-24 실측).
 
 // 블렌드셰이프 번호 = FaceFrame.BlendShapes의 인덱스. ARKit 알파벳 순서(Face §4). Left/Right는 캐릭터 기준(4.4h)
