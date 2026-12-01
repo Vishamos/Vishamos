@@ -15,3 +15,4 @@
 - 0-11 `GameInputMotion` 붙이기(Char-12): 캐릭터 루트(`HumanoidCharacter`가 있는 오브젝트)에 Add Component → `GameInputMotion`, 기본값 그대로, 프리팹 Apply. 0-10 뒤 실행 확인은 명세 06 §7(WASD 하체 걷기, `upperMode` animation에서 마우스 에임·1초 복귀, 파라미터 없으면 `[모션]` 경고 한 줄)
 - 0-12 FPS 게임에서 에임 측정(명세 07 4.5n, 06 a13): 커서를 가운데로 고정하는 게임에서 마우스를 움직일 때 `upperMode` animation 상체가 도는지 알려 주기. 안 돌면 Synapse에 누적 이동량 송신을 요청
 - 0-13 자리비움 확인(Char-13, 명세 06 §4·§7, 0-10 뒤): ① 얼굴·몸 모두 가리고 10초 → 자리비움 클립 전신, 하나라도 잡히면 복귀 ② 몸만 화면 밖·얼굴 추적 중이면 자리비움 안 됨 ③ Console `[모션] 자리비움 켜짐(자동/수동)`·`꺼짐` 한 줄씩 ④ 컨트롤러 연동 뒤 `config.set {"away":true}` → 얼굴이 잡혀 있어도 바로 자리비움, false면 복귀, `config.get` 답에 `away`. Body·Face 둘 다 연결하지 않고 실행해도 10초 뒤 자리비움이 됨(의도대로)
+- 0-14 수신 끊김 확인(Char-14, 명세 06 a8, 0-10 뒤): 트래킹 중 VishasBody를 끄면 약 0.5초 뒤 팔·척추·손이 0.5초에 걸쳐 Idle로(굳으면 안 됨), 다시 켜면 트래킹으로. Face 앱을 끊으면 머리도 Animator 자세로. qa 시나리오 4와 같음
