@@ -183,6 +183,7 @@ public class HumanoidCharacter : MonoBehaviour, ICalibration
     private float lostTime;       // 몸 전체와 얼굴을 함께 놓친 시간(초)
     private bool awayActive;
     private bool hasAwayParam;
+    private bool bodyLost;        // 이번 프레임 Body 놓침(명세 06 a8). LateUpdate에서 정한다
 
     private Animator animator;
     private float poseLerp = 1f; // 이번 프레임의 보간 비율 (LateUpdate에서 계산)
@@ -250,14 +251,23 @@ public class HumanoidCharacter : MonoBehaviour, ICalibration
             Debug.LogWarning("[모션] Controller에 Away(bool) 파라미터가 없어 자리비움 클립 전환은 건너뜁니다.");
     }
 
+    // 명세 06 a8·a14: 수신이 Receiving이 아니거나 몸·얼굴을 놓친 프레임이면 놓침. 수신이 끊기면 bodyVisible이 갱신되지 않으므로 여기서 거른다
+    private static bool IsBodyLost()
+    {
+        BodyReceiver body = BodyReceiver.Instance;
+        return !body || body.State != EReceiveState.Receiving || !body.Frame.BodyDetected;
+    }
+
+    private static bool IsFaceLost()
+    {
+        FaceReceiver face = FaceReceiver.Instance;
+        return !face || face.State != EReceiveState.Receiving || !face.Frame.Tracking;
+    }
+
     // 명세 06 a14: Body 몸 전체와 Face 추적을 함께 놓친 채 awayDelay 이어지면 자동. 하나라도 잡히면 바로 해제
     private bool UpdateAway()
     {
-        BodyReceiver body = BodyReceiver.Instance;
-        FaceReceiver face = FaceReceiver.Instance;
-        bool bodyLost = !body || body.State != EReceiveState.Receiving || !body.Frame.BodyDetected;
-        bool faceLost = !face || face.State != EReceiveState.Receiving || !face.Frame.Tracking;
-        lostTime = bodyLost && faceLost ? lostTime + Time.deltaTime : 0f;
+        lostTime = IsBodyLost() && IsFaceLost() ? lostTime + Time.deltaTime : 0f;
 
         bool auto = lostTime >= awayDelay;
         bool away = manualAway || auto;
@@ -602,6 +612,7 @@ public class HumanoidCharacter : MonoBehaviour, ICalibration
         poseLerp = poseSmoothTime > 0f ? 1f - Mathf.Exp(-Time.deltaTime / poseSmoothTime) : 1f;
 
         Quaternion space = transform.rotation;
+        bodyLost = IsBodyLost();
 
         ApplyRoot(space);
 
@@ -614,8 +625,8 @@ public class HumanoidCharacter : MonoBehaviour, ICalibration
 
         // 손은 아래팔의 자식이라 팔 다음에 적용한다.
         // 손목 점이 안 보이면 팔이 멈춰 있으므로 손도 함께 멈춘다(이슈 #2)
-        ApplyHand(leftRig, leftHand, space, bodyVisible[(int)EBodyParts.left_wrist]);
-        ApplyHand(rightRig, rightHand, space, bodyVisible[(int)EBodyParts.right_wrist]);
+        ApplyHand(leftRig, leftHand, space, !bodyLost && bodyVisible[(int)EBodyParts.left_wrist]);
+        ApplyHand(rightRig, rightHand, space, !bodyLost && bodyVisible[(int)EBodyParts.right_wrist]);
     }
 
     // 안 보이는 동안의 트래킹 자세는 부모 기준으로 두므로 팔이 움직여도 손이 아래팔에 붙어 간다.
@@ -698,7 +709,7 @@ public class HumanoidCharacter : MonoBehaviour, ICalibration
             int to = (int)Links[i].To;
             bool hasTarget = false;
             Quaternion target = Quaternion.identity;
-            if (bodyVisible[from] && bodyVisible[to]) // 보이지 않는 점은 추측값이라 쓰지 않음
+            if (!bodyLost && bodyVisible[from] && bodyVisible[to]) // 보이지 않는 점은 추측값이라 쓰지 않음
             {
                 Vector3 dir = bodyFrontInv * (bodyPos[to] - bodyPos[from]); // 캐릭터 기준 좌표
                 if (dir.sqrMagnitude >= 1e-8f)
@@ -755,7 +766,7 @@ public class HumanoidCharacter : MonoBehaviour, ICalibration
 
         int l = (int)EBodyParts.left_shoulder;
         int r = (int)EBodyParts.right_shoulder;
-        bool visible = bodyVisible[l] && bodyVisible[r];
+        bool visible = !bodyLost && bodyVisible[l] && bodyVisible[r];
         Quaternion delta = Quaternion.identity;
         if (visible)
         {
@@ -809,7 +820,7 @@ public class HumanoidCharacter : MonoBehaviour, ICalibration
         if (!applyHead || !headBone || !face || face.State == EReceiveState.None)
             return;
 
-        if (face.State == EReceiveState.Receiving && face.Frame.Tracking)
+        if (!IsFaceLost())
         {
             // 폰 카메라 기준 → 캐릭터 기준: y 180° 차이라 x·z 부호를 바꾼다(2026-11-24 실측: 위아래 반대였음)
             Quaternion q = headFrontInv * face.Frame.HeadRotation;
