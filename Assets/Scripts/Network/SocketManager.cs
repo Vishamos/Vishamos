@@ -22,7 +22,6 @@ public class SocketManager : SingletonMonoBehaviour<SocketManager>
     private const int MaxMessageBytes = 65536;
     private const int ConnectTimeoutMs = 5000;
     private const int CloseTimeoutMs = 1000;
-    private const int MaxPendingLogs = 20; // 3.6e
     private const float MaxConfigSeconds = 60f;
     private const int MaxControllerMessageChars = 200; // 3.6m
 
@@ -30,16 +29,6 @@ public class SocketManager : SingletonMonoBehaviour<SocketManager>
 
     // 보정 대상 캐릭터. 캐릭터가 켜질 때 등록하고 꺼질 때 해제한다(3.6k)
     public static ICalibration Calibration { get; set; }
-
-    private struct PendingLog
-    {
-        public string level;
-        public string message;
-        public long time;
-    }
-
-    // 연결성공 전에 생긴 로그. FileIO처럼 SocketManager보다 먼저 쓰는 쪽이 있어 static이다
-    private static readonly List<PendingLog> pendingLogs = new List<PendingLog>();
 
     private ClientWebSocket client;
     private CancellationTokenSource lifeCts;
@@ -78,12 +67,15 @@ public class SocketManager : SingletonMonoBehaviour<SocketManager>
             default: Debug.Log(message); break;
         }
 
-        if (pendingLogs.Count >= MaxPendingLogs)
-            pendingLogs.RemoveAt(0);
-        pendingLogs.Add(new PendingLog { level = level, message = controllerMessage ?? message, time = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() });
-
-        if (Instance && Instance.State == EState.Connected)
-            Instance.FlushLogs();
+        // 3.6e: 연결 전 로그는 컨트롤러로 보내지 않는다
+        if (!Instance || Instance.State != EState.Connected)
+            return;
+        Instance.Send("log", new JObject
+        {
+            ["level"] = level,
+            ["message"] = controllerMessage ?? message,
+            ["time"] = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),
+        });
     }
 
     protected override void OnStart()
@@ -650,20 +642,6 @@ public class SocketManager : SingletonMonoBehaviour<SocketManager>
         Send("config.get", data);
     }
 
-    private void FlushLogs()
-    {
-        foreach (PendingLog log in pendingLogs)
-        {
-            Send("log", new JObject
-            {
-                ["level"] = log.level,
-                ["message"] = log.message,
-                ["time"] = log.time,
-            });
-        }
-        pendingLogs.Clear();
-    }
-
     private void Send(string type, JObject data)
     {
         var msg = new JObject
@@ -732,7 +710,7 @@ public class SocketManager : SingletonMonoBehaviour<SocketManager>
         string text = reason != null ? $"{head} ({reason})" : head;
         string controllerText = controllerReason != null ? $"{head} ({controllerReason})" : null;
         State = next;
-        Report("info", text, controllerText); // 연결성공이면 쌓인 로그를 보낸 뒤 이 줄이 나간다
+        Report("info", text, controllerText); // State를 먼저 바꿔 "→ 연결성공" 줄은 컨트롤러로 간다
     }
 
     private static string Label(EState s) => s switch

@@ -4,7 +4,7 @@
 - 진행 중: 없음
 - qa: 명세 06 재작성(`bc4f8fe`)으로 `docs/qa/06_motion_mix.md` 시나리오가 옛 방식(상체 모드·Stance·파라미터). Char-17∼22 뒤 다시 씀
 - 마지막 완료: 명세 06 재작성·08 추가 `bc4f8fe`(VishasController-#4에 키 변경 댓글)
-- 대기: 없음
+- 대기: 사용자 컨트롤러 1차 연동 실사용 확인(plan_review 0-6∼0-8 컨트롤러 부분, Controller 설정 하위 탭 `fc0f623`). 캐릭터 작업(Char-17∼22)은 화면 확인이 많아 2026-12-02에 함(사용자 요청)
 - 다음: Char-17 → Char-18·19 → Char-20 → Char-21 → Char-22 → qa. 그 뒤 `HumanoidCharacter` 나누기 검토. Char-2는 보류(04 §1b-11)
 
 ## 영역

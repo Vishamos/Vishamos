@@ -138,6 +138,6 @@
 |---|---|---|
 | §4.1∼4.2 구분·보관 | 완료(Body: BodyReceiver, Face: FaceReceiver) | `cf2707c`, `b8f5eb5` |
 | §4.3 Body | 완료. 2026-11-23 실측: 트래커 v2 수신, 루트 위치 값이 트래커 화면 값과 일치(인덱스 266 확인), 미러(4.3i) 적용 | `cf2707c`, `ca02af8` |
-| §4.3j Body 수신 통계(`body_stats`) | 구현(컴파일 확인, 컨트롤러 연동 미확인). `BodyReceiver`가 모아 5초마다 `Report`. BodyReceiver가 없으면 `body_stats`는 무시하고 답은 false. 인스펙터 `View Body Stats`와 같은 값 | `a437682`, `2407796` |
+| §4.3j Body 수신 통계(`body_stats`) | 완료. 2026-12-01 컨트롤러에서 켜고 끄기·통계 줄 표시 확인. `BodyReceiver`가 모아 5초마다 `Report`. BodyReceiver가 없으면 `body_stats`는 무시하고 답은 false. 인스펙터 `View Body Stats`와 같은 값 | `a437682`, `2407796` |
 | §4.5 게임컴 입력 | 완료. 2026-12-01 실측: 게임컴 키·버튼·휠·마우스 이동 수신(확인용 로그로 확인 뒤 로그 코드 제거). `GameInputReceiver`(MainScene `Input` 오브젝트). 키·버튼·휠 JSON은 기존 텍스트 파싱 경로를 써서 키 메시지마다 할당이 있음(드문 이벤트라 허용, 01 3.4f는 바이너리 기준). 마우스 받은 시각은 수신 스레드 `Stopwatch` 기준 | `b2a77cb`, `37ff3b3` |
 | §4.4 Face | 완료. 2026-11-24 실측: 눈·입·머리 값 수신, 거울 기준으로 옴(4.4h, Face §4a) | `b8f5eb5` |
