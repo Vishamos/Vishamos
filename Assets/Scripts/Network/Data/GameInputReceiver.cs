@@ -5,7 +5,7 @@ using UnityEngine;
 
 // 게임컴 키보드·마우스 입력(121 OBS) 수신·보관. 명세 01 §4.5, Synapse §5e.
 // 값은 SocketManager.Update에서 갱신되므로 읽는 쪽은 LateUpdate에서 읽는다(4.5k).
-// 키 코드·좌표·속도는 로그·화면에 내보내지 않는다(4.5l).
+// 키 코드·속도는 viewInputLog를 켰을 때만 Unity 로그에 쓴다(4.5l, 기본 꺼짐).
 public class GameInputReceiver : SingletonMonoBehaviour<GameInputReceiver>
 {
     public const byte From = 121;
@@ -20,6 +20,12 @@ public class GameInputReceiver : SingletonMonoBehaviour<GameInputReceiver>
     [Header("마우스 속도 (명세 01 §4.5g, §4.5h)")]
     [SerializeField] private float stopSeconds = 0.1f;
     [SerializeField] private float minIntervalSeconds = 0.02f;
+
+    [Header("확인용 로그 (명세 01 §4.5l). 키 입력이 남으므로 확인할 때만 켠다")]
+    [SerializeField] private bool viewInputLog = false;
+    [SerializeField] private float mouseLogSeconds = 0.5f;
+    private double nextMouseLogTime;
+    private bool mouseLogMoving;
 
     // 마우스 속도: 게임컴 화면 px/초, x 오른쪽 +, y 아래 +
     public Vector2 MouseVelocity { get; private set; }
@@ -94,26 +100,29 @@ public class GameInputReceiver : SingletonMonoBehaviour<GameInputReceiver>
     {
         if (!InKeyRange(rawcode))
             return; // 4.5a
-        Apply(keyState, keyDown, keyUp, rawcode, down);
+        if (Apply(keyState, keyDown, keyUp, rawcode, down) && viewInputLog)
+            UnityEngine.Debug.Log($"[게임 입력] 키 {rawcode} {(down ? "down" : "up")}");
     }
 
     public void OnButton(int button, bool down)
     {
         if (!InButtonRange(button))
             return; // 4.5b
-        Apply(buttonState, buttonDown, buttonUp, button, down);
+        if (Apply(buttonState, buttonDown, buttonUp, button, down) && viewInputLog)
+            UnityEngine.Debug.Log($"[게임 입력] 버튼 {button} {(down ? "down" : "up")}");
     }
 
     // 4.5d: 상태가 이미 같으면 무시한다
-    private static void Apply(bool[] state, bool[] downFlags, bool[] upFlags, int index, bool down)
+    private static bool Apply(bool[] state, bool[] downFlags, bool[] upFlags, int index, bool down)
     {
         if (state[index] == down)
-            return;
+            return false;
         state[index] = down;
         if (down)
             downFlags[index] = true;
         else
             upFlags[index] = true;
+        return true;
     }
 
     public void OnWheel(int direction, int rotation)
@@ -125,6 +134,10 @@ public class GameInputReceiver : SingletonMonoBehaviour<GameInputReceiver>
             WheelVerticalSign += sign;
         else if (direction == WheelHorizontal)
             WheelHorizontalSign += sign;
+        else
+            return;
+        if (viewInputLog)
+            UnityEngine.Debug.Log($"[게임 입력] 휠 {(direction == WheelVertical ? "세로" : "가로")} {(sign < 0 ? "-" : "+")}");
     }
 
     // 메인 스레드. 이번 프레임에 받은 좌표를 속도로 바꾸고 정지를 판정한다(4.5f∼4.5h)
@@ -163,6 +176,27 @@ public class GameInputReceiver : SingletonMonoBehaviour<GameInputReceiver>
         {
             MouseVelocity = Vector2.zero;
         }
+
+        if (viewInputLog)
+            LogMouse();
+    }
+
+    // 움직이는 동안 mouseLogSeconds마다, 멈추면 한 번
+    private void LogMouse()
+    {
+        bool moving = MouseVelocity != Vector2.zero;
+        double now = NowSeconds();
+        if (moving && now >= nextMouseLogTime)
+        {
+            UnityEngine.Debug.Log($"[게임 입력] 마우스 속도 ({MouseVelocity.x:F0}, {MouseVelocity.y:F0}) px/초");
+            nextMouseLogTime = now + mouseLogSeconds;
+        }
+        else if (!moving && mouseLogMoving)
+        {
+            UnityEngine.Debug.Log("[게임 입력] 마우스 정지");
+            nextMouseLogTime = 0;
+        }
+        mouseLogMoving = moving;
     }
 
     // 4.5j: 연결성공 밖으로 전환될 때
