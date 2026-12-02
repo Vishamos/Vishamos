@@ -1,17 +1,16 @@
 # 작업 목록
 
 ## 현재 진행 (갱신: 2026-12-02)
-- 진행 중: Net-9 (Developer)
+- 진행 중: Char-29 (Developer)
 - qa: Char-17∼21 구조 검토 통과
-- 마지막 완료: Net-8 `f5997fa`, Char-28 `6327eb0`
-- 대기: Net-9 커밋 ← DetectState.cs.meta(사용자 에디터 포커스)
-- 다음: Char-29 → Char-22(같은 GameInputMotion이라 차례로), 끝나면 VishasController-#4에 형식 알림. 척추 앞뒤 숙임(02 m22 밖)은 사용자가 화면에서 필요하다 할 때만. 보류: Char-23·2(아래 항목), 구성별 SO 묶음(06 a40)
+- 마지막 완료: Net-9 `2fd18af`(DetectState: GetValue·TryDequeueChange), Net-8 `f5997fa`
+- 대기: 없음
+- 다음: Char-22(같은 GameInputMotion이라 차례로), 끝나면 VishasController-#4에 형식 알림. 척추 앞뒤 숙임(02 m22 밖)은 사용자가 화면에서 필요하다 할 때만. 보류: Char-23·2(아래 항목), 구성별 SO 묶음(06 a40)
 
 ## 영역
 Net(연결), Data(수신 데이터), Char(캐릭터 적용, 테스트 구현), Doc(문서), Fix(명세 밖 버그), QA(검증 도구) / 다음 번호: Net-10, Data-7, Char-30, Doc-10, Fix-9, QA-2
 
 ## Net. 연결
-- [ ] Net-9 [P1] 메시지 종류별 처리기 등록(`obs.input.*` 해석을 GameInputReceiver로), `detect.state` 수신·묶음 값 보관 — 기획: 없음(사용자 요청) / 명세: 01 3.6r·3.6s, 06 a42-2 / 이슈: Vishamos-#10
 
 ## Char. 캐릭터 적용
 - [ ] Char-29 [P1] 게임 입력에 `detect` 입력(누름·뗌·from)과 `move_keys` 추가 — 기획: 없음(사용자 요청) / 명세: 06 a9·a41∼a43, 01 3.6p / 이슈: Vishamos-#10
