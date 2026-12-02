@@ -53,6 +53,44 @@ public class GameInputReceiver : SingletonMonoBehaviour<GameInputReceiver>
     public bool GetButtonDown(int button) => InButtonRange(button) && buttonDown[button];
     public bool GetButtonUp(int button) => InButtonRange(button) && buttonUp[button];
 
+    // 명세 01 §3.6r: 게임컴 입력 JSON 해석을 여기서 맡는다. 값은 로그에 내보내지 않는다(4.5l)
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void RegisterMessages()
+    {
+        SocketManager.RegisterMessageHandler("obs.input.key", From, data =>
+        {
+            if (!TryGetState(data, out bool down) || !SocketManager.TryGetInt(data, "rawcode", out int rawcode))
+                return false;
+            if (Instance)
+                Instance.OnKey(rawcode, down);
+            return true;
+        });
+        SocketManager.RegisterMessageHandler("obs.input.mouse", From, data =>
+        {
+            if (!TryGetState(data, out bool down) || !SocketManager.TryGetInt(data, "button", out int button))
+                return false;
+            if (Instance)
+                Instance.OnButton(button, down);
+            return true;
+        });
+        SocketManager.RegisterMessageHandler("obs.input.wheel", From, data =>
+        {
+            if (!SocketManager.TryGetInt(data, "rotation", out int rotation) ||
+                !SocketManager.TryGetInt(data, "direction", out int direction))
+                return false;
+            if (Instance)
+                Instance.OnWheel(direction, rotation);
+            return true;
+        });
+    }
+
+    private static bool TryGetState(Newtonsoft.Json.Linq.JObject data, out bool down)
+    {
+        string state = SocketManager.AsString(data?["state"]);
+        down = state == "down";
+        return down || state == "up";
+    }
+
     private static bool InKeyRange(int rawcode) => rawcode >= 0 && rawcode < KeyCount;
     private static bool InButtonRange(int button) => button >= 1 && button < ButtonCount;
 

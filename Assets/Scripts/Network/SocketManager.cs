@@ -32,6 +32,10 @@ public class SocketManager : SingletonMonoBehaviour<SocketManager>
     private static readonly Dictionary<string, (Func<JToken, EConfigResult> set, Func<JToken> get)> configHandlers =
         new Dictionary<string, (Func<JToken, EConfigResult> set, Func<JToken> get)>();
 
+    // 명세 01 §3.6r: config 밖의 메시지 종류는 기능 쪽이 type 이름으로 등록한다
+    private static readonly Dictionary<string, (int from, Func<JObject, bool> handler)> messageHandlers =
+        new Dictionary<string, (int from, Func<JObject, bool> handler)>();
+
     private ClientWebSocket client;
     private CancellationTokenSource lifeCts;
     private CancellationTokenSource connCts;
@@ -203,6 +207,7 @@ public class SocketManager : SingletonMonoBehaviour<SocketManager>
                     FaceReceiver.Instance.OnDisconnected();
                 if (GameInputReceiver.Instance)
                     GameInputReceiver.Instance.OnDisconnected(); // 4.5j
+                DetectState.OnDisconnected(); // 06 a42-2
             }
 
             SetState(EState.Failed, reason, controllerReason);
@@ -394,57 +399,40 @@ public class SocketManager : SingletonMonoBehaviour<SocketManager>
                 if (State == EState.Connected && TryGetLong(msg["from"], out long fromC) && fromC == ControllerSignature)
                     HandleConfig(type, data);
                 break;
-            case "obs.input.key":
-            case "obs.input.mouse":
-            case "obs.input.wheel":
-                if (State == EState.Connected && TryGetLong(msg["from"], out long fromG) && fromG == GameInputReceiver.From)
-                    HandleInput(type, data);
-                else if (State == EState.Connected && loggedUnknownFrom.Add(GameInputReceiver.From))
-                    Debug.LogWarning($"[Synapse] 버린 메시지: {type} from {msg["from"]}");
-                break;
             default:
-                Debug.Log($"[Synapse] 처리하지 않는 메시지: {type} (from {msg["from"]})");
+                if (type != null && messageHandlers.TryGetValue(type, out var registered))
+                    DispatchMessage(type, msg["from"], data, registered);
+                else
+                    Debug.Log($"[Synapse] 처리하지 않는 메시지: {type} (from {msg["from"]})");
                 break;
         }
     }
 
-    // 4.5: 키·버튼·휠. 값은 로그에 내보내지 않는다(4.5l)
-    private void HandleInput(string type, JObject data)
+    // 명세 01 §3.6r. handler는 data를 해석해 적용하고 형식이 맞으면 true(false면 4.5m·3.6s대로 처음 한 번 경고).
+    // 메인 스레드에서 불린다. 같은 type을 다시 등록하면 처리기만 바꾼다
+    public static void RegisterMessageHandler(string type, int from, Func<JObject, bool> handler)
     {
-        GameInputReceiver input = GameInputReceiver.Instance;
-        if (!input)
+        messageHandlers[type] = (from, handler);
+    }
+
+    // 연결됨 상태와 송신원 확인은 공통으로 한다(4.5, 3.6a)
+    private void DispatchMessage(string type, JToken from, JObject data, (int from, Func<JObject, bool> handler) registered)
+    {
+        if (State != EState.Connected)
             return;
 
-        bool ok;
-        int a = 0;
-        int b = 0;
-        string state = AsString(data?["state"]);
-        bool down = state == "down";
-        bool validState = down || state == "up";
-        switch (type)
+        if (!TryGetLong(from, out long f) || f != registered.from)
         {
-            case "obs.input.key":
-                ok = validState && TryGetInt(data, "rawcode", out a);
-                if (ok)
-                    input.OnKey(a, down);
-                break;
-            case "obs.input.mouse":
-                ok = validState && TryGetInt(data, "button", out a);
-                if (ok)
-                    input.OnButton(a, down);
-                break;
-            default:
-                ok = TryGetInt(data, "rotation", out a) && TryGetInt(data, "direction", out b);
-                if (ok)
-                    input.OnWheel(b, a);
-                break;
+            if (loggedUnknownFrom.Add(registered.from))
+                Debug.LogWarning($"[Synapse] 버린 메시지: {type} from {from}");
+            return;
         }
 
-        if (!ok && loggedUnknownFrom.Add(GameInputReceiver.From)) // 4.5m, 4.1c
-            Debug.LogWarning($"[Synapse] 버린 메시지: from {GameInputReceiver.From} 형식 오류");
+        if (!registered.handler(data) && loggedUnknownFrom.Add(registered.from)) // 4.5m, 4.1c
+            Debug.LogWarning($"[Synapse] 버린 메시지: from {registered.from} 형식 오류");
     }
 
-    private static bool TryGetInt(JObject data, string key, out int value)
+    public static bool TryGetInt(JObject data, string key, out int value)
     {
         value = 0;
         if (!TryGetLong(data?[key], out long v) || v < int.MinValue || v > int.MaxValue)
