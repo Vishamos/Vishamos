@@ -67,8 +67,8 @@ public class HumanoidHead : MonoBehaviour
         // Face 가중치: 끊기면 Animator 머리 자세로(명세 06 a17)
         float weight = (1f - faceFade.Return) * owner.FaceWeightLimit * (1f - owner.AwayBlend);
         if (neck.Transform && mode == ECharacterMode.tracking) // game은 목을 에임이 맡는다(명세 06 a39)
-            owner.BlendBone(ref neck, true, space * (Quaternion.Slerp(Quaternion.identity, headLast, neckWeight) * neck.RestRot), weight);
+            neck.Blend(true, space * (Quaternion.Slerp(Quaternion.identity, headLast, neckWeight) * neck.RestRot), weight, owner.PoseLerp, owner.HasController);
         float headWeight = mode == ECharacterMode.game ? weight * gameHeadFaceWeight : weight;
-        owner.BlendBone(ref head, true, space * (headLast * head.RestRot), headWeight);
+        head.Blend(true, space * (headLast * head.RestRot), headWeight, owner.PoseLerp, owner.HasController);
     }
 }

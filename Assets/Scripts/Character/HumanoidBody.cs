@@ -316,7 +316,7 @@ public class HumanoidBody : MonoBehaviour
                 target = space * (handDelta * rig.Hand.RestRot);
             }
             if (applyHands)
-                owner.BlendBone(ref rig.Hand, visible, target, weight);
+                rig.Hand.Blend(visible, target, weight, owner.PoseLerp, owner.HasController);
         }
 
         if (!applyFingers)
@@ -342,7 +342,7 @@ public class HumanoidBody : MonoBehaviour
                     hasTarget = true;
                 }
             }
-            owner.BlendBone(ref finger.Bone, hasTarget, target, weight);
+            finger.Bone.Blend(hasTarget, target, weight, owner.PoseLerp, owner.HasController);
         }
     }
 
@@ -372,7 +372,7 @@ public class HumanoidBody : MonoBehaviour
             armFade[i].Update(tracked, armDownDelay, armDownDuration);
 
             float weight = (1f - armFade[i].Return) * owner.UpperWeightLimit;
-            owner.BlendBone(ref arms[i], hasTarget, target, weight);
+            arms[i].Blend(hasTarget, target, weight, owner.PoseLerp, owner.HasController);
         }
     }
 
@@ -419,7 +419,7 @@ public class HumanoidBody : MonoBehaviour
                 continue;
             cumulative += SpineWeight(k) / total;
             Quaternion target = space * (Quaternion.Slerp(Quaternion.identity, delta, cumulative) * spine[k].RestRot);
-            owner.BlendBone(ref spine[k], visible, target, weight);
+            spine[k].Blend(visible, target, weight, owner.PoseLerp, owner.HasController);
         }
     }
 

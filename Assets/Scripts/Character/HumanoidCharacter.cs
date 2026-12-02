@@ -31,6 +31,8 @@ public class HumanoidCharacter : MonoBehaviour, ICalibration
 
     public ECharacterMode Mode => characterMode;
     public float UpperWeightLimit => upperWeightLimit;
+    public float PoseLerp => poseLerp;
+    public bool HasController => animator.runtimeAnimatorController != null;
     public float AwayBlend => away ? away.Blend : 0f;
 
     public float FaceWeightLimit
@@ -223,17 +225,4 @@ public class HumanoidCharacter : MonoBehaviour, ICalibration
             head.Apply(space);
     }
 
-    // 트래킹 자세(부모 기준)를 스무딩해 따로 보관하고, 이번 프레임 Animator 자세와 w로 섞어 넣는다(명세 06 a7·a18).
-    // 뼈를 쓰기 전의 localRotation이 Animator 자세다. Controller가 비어 있으면 Animator가 뼈를 안 쓰므로 기본 자세를 쓴다(명세 02 m5).
-    public void BlendBone(ref TrackedBone b, bool hasTarget, Quaternion targetWorld, float weight)
-    {
-        Transform bone = b.Transform;
-        if (hasTarget)
-        {
-            Quaternion targetLocal = Quaternion.Inverse(bone.parent.rotation) * targetWorld;
-            b.TrackLocal = poseLerp >= 1f ? targetLocal : Quaternion.Slerp(b.TrackLocal, targetLocal, poseLerp);
-        }
-        Quaternion anim = animator.runtimeAnimatorController != null ? bone.localRotation : b.RestLocal;
-        bone.localRotation = weight >= 1f ? b.TrackLocal : Quaternion.Slerp(anim, b.TrackLocal, weight);
-    }
 }
