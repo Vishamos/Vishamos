@@ -41,7 +41,8 @@ public class HumanoidCharacter : MonoBehaviour, ICalibration
     [SerializeField] private ECharacterMode characterMode = ECharacterMode.tracking; // 대화 캐릭터 tracking, 게임 캐릭터 game. 실행 중에 바꾸지 않는다
 
     [Header("자리비움 (명세 06 a14∼a16)")]
-    [SerializeField] [Min(0.01f)] private float awayFade = 0.5f; // 자리비움 때 트래킹 가중치가 바뀌는 시간(초)
+    [SerializeField] private string awayState = "afk";           // 자리비움 때 Base(0번) 레이어에서 CrossFade할 상태 이름
+    [SerializeField] [Min(0.01f)] private float awayFade = 0.5f; // CrossFade와 트래킹 가중치가 바뀌는 시간(초)
     [SerializeField] [Min(0.1f)] private float awayDelay = 10f; // 몸 전체와 얼굴을 모두 놓친 채 이만큼(초) 지나면 자동 자리비움
     [SerializeField] private bool manualAway = false;          // 시작 값. 컨트롤러 away 키. 저장하지 않음
 
@@ -177,6 +178,8 @@ public class HumanoidCharacter : MonoBehaviour, ICalibration
     private float awayBlend;      // 0 = 평상시, 1 = 자리비움
     private float lostTime;       // 몸 전체와 얼굴을 함께 놓친 시간(초)
     private bool awayActive;
+    private bool awayStateValid;
+    private int awayReturnState; // 자리비움 시작 때 Base 레이어에 있던 상태(fullPathHash)
     private bool bodyLost;        // 이번 프레임 Body 놓침(명세 06 a8). LateUpdate에서 정한다
 
     private Animator animator;
@@ -201,6 +204,7 @@ public class HumanoidCharacter : MonoBehaviour, ICalibration
         }
 
         CaptureRestPose(animator);
+        CheckAwayState();
         if (rootTarget)
             rootTargetBase = rootTarget.localPosition;
 
@@ -219,6 +223,16 @@ public class HumanoidCharacter : MonoBehaviour, ICalibration
             BodyReceiver.Instance.OnChangeFrameID -= OnBodyFrame;
     }
 
+    // 명세 06 a28: CrossFade는 이름이 틀려도 조용히 무시되므로 켤 때 확인한다
+    private void CheckAwayState()
+    {
+        if (characterMode != ECharacterMode.tracking)
+            return;
+        awayStateValid = animator.runtimeAnimatorController && animator.HasState(0, Animator.StringToHash(awayState));
+        if (!awayStateValid)
+            Debug.LogWarning($"[모션] Controller의 Base 레이어에 자리비움 상태 '{awayState}'가 없어 자리비움 클립 전환은 건너뜁니다. awayState를 확인하세요.");
+    }
+
     // 명세 06 a8·a14: 수신이 Receiving이 아니거나 몸·얼굴을 놓친 프레임이면 놓침. 수신이 끊기면 bodyVisible이 갱신되지 않으므로 여기서 거른다
     private static bool IsBodyLost()
     {
@@ -235,6 +249,9 @@ public class HumanoidCharacter : MonoBehaviour, ICalibration
     // 명세 06 a14: Body 몸 전체와 Face 추적을 함께 놓친 채 awayDelay 이어지면 자동. 하나라도 잡히면 바로 해제
     private bool UpdateAway()
     {
+        if (characterMode != ECharacterMode.tracking) // 명세 06 a38
+            return false;
+
         lostTime = IsBodyLost() && IsFaceLost() ? lostTime + Time.deltaTime : 0f;
 
         bool auto = lostTime >= awayDelay;
@@ -242,6 +259,16 @@ public class HumanoidCharacter : MonoBehaviour, ICalibration
         if (away != awayActive)
         {
             awayActive = away;
+            if (awayStateValid)
+            {
+                if (away)
+                {
+                    awayReturnState = animator.GetCurrentAnimatorStateInfo(0).fullPathHash;
+                    animator.CrossFadeInFixedTime(awayState, awayFade, 0);
+                }
+                else
+                    animator.CrossFadeInFixedTime(awayReturnState, awayFade, 0);
+            }
             Debug.Log(away ? $"[모션] 자리비움 켜짐({(manualAway ? "수동" : "자동")})" : "[모션] 자리비움 꺼짐"); // 명세 06 a20
         }
         return away;
@@ -509,7 +536,15 @@ public class HumanoidCharacter : MonoBehaviour, ICalibration
     bool ICalibration.Away
     {
         get => manualAway;
-        set => manualAway = value;
+        set
+        {
+            if (characterMode != ECharacterMode.tracking)
+            {
+                SocketManager.Report("warn", "[설정] 이 캐릭터는 away를 쓰지 않음"); // 명세 06 a38
+                return;
+            }
+            manualAway = value;
+        }
     }
 
     private void OnEnable()
