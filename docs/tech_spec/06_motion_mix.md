@@ -104,8 +104,8 @@
 | a1·a2·a7·a8·a17·a18·a19 트래킹 합성 | 구현(컴파일 확인, 실행 미확인). 바깥 상한 `UpperWeightLimit`·`FaceWeightLimit` | `8f3443a` |
 | a8 시작 자세(Animator 자세에서 출발) | 구현(컴파일 확인, 실행 미확인) | `02ba2d4` |
 | a8 수신 끊김 = 놓침(Body·Face) | 구현(컴파일 확인, 실행 미확인). 판정 `IsBodyLost`·`IsFaceLost`를 자리비움과 공유 | `e310e24` |
-| a9∼a11 이동·에임 값 | 구현(컴파일 확인, 실행 미확인). 별도 컴포넌트 `GameInputMotion`. a9 Direction 유지 기준 크기 0.001 | `4c3d237`, `9fd9ffa` |
-| a30·a31 뼈 에임(`aimBones`), `AimX`·`AimY` 제거, a39 game Face는 Head만 | 구현(컴파일 확인, 실행 미확인). `GameInputMotion`에 `[DefaultExecutionOrder(-10)]`로 `HumanoidCharacter`(머리 Face)보다 먼저 `LateUpdate`. 위를 보는 부호는 `-aimY`(오른쪽 축 양의 회전 = 아래)로 가정 | `5720a3d` |
-| a39-1 game Head Face 가중치 `gameHeadFaceWeight` | 구현(컴파일 확인, 실행 미확인) | `09dde24` |
+| a9∼a11 이동·에임 값 | 구현. WASD 걷기·마우스 에임 실행 확인(2026-12-02 사용자). 키를 오래 누르면 떼도 유지되는 문제는 Synapse 쪽(VishaSynapse-#21, Fix-7). 별도 컴포넌트 `GameInputMotion`. a9 Direction 유지 기준 크기 0.001 | `4c3d237`, `9fd9ffa` |
+| a30·a31 뼈 에임(`aimBones`), `AimX`·`AimY` 제거, a39 game Face는 Head만 | 구현. 방향·상하·Head만 실행 확인(2026-12-02 사용자). `GameInputMotion`에 `[DefaultExecutionOrder(-10)]`로 `HumanoidCharacter`(머리 Face)보다 먼저 `LateUpdate` | `5720a3d` |
+| a39-1 game Head Face 가중치 `gameHeadFaceWeight` | 구현. 실행 확인, 값은 프리팹에 저장(2026-12-02 사용자) | `09dde24` |
 | a14∼a16·a28·a38 자리비움(판정·`away`·CrossFade `awayState`·`awayFade`, game은 끔) | 구현. tracking 자동 자리비움 `afk`↔Idle 전환·로그 실행 확인(2026-12-02 사용자). 컨트롤러 `away`·game 캐릭터는 미확인. Base 상태를 기억해 `CrossFadeInFixedTime`으로 오가고 트래킹 가중치도 같은 시간에 오감 | `cfc3913`, `81d6fd0` |
 | a4∼a6·a29 `characterMode`(tracking/game), 옛 상체 모드·Stance·Lower/Upper 가중치·`upper_mode`·`stance_keys` 삭제 | 구현(컴파일 확인, 실행 미확인). `game`은 Body 트래킹 계산을 건너뛰고 머리만 적용 | Char-17 커밋 |
