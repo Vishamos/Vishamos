@@ -14,7 +14,7 @@ Net(연결), Data(수신 데이터), Char(캐릭터 적용, 테스트 구현), D
 - [ ] Char-17 [P1] 옛 상체 모드·Stance·Lower/Upper 가중치·파라미터 코드 정리, `characterMode`(tracking/game) 도입 — 기획: 없음(사용자 요청) / 명세: 06 a4∼a6·a29, 01 3.6o
 - [ ] Char-18 [P1] 자리비움을 CrossFade(`awayState`·`awayFade`)로, game 캐릭터는 자리비움 끔 — 기획: 없음(사용자 요청) / 명세: 06 a16·a38
 - [ ] Char-19 [P1] 뼈 에임(`aimBones`), `AimX`·`AimY` 파라미터 제거, game 캐릭터 Face는 Head만 — 기획: 없음(사용자 요청) / 명세: 06 a10·a30·a31·a39
-- [ ] Char-20 [P1] 동작 목록 `action_keys`(once·hold, 동작 레이어 가중치)와 이름 확인 — 기획: 없음(사용자 요청) / 명세: 06 a28·a32∼a34, 01 3.6p
+- [ ] Char-20 [P1] 동작 목록 `action_keys`(once·hold, 동작 레이어 가중치)와 이름 확인. 사용자가 `AnimController`에 동작 레이어(기본 가중치 0)·상태를 추가해야 실행 확인 가능 — 기획: 없음(사용자 요청) / 명세: 06 a28·a32∼a34, 01 3.6p
 - [ ] Char-21 [P1] 구성 교체 `set_keys`(Override Controller `ApplyOverrides`) — 기획: 없음(사용자 요청) / 명세: 06 a35·a36, 01 3.6p
 - [ ] Char-22 [P1] 캐릭터 교체 `character` 키(목록·생성·상태 초기화) — 기획: 없음(사용자 요청) / 명세: 08 c1∼c5·c7, 01 3.6n
 - [ ] Char-2 [P1] 표정 입 마무리: uLipSync 마이크 세팅·입 블렌딩 결정 — 기획: 없음(사용자 요청) / 이슈: Vishamos-#6 (보류: 녹음 데이터·입모양 블렌드셰이프 준비 뒤, 04 §1b-11)

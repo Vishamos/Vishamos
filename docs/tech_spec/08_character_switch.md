@@ -15,6 +15,7 @@
 | c1 | 컨트롤러가 캐릭터를 고르면 Vishamos가 그 캐릭터로 바꾼다. 캐릭터마다 자기 프리팹·Animator Controller·모드(06 a5)를 가진다 | 확정(대화) | 2026-12-01 시나리오 3·9 "컨트롤러에 의해 특정 캐릭터 호출" |
 | c2 | 교체는 바로 한다. 화면이 끊기는 것은 처리하지 않는다(필요하면 OBS 장면 전환으로 가림) | 확정(대화) | 2026-12-01 "끊기는 건 걱정할 일 아님, 그냥 바꾸세요" |
 | c3 | 캐릭터 목록: 씬의 매니저 인스펙터 `characters` = 항목 `{id 문자열, 프리팹}`. 시작 캐릭터는 인스펙터 `startCharacter`(기본: 목록 첫 항목). 교체는 지금 캐릭터 오브젝트를 없애고 새 프리팹을 같은 자리(지금 캐릭터의 부모·위치·회전)에 만든다 | 확정(대화) | 2026-12-01 승인. 캐릭터가 둘이라 미리 다 올려 두는 것보다 단순함 |
+| c9 | 같은 모델에서 Animator Controller·모드만 다른 캐릭터는 원본 프리팹의 **Prefab Variant**로 만든다. Variant는 Controller(와 Char-17 뒤 `characterMode`)만 덮어쓰고, 공통 설정(Animator 옵션, 표정 대응표 등)은 원본에서 바꾼다. 지금: `Vishamos_Track`(원본, `TrackingController`) / `Vishamos_Anim`(Variant, `AnimController`) | 확정(대화) | 2026-12-02 승인. 공통 수정이 한 곳에서 끝나고 Controller와 모드가 한 프리팹에 짝으로 묶임 |
 | c4 | 명령: 컨트롤러 키 `character` = id 문자열(01 3.6n). `config.get` 답에 지금 id. 저장하지 않음(켤 때 `startCharacter`). 목록에 없는 id면 바꾸지 않고 3.6c `[설정] character 값이 잘못됨` | 확정(대화) | 2026-12-01 승인. 기존 `config.set` 구조로 충분해 Synapse 쪽 새 메시지가 필요 없음 |
 | c5 | 교체 때 상태: 캐릭터 안의 실행 상태(자리비움 수동 값, 에임, 구성 번호, 동작, 받은 `action_keys`·`set_keys`)는 새 캐릭터의 인스펙터 기본값으로 시작한다. `root_locked`도 새 캐릭터 인스펙터 값. 정면 보정 값(`BodyFront`·`FaceFront`, 01 3.6i)은 사람 쪽 값이라 그대로 쓴다. 컨트롤러는 게임 preset을 고를 때 `character`와 `action_keys`·`set_keys`를 같은 `config.set`에 함께 보낸다(키 처리 순서: `character` 먼저) | 확정(대화) | 2026-12-01 승인. preset 목록은 캐릭터 Controller의 상태 이름에 맞춰져 있음 |
 | c7 | 교체 로그: Unity 로그 `[캐릭터] <옛 id> → <새 id>` 한 줄. 컨트롤러 `log`로는 보내지 않는다(01 3.6d). 화면에 아무것도 띄우지 않는다 | 확정(대화) | 2026-12-01 승인. 안전 규칙 1 |
