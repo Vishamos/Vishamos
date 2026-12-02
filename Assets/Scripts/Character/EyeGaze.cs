@@ -5,8 +5,6 @@ public class EyeGaze : MonoBehaviour
 {
     [SerializeField] [Range(0f, 0.2f)] private float smoothTime = 0.05f;
     [SerializeField] [Range(0f, 1f)] private float blinkHoldThreshold = 0.5f;
-    [SerializeField] [Min(0f)] private float holdTime = 0.5f;
-    [SerializeField] [Min(0.01f)] private float returnDuration = 0.5f;
 
     [Header("확인용 (인스펙터에만 표시)")]
     [SerializeField] private Vector2 viewGaze;
@@ -14,11 +12,11 @@ public class EyeGaze : MonoBehaviour
     private EyeGazeDriver[] drivers;
     private Vector2 gazeLast;   // 마지막으로 추적한 시선 (감는 동안은 갱신하지 않음)
     private Vector2 gazeCurrent;
-    private float lostTime;
-    private float returnWeight; // 0 = 추적 시선, 1 = 가운데
+    private FaceLostFade lostFade; // 0 = 추적 시선, 1 = 가운데
 
     private void Start()
     {
+        lostFade = FaceLostFade.Find(this);
         drivers = GetComponentsInChildren<EyeGazeDriver>(true);
         if (drivers.Length == 0)
             Debug.LogWarning("[EyeGaze] EyeGazeDriver가 없습니다. 캐릭터 아래 Eye 메시에 EyeGazeUvDriver를 붙이세요.");
@@ -37,17 +35,9 @@ public class EyeGaze : MonoBehaviour
             float blink = (s[(int)EFaceBlendShape.eyeBlinkLeft] + s[(int)EFaceBlendShape.eyeBlinkRight]) * 0.5f;
             if (blink <= blinkHoldThreshold)
                 gazeLast = ReadGaze(s);
-            lostTime = 0f;
-            returnWeight = Mathf.MoveTowards(returnWeight, 0f, dt / returnDuration);
-        }
-        else
-        {
-            lostTime += dt;
-            if (lostTime > holdTime)
-                returnWeight = Mathf.MoveTowards(returnWeight, 1f, dt / returnDuration);
         }
 
-        Vector2 target = Vector2.Lerp(gazeLast, Vector2.zero, Mathf.SmoothStep(0f, 1f, returnWeight));
+        Vector2 target = Vector2.Lerp(gazeLast, Vector2.zero, lostFade.Return);
         float lerp = smoothTime > 0f ? 1f - Mathf.Exp(-dt / smoothTime) : 1f;
         gazeCurrent = Vector2.Lerp(gazeCurrent, target, lerp);
         viewGaze = gazeCurrent;

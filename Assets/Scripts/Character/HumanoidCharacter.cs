@@ -60,8 +60,6 @@ public class HumanoidCharacter : MonoBehaviour, ICalibration
     [SerializeField] [Range(0f, 1f)] private float neckWeight = 0.4f; // 나머지는 Head
     [SerializeField] [Range(0f, 1f)] private float gameHeadFaceWeight = 1f; // game 캐릭터만. 0이면 에임만 따름(명세 06 a39-1)
     [SerializeField] private Key headRecenterKey = Key.F8;
-    [SerializeField] [Min(0f)] private float headHoldTime = 0.5f;          // 끊긴 뒤 마지막 각도를 유지하는 시간(초)
-    [SerializeField] [Min(0.01f)] private float headReturnDuration = 0.5f; // 정면으로 돌아가는 데 걸리는 시간(초)
 
     [Header("손")]
     [SerializeField] [Range(0.0f, 10f)] private float handBeta = 0f;
@@ -105,16 +103,14 @@ public class HumanoidCharacter : MonoBehaviour, ICalibration
     private Quaternion[] restRot; // 기본 자세의 뼈 회전 (이 오브젝트 기준)
     private Quaternion[] armRestLocal;  // 기본 자세의 부모 기준 회전 (Controller가 비었을 때의 Animator 자세)
     private Quaternion[] armTrackLocal; // 스무딩한 트래킹 자세 (부모 기준). 놓치면 마지막 값 유지(명세 06 a18)
-    private float[] hiddenTime;      // 연속으로 안 보인 시간(초)
-    private float[] downWeight;      // 0 = 트래킹 자세, 1 = Animator 자세
+    private LostFade[] armFade;      // Return 0 = 트래킹 자세, 1 = Animator 자세
 
     // 상체
     private readonly Transform[] spine = new Transform[3];
     private readonly Quaternion[] spineRestRot = new Quaternion[3]; // 이 오브젝트 기준
     private readonly Quaternion[] spineRestLocal = new Quaternion[3];
     private readonly Quaternion[] spineTrackLocal = new Quaternion[3];
-    private float spineHiddenTime;
-    private float spineDownWeight = 1f; // 0 = 트래킹 자세, 1 = Animator 자세. 시작은 1(명세 06 a8)
+    private LostFade spineFade = new(1f); // 시작은 Animator 자세(명세 06 a8)
     private Quaternion shoulderRestFrameInv;                         // 기본 자세의 어깨선 좌표계의 역회전
     private bool hasSpine;
 
@@ -137,8 +133,7 @@ public class HumanoidCharacter : MonoBehaviour, ICalibration
         public Quaternion HandRestLocal;    // 기본 자세, 부모 기준
         public Quaternion HandTrackLocal;   // 스무딩한 트래킹 자세, 부모 기준
         public FingerBone[] Fingers;        // 엄지·검지·중지·약지·새끼 × 뿌리·중간·끝. 없는 뼈는 Bone == null
-        public float HiddenTime;
-        public float AnimWeight = 1f;       // 0 = 트래킹 자세, 1 = Animator 자세. 시작은 1(명세 06 a8)
+        public LostFade Fade = new(1f);     // 시작은 Animator 자세(명세 06 a8)
     }
 
     private HandRig leftRig, rightRig;
@@ -169,8 +164,7 @@ public class HumanoidCharacter : MonoBehaviour, ICalibration
     private Quaternion neckRestLocal, headRestLocal, neckTrackLocal, headTrackLocal; // 부모 기준
     private Quaternion headFrontInv = Quaternion.identity;
     private Quaternion headLast = Quaternion.identity; // 마지막으로 추적한 머리 회전 (정면 보정 후)
-    private float headLostTime;
-    private float headReturnWeight = 1f; // 0 = Face 자세, 1 = Animator 자세. 시작은 1(명세 06 a8)
+    private FaceLostFade faceFade; // Return 0 = Face 자세, 1 = Animator 자세. 시작은 1(명세 06 a8, 02 m25)
 
     // 상한 0∼1. 최종 가중치에 곱한다. 상체는 ApplyMode가 정한다(명세 06 a6·a16)
     private float upperWeightLimit = 1f;
@@ -204,6 +198,7 @@ public class HumanoidCharacter : MonoBehaviour, ICalibration
             return;
         }
 
+        faceFade = FaceLostFade.Find(this);
         CaptureRestPose(animator);
         CheckAwayState();
         if (rootTarget)
@@ -295,9 +290,8 @@ public class HumanoidCharacter : MonoBehaviour, ICalibration
         restRot = new Quaternion[Links.Length];
         armRestLocal = new Quaternion[Links.Length];
         armTrackLocal = new Quaternion[Links.Length];
-        hiddenTime = new float[Links.Length];
-        downWeight = new float[Links.Length];
-        System.Array.Fill(downWeight, 1f); // 시작은 Animator 자세(명세 06 a8)
+        armFade = new LostFade[Links.Length];
+        System.Array.Fill(armFade, new LostFade(1f)); // 시작은 Animator 자세(명세 06 a8)
 
         for (int i = 0; i < Links.Length; i++)
         {
@@ -618,19 +612,8 @@ public class HumanoidCharacter : MonoBehaviour, ICalibration
             return;
 
         bool visible = track.Visible && wristVisible;
-        float step = Time.deltaTime / armDownDuration;
-        if (visible)
-        {
-            rig.HiddenTime = 0f;
-            rig.AnimWeight = Mathf.MoveTowards(rig.AnimWeight, 0f, step);
-        }
-        else
-        {
-            rig.HiddenTime += Time.deltaTime;
-            if (rig.HiddenTime > armDownDelay)
-                rig.AnimWeight = Mathf.MoveTowards(rig.AnimWeight, 1f, step);
-        }
-        float weight = (1f - Mathf.SmoothStep(0f, 1f, rig.AnimWeight)) * upperWeightLimit;
+        rig.Fade.Update(visible, armDownDelay, armDownDuration);
+        float weight = (1f - rig.Fade.Return) * upperWeightLimit;
 
         Vector3[] p = track.Pos; // 손목 원점, 캐릭터 기준
 
@@ -677,11 +660,9 @@ public class HumanoidCharacter : MonoBehaviour, ICalibration
         }
     }
 
-    // 보이는 뼈는 트래킹 방향으로, 오래 안 보인 뼈는 Animator 자세로. 둘 사이는 downWeight로 섞는다.
+    // 보이는 뼈는 트래킹 방향으로, 오래 안 보인 뼈는 Animator 자세로. 둘 사이는 armFade로 섞는다.
     private void ApplyArms(Quaternion space)
     {
-        float step = Time.deltaTime / armDownDuration;
-
         for (int i = 0; i < Links.Length; i++)
         {
             if (!bones[i])
@@ -691,7 +672,8 @@ public class HumanoidCharacter : MonoBehaviour, ICalibration
             int to = (int)Links[i].To;
             bool hasTarget = false;
             Quaternion target = Quaternion.identity;
-            if (!bodyLost && bodyVisible[from] && bodyVisible[to]) // 보이지 않는 점은 추측값이라 쓰지 않음
+            bool tracked = !bodyLost && bodyVisible[from] && bodyVisible[to]; // 보이지 않는 점은 추측값이라 쓰지 않음
+            if (tracked)
             {
                 Vector3 dir = bodyFrontInv * (bodyPos[to] - bodyPos[from]); // 캐릭터 기준 좌표
                 if (dir.sqrMagnitude >= 1e-8f)
@@ -700,17 +682,10 @@ public class HumanoidCharacter : MonoBehaviour, ICalibration
                     target = space * (Quaternion.FromToRotation(restDir[i], dir) * restRot[i]);
                     hasTarget = true;
                 }
-                hiddenTime[i] = 0f;
-                downWeight[i] = Mathf.MoveTowards(downWeight[i], 0f, step);
             }
-            else
-            {
-                hiddenTime[i] += Time.deltaTime;
-                if (hiddenTime[i] > armDownDelay)
-                    downWeight[i] = Mathf.MoveTowards(downWeight[i], 1f, step);
-            }
+            armFade[i].Update(tracked, armDownDelay, armDownDuration);
 
-            float weight = (1f - Mathf.SmoothStep(0f, 1f, downWeight[i])) * upperWeightLimit;
+            float weight = (1f - armFade[i].Return) * upperWeightLimit;
             BlendBone(bones[i], ref armTrackLocal[i], armRestLocal[i], hasTarget, target, weight);
         }
     }
@@ -762,19 +737,8 @@ public class HumanoidCharacter : MonoBehaviour, ICalibration
             }
         }
 
-        float step = Time.deltaTime / armDownDuration;
-        if (visible)
-        {
-            spineHiddenTime = 0f;
-            spineDownWeight = Mathf.MoveTowards(spineDownWeight, 0f, step);
-        }
-        else
-        {
-            spineHiddenTime += Time.deltaTime;
-            if (spineHiddenTime > armDownDelay)
-                spineDownWeight = Mathf.MoveTowards(spineDownWeight, 1f, step);
-        }
-        float weight = (1f - Mathf.SmoothStep(0f, 1f, spineDownWeight)) * upperWeightLimit;
+        spineFade.Update(visible, armDownDelay, armDownDuration);
+        float weight = (1f - spineFade.Return) * upperWeightLimit;
 
         float total = 0f;
         for (int k = 0; k < spine.Length; k++)
@@ -807,18 +771,10 @@ public class HumanoidCharacter : MonoBehaviour, ICalibration
             // 폰 카메라 기준 → 캐릭터 기준: y 180° 차이라 x·z 부호를 바꾼다(2026-11-24 실측: 위아래 반대였음)
             Quaternion q = headFrontInv * face.Frame.HeadRotation;
             headLast = new Quaternion(-q.x, q.y, -q.z, q.w);
-            headLostTime = 0f;
-            headReturnWeight = Mathf.MoveTowards(headReturnWeight, 0f, Time.deltaTime / headReturnDuration);
-        }
-        else
-        {
-            headLostTime += Time.deltaTime;
-            if (headLostTime > headHoldTime)
-                headReturnWeight = Mathf.MoveTowards(headReturnWeight, 1f, Time.deltaTime / headReturnDuration);
         }
 
         // Face 가중치: 끊기면 Animator 머리 자세로(명세 06 a17)
-        float weight = (1f - Mathf.SmoothStep(0f, 1f, headReturnWeight)) * faceWeightLimit * (1f - awayBlend);
+        float weight = (1f - faceFade.Return) * faceWeightLimit * (1f - awayBlend);
         if (neckBone && characterMode == ECharacterMode.tracking) // game은 목을 에임이 맡는다(명세 06 a39)
             BlendBone(neckBone, ref neckTrackLocal, neckRestLocal, true, space * (Quaternion.Slerp(Quaternion.identity, headLast, neckWeight) * neckRestRot), weight);
         float headWeight = characterMode == ECharacterMode.game ? weight * gameHeadFaceWeight : weight;

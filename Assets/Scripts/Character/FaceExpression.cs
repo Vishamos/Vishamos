@@ -78,8 +78,6 @@ public class FaceExpression : MonoBehaviour
 
     [Header("시간")]
     [SerializeField] [Range(0f, 0.2f)] private float smoothTime = 0.05f;
-    [SerializeField] [Min(0f)] private float holdTime = 0.5f;
-    [SerializeField] [Min(0.01f)] private float returnDuration = 0.5f;
 
     private struct Slot
     {
@@ -100,8 +98,7 @@ public class FaceExpression : MonoBehaviour
     private Slot[] slots;
     private BoneSlot[] boneSlots;
     private float[] current; // 표정 = w(0∼1), 모음 = 가중치(0∼maxWeight)
-    private float lostTime;
-    private float returnWeight;
+    private FaceLostFade lostFade;
 
     private static List<Mapping> DefaultMappings()
     {
@@ -113,6 +110,7 @@ public class FaceExpression : MonoBehaviour
 
     private void Start()
     {
+        lostFade = FaceLostFade.Find(this);
         var renderers = GetComponentsInChildren<SkinnedMeshRenderer>(true);
         var transforms = GetComponentsInChildren<Transform>(true);
         HashSet<Transform> humanBones = HumanBones();
@@ -227,20 +225,7 @@ public class FaceExpression : MonoBehaviour
         if (slots == null || !face || face.State == EReceiveState.None)
             return;
 
-        bool tracking = face.State == EReceiveState.Receiving && face.Frame.Tracking;
-        if (tracking)
-        {
-            lostTime = 0f;
-            returnWeight = Mathf.MoveTowards(returnWeight, 0f, Time.deltaTime / returnDuration);
-        }
-        else
-        {
-            lostTime += Time.deltaTime;
-            if (lostTime > holdTime)
-                returnWeight = Mathf.MoveTowards(returnWeight, 1f, Time.deltaTime / returnDuration);
-        }
-
-        float keep = 1f - Mathf.SmoothStep(0f, 1f, returnWeight);
+        float keep = 1f - lostFade.Return;
         float lerp = smoothTime > 0f ? 1f - Mathf.Exp(-Time.deltaTime / smoothTime) : 1f;
         float[] shapes = face.Frame.BlendShapes;
 

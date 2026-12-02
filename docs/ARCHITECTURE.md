@@ -21,6 +21,8 @@ Assets/Scripts/
     MainCharacter.cs          [테스트] Body 점 필터 + 에디터 기즈모 표시(몸·손·루트). 빌드에는 안 나옴
     HumanoidCharacter.cs      [테스트] Humanoid 모델에 Body 적용: 팔·척추·손·손가락(FromToRotation), 루트 위치(원점·배율·F9·F10)
     HandTrack.cs              손 21점 필터(손별 초기화, 반복 값 건너뜀). HumanoidCharacter가 씀
+    LostFade.cs               놓침 복귀 계산 구조체(hold 뒤 duration에 걸쳐 0→1, SmoothStep). 팔·척추·손·Face 쪽이 씀(명세 02 m25)
+    FaceLostFade.cs           캐릭터 루트의 Face 놓침 가중치(hold·duration 인스펙터, 프레임당 한 번 계산). 머리·표정·시선이 읽음
 ```
 
 - 데이터 흐름: `SocketManager` → `BodyReceiver.Receive` → `OnChangeFrameID` 이벤트 → 각 캐릭터가 필터 → `LateUpdate`에서 적용
