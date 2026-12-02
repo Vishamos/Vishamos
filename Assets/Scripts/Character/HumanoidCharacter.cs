@@ -174,7 +174,7 @@ public class HumanoidCharacter : MonoBehaviour
         return false;
     }
 
-    // 명세 01 §3.6i·3.6o·3.6r. 저장하지 않는다(3.6l)
+    // 명세 01 §3.6i·3.6o·3.6r. root_locked만 전역 값으로 저장한다(3.6l, 08 c14)
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
     private static void RegisterConfigKeys()
     {
@@ -185,7 +185,7 @@ public class HumanoidCharacter : MonoBehaviour
             if (!HasCurrent("root_locked"))
                 return SocketManager.EConfigResult.Handled;
             Current.RootLocked = (bool)value;
-            return SocketManager.EConfigResult.Handled;
+            return Current.root ? SocketManager.EConfigResult.Applied : SocketManager.EConfigResult.Handled;
         }, () => Current ? (JToken)Current.RootLocked : null);
         SocketManager.RegisterConfigKey("away", value =>
         {

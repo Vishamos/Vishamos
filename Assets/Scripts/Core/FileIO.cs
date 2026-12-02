@@ -1,4 +1,6 @@
 ﻿using System;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 using UnityEngine;
 using System.IO;
 
@@ -8,6 +10,8 @@ public class FileIO : SingletonMonoBehaviour<FileIO>
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
         "VishaSTD", "vishamos", "config.json");
     private static SynapseConfig cfg;
+    private static JObject extra = new JObject(); // SynapseConfig에 없는 캐릭터 저장 키(명세 08 c15). JsonUtility가 딕셔너리를 못 다뤄 따로 둔다
+    private static readonly string[] ExtraKeys = { "LastCharacter", "RootLocked", "Characters", "Outfits" };
     public static string GetServer => cfg?.ServerHost;
     public static int GetPort => cfg?.ServerPort ?? 4000;
     public static float GetReconnectSeconds => Mathf.Max(0.1f, cfg?.ReconnectSeconds ?? 3f);
@@ -33,7 +37,7 @@ public class FileIO : SingletonMonoBehaviour<FileIO>
     {
         if (cfg == null)
             return; // 읽지 못한 설정 파일을 덮어쓰지 않는다
-        File.WriteAllText(filePath, JsonUtility.ToJson(cfg, true));
+        WriteFile();
     }
 
     // 2.4: 주소가 없으면 접속하지 않는다
@@ -50,7 +54,7 @@ public class FileIO : SingletonMonoBehaviour<FileIO>
         if (cfg == null)
             return; // 읽지 못한 설정 파일을 덮어쓰지 않는다
         cfg.FaceFront = front;
-        File.WriteAllText(filePath, JsonUtility.ToJson(cfg, true));
+        WriteFile();
     }
 
     public static void SaveBodyFront(Quaternion front)
@@ -58,7 +62,40 @@ public class FileIO : SingletonMonoBehaviour<FileIO>
         if (cfg == null)
             return;
         cfg.BodyFront = front;
-        File.WriteAllText(filePath, JsonUtility.ToJson(cfg, true));
+        WriteFile();
+    }
+
+    // 캐릭터 설정 저장(명세 08 c13·c15). 값만 바꾸고 파일은 SaveConfig가 쓴다
+    public static string LastCharacter =>
+        extra["LastCharacter"] is JValue { Type: JTokenType.String } v ? (string)v : null;
+
+    public static bool? SavedRootLocked =>
+        extra["RootLocked"] is JValue { Type: JTokenType.Boolean } v ? (bool)v : null;
+
+    public static void SetLastCharacter(string id) => extra["LastCharacter"] = id;
+
+    public static void SetRootLocked(bool locked) => extra["RootLocked"] = locked;
+
+    public static JToken GetPresetKey(string presetId, string key) =>
+        extra["Characters"] is JObject all && all[presetId] is JObject preset ? preset[key] : null;
+
+    public static void SetPresetKey(string presetId, string key, JToken value)
+    {
+        if (extra["Characters"] is not JObject all)
+            extra["Characters"] = all = new JObject();
+        if (all[presetId] is not JObject preset)
+            all[presetId] = preset = new JObject();
+        preset[key] = value.DeepClone();
+    }
+
+    // JsonUtility가 모르는 키(ExtraKeys)를 잃지 않도록 합쳐서 쓴다
+    private static void WriteFile()
+    {
+        JObject obj = JObject.Parse(JsonUtility.ToJson(cfg));
+        foreach (string key in ExtraKeys)
+            if (extra[key] != null)
+                obj[key] = extra[key];
+        File.WriteAllText(filePath, obj.ToString(Formatting.Indented));
     }
 
     private static Quaternion ValidRotation(Quaternion q) =>
@@ -70,14 +107,16 @@ public class FileIO : SingletonMonoBehaviour<FileIO>
         {
             Directory.CreateDirectory(Path.GetDirectoryName(filePath));
             cfg = new SynapseConfig();
-            File.WriteAllText(filePath, JsonUtility.ToJson(cfg, true));
+            WriteFile();
             SocketManager.Report("error", $"[Config] 설정 파일이 없어 새로 만들었습니다. ServerHost를 채우고 다시 실행하세요: {ConfigPathLabel}");
             return;
         }
 
         try
         {
-            cfg = JsonUtility.FromJson<SynapseConfig>(File.ReadAllText(filePath));
+            string text = File.ReadAllText(filePath);
+            cfg = JsonUtility.FromJson<SynapseConfig>(text);
+            extra = JObject.Parse(text);
         }
         catch (Exception e)
         {

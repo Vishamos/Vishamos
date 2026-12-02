@@ -113,6 +113,7 @@ public class HumanoidRoot : MonoBehaviour
     private void ToggleLock()
     {
         lockRoot = !lockRoot;
+        CharacterSwitcher.SetRootLocked(lockRoot, true);
         Debug.Log($"[Humanoid] 루트 이동 {(lockRoot ? "고정" : "해제")}");
     }
 

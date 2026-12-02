@@ -5,6 +5,8 @@ using UnityEngine;
 // 배치: 씬에 하나. 방송 화면에 아무것도 띄우지 않는다(안전 규칙 1).
 public class CharacterSwitcher : MonoBehaviour
 {
+    private delegate bool TryParse<T>(JToken value, out T result);
+
     [SerializeField] private CharacterPreset[] presets = new CharacterPreset[0];
     [SerializeField] private string startCharacter; // 저장된 마지막 id가 없거나 목록에 없을 때 쓴다. 비면 목록 첫 항목
     [SerializeField] private Transform spawnPoint; // 캐릭터를 만들 부모이자 위치·회전. 비우면 이 오브젝트
@@ -29,8 +31,17 @@ public class CharacterSwitcher : MonoBehaviour
 
     private void Start()
     {
+        rootLocked = FileIO.SavedRootLocked ?? true;
+
         int index = -1;
-        if (!string.IsNullOrEmpty(startCharacter))
+        string saved = FileIO.LastCharacter;
+        if (!string.IsNullOrEmpty(saved))
+        {
+            index = IndexOf(saved);
+            if (index < 0)
+                Debug.LogWarning($"[캐릭터] 저장된 캐릭터 {saved}가 목록에 없음");
+        }
+        if (index < 0 && !string.IsNullOrEmpty(startCharacter))
         {
             index = IndexOf(startCharacter);
             if (index < 0)
@@ -84,7 +95,7 @@ public class CharacterSwitcher : MonoBehaviour
         currentPreset = preset;
     }
 
-    // 명세 08 c11: 에셋 값을 넣는다
+    // 명세 08 c11·c13: 값은 저장값, 없으면 에셋 기본값
     private void Configure(GameObject obj, CharacterPreset preset)
     {
         MotionProfile profile = preset.Motion;
@@ -111,12 +122,27 @@ public class CharacterSwitcher : MonoBehaviour
         }
         motion.Configure(
             profile.AnimSets,
-            profile.Actions, profile.SetKeys, profile.MoveKeys);
+            LoadSaved<GameInputMotion.ActionEntry[]>(preset.Id, "action_keys", GameInputMotion.TryParseActions, profile.Actions),
+            LoadSaved<GameInputMotion.SetKeyEntry[]>(preset.Id, "set_keys", GameInputMotion.TryParseSetKeys, profile.SetKeys),
+            LoadSaved<GameInputMotion.MoveKeyMap>(preset.Id, "move_keys", GameInputMotion.TryParseMoveKeys, profile.MoveKeys));
+    }
+
+    // 저장값이 없으면 기본값, 형식이 틀리면 그 키만 기본값(c16). 시작 때는 컨트롤러가 연결 전이라 Unity 로그만 쓴다
+    private static T LoadSaved<T>(string presetId, string key, TryParse<T> parse, T fallback)
+    {
+        JToken saved = FileIO.GetPresetKey(presetId, key);
+        if (saved == null)
+            return fallback;
+        if (parse(saved, out T result))
+            return result;
+        Debug.LogWarning($"[캐릭터] {presetId} 저장된 {key}를 읽지 못함");
+        return fallback;
     }
 
     // 지금 캐릭터를 없애고 새로 만든다(c3). 같은 id면 아무것도 하지 않는다. 없는 id면 false
-    private bool TrySwitch(string id)
+    private bool TrySwitch(string id, out bool changed)
     {
+        changed = false;
         int index = IndexOf(id);
         if (index < 0)
             return false;
@@ -131,27 +157,40 @@ public class CharacterSwitcher : MonoBehaviour
             Destroy(currentObject);
         }
         Spawn(presets[index]);
+        FileIO.SetLastCharacter(id);
+        changed = true;
         Debug.Log($"[캐릭터] {oldId} → {id}");
         return true;
     }
 
-    // 명세 08 c14: 전역 값. 캐릭터를 만들 때 넣는다
+    // 명세 08 c13·c14. 값만 바꾸고 파일은 config.set 처리 뒤 SocketManager가 쓴다. save는 F10처럼 config.set 밖에서 바뀔 때
     public static void SetRootLocked(bool locked, bool save = false)
     {
-        if (instance)
-            instance.rootLocked = locked;
+        if (!instance)
+            return;
+        instance.rootLocked = locked;
+        FileIO.SetRootLocked(locked);
+        if (save)
+            FileIO.SaveConfig();
     }
 
-    // 명세 01 §3.6n·3.6r. 같은 config.set 안에서 먼저 처리한다(08 c5)
+    // 지금 프리셋의 받은 목록을 받은 형식 그대로 저장한다(c13). 파일은 config.set 처리 뒤 SocketManager가 쓴다
+    public static void SavePresetKey(string key, JToken value)
+    {
+        if (instance && instance.currentPreset)
+            FileIO.SetPresetKey(instance.currentPreset.Id, key, value);
+    }
+
+    // 명세 01 §3.6n·3.6r. 바뀐 id는 저장한다(c13). 같은 config.set 안에서 먼저 처리한다(08 c5)
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
     private static void RegisterConfigKeys()
     {
         SocketManager.RegisterConfigKey("character", value =>
         {
             string id = SocketManager.AsString(value);
-            if (id == null || !instance || !instance.TrySwitch(id))
+            if (id == null || !instance || !instance.TrySwitch(id, out bool changed))
                 return SocketManager.EConfigResult.Invalid;
-            return SocketManager.EConfigResult.Handled;
+            return changed ? SocketManager.EConfigResult.Applied : SocketManager.EConfigResult.Handled;
         }, () => instance && instance.currentPreset ? (JToken)instance.currentPreset.Id : null, first: true);
     }
 }

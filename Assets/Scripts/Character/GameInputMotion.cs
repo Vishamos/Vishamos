@@ -154,7 +154,7 @@ public class GameInputMotion : MonoBehaviour
             current = null;
     }
 
-    // 명세 01 §3.6p·3.6r. 저장하지 않는다(3.6l)
+    // 명세 01 §3.6p·3.6r. 받은 목록은 프리셋별로 저장한다(08 c13)
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
     private static void RegisterConfigKeys()
     {
@@ -165,7 +165,8 @@ public class GameInputMotion : MonoBehaviour
             if (!HasCurrent("action_keys"))
                 return SocketManager.EConfigResult.Handled;
             current.SetActions(list);
-            return SocketManager.EConfigResult.Handled;
+            CharacterSwitcher.SavePresetKey("action_keys", value);
+            return SocketManager.EConfigResult.Applied;
         }, () => current ? ActionsToJson(current.Actions) : null);
         SocketManager.RegisterConfigKey("set_keys", value =>
         {
@@ -174,7 +175,8 @@ public class GameInputMotion : MonoBehaviour
             if (!HasCurrent("set_keys"))
                 return SocketManager.EConfigResult.Handled;
             current.SetSetKeys(list);
-            return SocketManager.EConfigResult.Handled;
+            CharacterSwitcher.SavePresetKey("set_keys", value);
+            return SocketManager.EConfigResult.Applied;
         }, () => current ? SetKeysToJson(current.SetKeyEntries) : null);
         SocketManager.RegisterConfigKey("move_keys", value =>
         {
@@ -183,7 +185,8 @@ public class GameInputMotion : MonoBehaviour
             if (!HasCurrent("move_keys"))
                 return SocketManager.EConfigResult.Handled;
             current.moveKeyList = map;
-            return SocketManager.EConfigResult.Handled;
+            CharacterSwitcher.SavePresetKey("move_keys", value);
+            return SocketManager.EConfigResult.Applied;
         }, () => current ? MoveKeysToJson(current.MoveKeyEntries) : null);
     }
 
