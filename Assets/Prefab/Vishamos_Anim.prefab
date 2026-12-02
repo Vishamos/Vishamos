@@ -99,7 +99,7 @@ MonoBehaviour:
   aimInvertY: 0
   aimReturnTime: 3
   aimMaxYaw: 60
-  aimMaxPitch: 30
+  aimMaxPitch: 60
   aimBones:
   - bone: 7
     ratio: 0.2
@@ -109,3 +109,25 @@ MonoBehaviour:
     ratio: 0.2
   - bone: 9
     ratio: 0.4
+  actionFade: 0.15
+  actions:
+  - input: 1
+    code: 1
+    layer: Action
+    state: Once1
+    type: 0
+  - input: 1
+    code: 2
+    layer: Action
+    state: Hold1
+    type: 1
+  animSets:
+  - {fileID: 22100000, guid: ab369519f2355ac4c82e04202aea0188, type: 2}
+  - {fileID: 22100000, guid: d6cb4e3fd3f0c194788c7d6a1e2bcbc0, type: 2}
+  setKeys:
+  - input: 0
+    code: 49
+    set: 0
+  - input: 0
+    code: 50
+    set: 1
