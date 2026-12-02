@@ -131,6 +131,7 @@ public class GameInputMotion : MonoBehaviour
 
     private MoveKeyMap? moveKeyList; // 받은 move_keys. null이면 인스펙터 값
     private readonly List<DetectState.Change> detectBuffer = new List<DetectState.Change>();
+    private readonly HashSet<string> seenDetectGroups = new HashSet<string>(); // 이 캐릭터가 변화를 본 묶음. 처음 본 변화의 Previous는 null로 본다(a42-2)
 
     public ActionEntry[] Actions => actionList ?? actions;
     public SetKeyEntry[] SetKeyEntries => setKeyList ?? setKeys;
@@ -525,7 +526,15 @@ public class GameInputMotion : MonoBehaviour
         // 감지 변화는 이 컴포넌트가 매 프레임 모두 꺼낸다. Animator가 없어 쓰지 못해도 버린다(명세 06 a42-3)
         detectBuffer.Clear();
         while (DetectState.TryDequeueChange(out DetectState.Change change))
+        {
+            if (seenDetectGroups.Add(change.Group))
+            {
+                change.Previous = null; // 새 캐릭터는 모든 묶음이 null로 시작한다
+                if (change.Value == null)
+                    continue;
+            }
             detectBuffer.Add(change);
+        }
 
         if (!animator || !animator.runtimeAnimatorController) return;
 

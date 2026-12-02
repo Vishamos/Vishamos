@@ -29,6 +29,7 @@ public class SocketManager : SingletonMonoBehaviour<SocketManager>
 
     // 명세 01 §3.6r: 키별 처리는 그 기능이 키 이름으로 등록한다. 등록 순서가 config.get 답의 순서
     private static readonly List<string> configKeys = new List<string>();
+    private static readonly HashSet<string> firstConfigKeys = new HashSet<string>();
     private static readonly Dictionary<string, (Func<JToken, EConfigResult> set, Func<JToken> get)> configHandlers =
         new Dictionary<string, (Func<JToken, EConfigResult> set, Func<JToken> get)>();
 
@@ -475,11 +476,16 @@ public class SocketManager : SingletonMonoBehaviour<SocketManager>
     }
     // 명세 01 §3.6r. set은 값 검사·적용, get은 config.get 답에 넣을 현재 값(null이면 뺌. 없으면 쓰기 전용).
     // 처리기는 메인 스레드에서 불린다. 같은 키를 다시 등록하면 처리기만 바꾼다(도메인 다시 읽기를 끈 플레이 모드)
-    public static void RegisterConfigKey(string key, Func<JToken, EConfigResult> set, Func<JToken> get = null)
+    // first가 true면 config.set 한 메시지 안에서 다른 키보다 먼저 처리한다(08 c5 character)
+    public static void RegisterConfigKey(string key, Func<JToken, EConfigResult> set, Func<JToken> get = null, bool first = false)
     {
         if (!configHandlers.ContainsKey(key))
             configKeys.Add(key);
         configHandlers[key] = (set, get);
+        if (first)
+            firstConfigKeys.Add(key);
+        else
+            firstConfigKeys.Remove(key);
     }
 
     // 다른 기능의 등록보다 먼저 해서 config.get 답의 앞에 둔다
@@ -511,18 +517,22 @@ public class SocketManager : SingletonMonoBehaviour<SocketManager>
                 return;
 
             bool applied = false;
-            foreach (JProperty p in data.Properties())
+            for (int pass = 0; pass < 2; pass++) // 0: first 키, 1: 나머지
             {
-                if (!configHandlers.TryGetValue(p.Name, out var handler))
-                    continue;
-                switch (handler.set(p.Value))
+                foreach (JProperty p in data.Properties())
                 {
-                    case EConfigResult.Applied:
-                        applied = true;
-                        break;
-                    case EConfigResult.Invalid:
-                        Report("warn", $"[설정] {p.Name} 값이 잘못됨");
-                        break;
+                    if (firstConfigKeys.Contains(p.Name) != (pass == 0)
+                        || !configHandlers.TryGetValue(p.Name, out var handler))
+                        continue;
+                    switch (handler.set(p.Value))
+                    {
+                        case EConfigResult.Applied:
+                            applied = true;
+                            break;
+                        case EConfigResult.Invalid:
+                            Report("warn", $"[설정] {p.Name} 값이 잘못됨");
+                            break;
+                    }
                 }
             }
             if (applied)
