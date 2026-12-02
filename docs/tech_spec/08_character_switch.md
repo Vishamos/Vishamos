@@ -40,4 +40,5 @@
 
 | 항목 | 상태 | 커밋 |
 |---|---|---|
-| 전체 | 미구현 | - |
+| c1∼c5·c7·c9 교체(`CharacterSwitcher`: `characters`·`startCharacter`·`sceneCharacter`(씬에 놓은 시작 캐릭터, 명세 밖 추가), `character` 키 first 처리) | 구현(컴파일 확인, 실행 미확인). 같은 id는 아무것도 안 함. 옛 캐릭터를 SetActive(false) 뒤 Destroy, 같은 부모·위치·회전에 Instantiate | `214d9f2` |
+| c6 의상 | 미구현(Char-23 보류) | - |
