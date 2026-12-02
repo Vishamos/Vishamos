@@ -105,4 +105,4 @@
 | a8 수신 끊김 = 놓침(Body·Face) | 구현(컴파일 확인, 실행 미확인). 판정 `IsBodyLost`·`IsFaceLost`를 자리비움과 공유 | `e310e24` |
 | a9∼a11 이동·에임 값 | 구현(컴파일 확인, 실행 미확인). 별도 컴포넌트 `GameInputMotion`. 에임은 아직 Animator 파라미터 `AimX`·`AimY`로 넣음(a10·a30과 다름). a9 Direction 유지 기준 크기 0.001 | `4c3d237`, `9fd9ffa` |
 | a14·a15 자리비움 판정·`away` | 구현(컴파일 확인, 실행·컨트롤러 연동 미확인). 전환은 아직 `Away` 파라미터·Lower·Upper 가중치 방식(a16과 다름) | `cfc3913` |
-| 옛 상체 모드(`upper_mode`)·자세(`Stance`·`stance_keys`) | 명세에서 빠짐(a5, a35로 바뀜). 코드 정리 필요 | `cf4dbc1`, `b92cdd1` |
+| a4∼a6·a29 `characterMode`(tracking/game), 옛 상체 모드·Stance·Lower/Upper 가중치·`upper_mode`·`stance_keys` 삭제 | 구현(컴파일 확인, 실행 미확인). `game`은 Body 트래킹 계산을 건너뛰고 머리만 적용 | Char-17 커밋 |

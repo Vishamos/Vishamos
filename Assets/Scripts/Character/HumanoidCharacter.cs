@@ -37,14 +37,11 @@ public class HumanoidCharacter : MonoBehaviour, ICalibration
     // 척추 뼈별 비중 (Spine, Chest, UpperChest 순). 모델에 없는 뼈는 빼고 나머지로 다시 나눈다.
     [SerializeField] private float[] spineWeights = { 0.3f, 0.35f, 0.35f };
 
-    [Header("상체 모드 (명세 06 a5·a6)")]
-    [SerializeField] private EUpperMode upperMode = EUpperMode.tracking; // 시작 값. 저장하지 않음
-    [SerializeField] [Min(0.01f)] private float modeBlendDuration = 0.5f; // 트래킹 상한과 Upper 레이어 가중치가 함께 바뀌는 시간(초)
-
-    [Header("자세 키 (명세 06 a22∼a24)")]
-    [SerializeField] private StanceKey[] stanceKeys = new StanceKey[0]; // 시작 목록. 컨트롤러 stance_keys가 통째로 바꾼다(저장 안 함)
+    [Header("캐릭터 모드 (명세 06 a5·a6)")]
+    [SerializeField] private ECharacterMode characterMode = ECharacterMode.tracking; // 대화 캐릭터 tracking, 게임 캐릭터 game. 실행 중에 바꾸지 않는다
 
     [Header("자리비움 (명세 06 a14∼a16)")]
+    [SerializeField] [Min(0.01f)] private float awayFade = 0.5f; // 자리비움 때 트래킹 가중치가 바뀌는 시간(초)
     [SerializeField] [Min(0.1f)] private float awayDelay = 10f; // 몸 전체와 얼굴을 모두 놓친 채 이만큼(초) 지나면 자동 자리비움
     [SerializeField] private bool manualAway = false;          // 시작 값. 컨트롤러 away 키. 저장하지 않음
 
@@ -177,17 +174,9 @@ public class HumanoidCharacter : MonoBehaviour, ICalibration
     private float upperWeightLimit = 1f;
     private float faceWeightLimit = 1f;
 
-    private float modeBlend;            // 0 = tracking, 1 = animation
-    private EUpperMode loggedMode;
-    private int upperLayer = -1;
-    private int lowerLayer = -1;
-
     private float awayBlend;      // 0 = 평상시, 1 = 자리비움
     private float lostTime;       // 몸 전체와 얼굴을 함께 놓친 시간(초)
     private bool awayActive;
-    private bool hasAwayParam;
-    private bool hasStanceParam;
-    private int stance;
     private bool bodyLost;        // 이번 프레임 Body 놓침(명세 06 a8). LateUpdate에서 정한다
 
     private Animator animator;
@@ -212,10 +201,6 @@ public class HumanoidCharacter : MonoBehaviour, ICalibration
         }
 
         CaptureRestPose(animator);
-        FindUpperLayer();
-        loggedMode = upperMode;
-        modeBlend = upperMode == EUpperMode.animation ? 1f : 0f;
-        ApplyModeWeights();
         if (rootTarget)
             rootTargetBase = rootTarget.localPosition;
 
@@ -232,35 +217,6 @@ public class HumanoidCharacter : MonoBehaviour, ICalibration
     {
         if (BodyReceiver.Instance)
             BodyReceiver.Instance.OnChangeFrameID -= OnBodyFrame;
-    }
-
-    private void FindUpperLayer()
-    {
-        if (!animator.runtimeAnimatorController)
-        {
-            Debug.LogWarning("[모션] Animator Controller가 비어 있어 Upper 레이어 가중치는 건너뜁니다.");
-            return;
-        }
-        upperLayer = animator.GetLayerIndex("Upper");
-        if (upperLayer < 0)
-            Debug.LogWarning("[모션] Controller에 Upper 레이어가 없어 레이어 가중치는 건너뜁니다. 상체 트래킹 상한만 바뀝니다.");
-        lowerLayer = animator.GetLayerIndex("Lower");
-        if (lowerLayer < 0)
-            Debug.LogWarning("[모션] Controller에 Lower 레이어가 없어 자리비움 때 하체 레이어 가중치는 건너뜁니다.");
-        foreach (AnimatorControllerParameter param in animator.parameters)
-        {
-            if (param.name == "Away" && param.type == AnimatorControllerParameterType.Bool)
-                hasAwayParam = true;
-        }
-        if (!hasAwayParam)
-            Debug.LogWarning("[모션] Controller에 Away(bool) 파라미터가 없어 자리비움 클립 전환은 건너뜁니다.");
-        foreach (AnimatorControllerParameter param in animator.parameters)
-        {
-            if (param.name == "Stance" && param.type == AnimatorControllerParameterType.Int)
-                hasStanceParam = true;
-        }
-        if (!hasStanceParam)
-            Debug.LogWarning("[모션] Controller에 Stance(int) 파라미터가 없어 자세 전환은 건너뜁니다.");
     }
 
     // 명세 06 a8·a14: 수신이 Receiving이 아니거나 몸·얼굴을 놓친 프레임이면 놓침. 수신이 끊기면 bodyVisible이 갱신되지 않으므로 여기서 거른다
@@ -291,63 +247,12 @@ public class HumanoidCharacter : MonoBehaviour, ICalibration
         return away;
     }
 
-    // 모션 가중치를 한 곳에서 정한다. 자리비움(명세 06 a16)은 여기에서 곱한다.
+    // 모션 가중치를 한 곳에서 정한다. game은 Body 트래킹을 쓰지 않고(명세 06 a6), 자리비움(a16)은 여기에서 곱한다.
     private void ApplyMode()
     {
         bool away = UpdateAway();
-        awayBlend = Mathf.MoveTowards(awayBlend, away ? 1f : 0f, Time.deltaTime / modeBlendDuration);
-        if (hasAwayParam)
-            animator.SetBool("Away", away);
-
-        if (upperMode != loggedMode)
-        {
-            Debug.Log($"[모션] 상체 모드 {loggedMode} → {upperMode}"); // 명세 06 a20
-            loggedMode = upperMode;
-            SetStance(0); // 명세 06 a24
-        }
-        float target = upperMode == EUpperMode.animation ? 1f : 0f;
-        modeBlend = Mathf.MoveTowards(modeBlend, target, Time.deltaTime / modeBlendDuration);
-        ApplyModeWeights();
-    }
-
-    private void SetStance(int value)
-    {
-        if (stance == value)
-            return;
-        Debug.Log($"[모션] 자세 {stance} → {value}"); // 명세 06 a20. 키 코드는 남기지 않음(07 4.5l)
-        stance = value;
-    }
-
-    // 명세 06 a23·a24. 입력이 끊겨도(Instance가 없어도) 자세는 유지한다
-    private void UpdateStance()
-    {
-        if (upperMode == EUpperMode.animation)
-        {
-            GameInputReceiver input = GameInputReceiver.Instance;
-            if (input && stanceKeys != null)
-            {
-                for (int i = 0; i < stanceKeys.Length; i++) // 뒤쪽 항목이 이긴다
-                {
-                    StanceKey k = stanceKeys[i];
-                    if (k.Input == EStanceInput.key ? input.GetKeyDown(k.Code) : input.GetButtonDown(k.Code))
-                        SetStance(k.Stance);
-                }
-            }
-        }
-        else
-            SetStance(0);
-        if (hasStanceParam)
-            animator.SetInteger("Stance", stance);
-    }
-
-    private void ApplyModeWeights()
-    {
-        float notAway = 1f - awayBlend;
-        upperWeightLimit = (1f - modeBlend) * notAway;
-        if (upperLayer >= 0)
-            animator.SetLayerWeight(upperLayer, modeBlend * notAway);
-        if (lowerLayer >= 0)
-            animator.SetLayerWeight(lowerLayer, notAway);
+        awayBlend = Mathf.MoveTowards(awayBlend, away ? 1f : 0f, Time.deltaTime / awayFade);
+        upperWeightLimit = characterMode == ECharacterMode.tracking ? 1f - awayBlend : 0f;
     }
 
     // 기본 자세를 이 오브젝트 기준으로 저장한다. 오브젝트를 옮기거나 돌려도 그대로 맞는다.
@@ -601,26 +506,10 @@ public class HumanoidCharacter : MonoBehaviour, ICalibration
         set => lockRoot = value;
     }
 
-    EUpperMode ICalibration.UpperMode
-    {
-        get => upperMode;
-        set => upperMode = value;
-    }
-
     bool ICalibration.Away
     {
         get => manualAway;
         set => manualAway = value;
-    }
-
-    StanceKey[] ICalibration.StanceKeys
-    {
-        get => stanceKeys;
-        set
-        {
-            stanceKeys = value;
-            SetStance(0);
-        }
     }
 
     private void OnEnable()
@@ -636,7 +525,7 @@ public class HumanoidCharacter : MonoBehaviour, ICalibration
 
     private void Update()
     {
-        ApplyMode(); // Animator 평가 전에 레이어 가중치를 넣는다
+        ApplyMode();
 
         Keyboard keyboard = Keyboard.current;
         if (keyboard == null)
@@ -666,21 +555,23 @@ public class HumanoidCharacter : MonoBehaviour, ICalibration
 
         Quaternion space = transform.rotation;
         bodyLost = IsBodyLost();
-        UpdateStance(); // 게임 입력은 SocketManager.Update에서 갱신되므로 LateUpdate에서 읽는다(명세 07 4.5k)
 
         ApplyRoot(space);
 
-        // 상체를 팔보다 먼저 돌린다. 팔은 상체의 자식이라, 팔을 먼저 놓고 상체를 돌리면 팔이 한 번 더 돌아간다.
-        ApplySpine(space);
+        if (characterMode == ECharacterMode.tracking) // game은 Body 트래킹 계산을 하지 않는다(명세 06 a6)
+        {
+            // 상체를 팔보다 먼저 돌린다. 팔은 상체의 자식이라, 팔을 먼저 놓고 상체를 돌리면 팔이 한 번 더 돌아간다.
+            ApplySpine(space);
+            ApplyHead(space);
+            ApplyArms(space);
 
-        ApplyHead(space);
-
-        ApplyArms(space);
-
-        // 손은 아래팔의 자식이라 팔 다음에 적용한다.
-        // 손목 점이 안 보이면 팔이 멈춰 있으므로 손도 함께 멈춘다(이슈 #2)
-        ApplyHand(leftRig, leftHand, space, !bodyLost && bodyVisible[(int)EBodyParts.left_wrist]);
-        ApplyHand(rightRig, rightHand, space, !bodyLost && bodyVisible[(int)EBodyParts.right_wrist]);
+            // 손은 아래팔의 자식이라 팔 다음에 적용한다.
+            // 손목 점이 안 보이면 팔이 멈춰 있으므로 손도 함께 멈춘다(이슈 #2)
+            ApplyHand(leftRig, leftHand, space, !bodyLost && bodyVisible[(int)EBodyParts.left_wrist]);
+            ApplyHand(rightRig, rightHand, space, !bodyLost && bodyVisible[(int)EBodyParts.right_wrist]);
+        }
+        else
+            ApplyHead(space);
     }
 
     // 안 보이는 동안의 트래킹 자세는 부모 기준으로 두므로 팔이 움직여도 손이 아래팔에 붙어 간다.
