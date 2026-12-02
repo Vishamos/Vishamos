@@ -107,7 +107,7 @@
 | a9∼a11 이동·에임 값 | 구현. WASD 걷기·마우스 에임 실행 확인(2026-12-02 사용자). 키를 오래 누르면 떼도 유지되던 문제는 Synapse 쪽에서 수정(VishaSynapse-#21 `8072f2a`, 2026-12-02 사용자 확인). 별도 컴포넌트 `GameInputMotion`. a9 Direction 유지 기준 크기 0.001 | `4c3d237`, `9fd9ffa` |
 | a30·a31 뼈 에임(`aimBones`), `AimX`·`AimY` 제거, a39 game Face는 Head만 | 구현. 방향·상하·Head만 실행 확인(2026-12-02 사용자). `GameInputMotion`에 `[DefaultExecutionOrder(-10)]`로 `HumanoidCharacter`(머리 Face)보다 먼저 `LateUpdate` | `5720a3d` |
 | a39-1 game Head Face 가중치 `gameHeadFaceWeight` | 구현. 실행 확인, 값은 프리팹에 저장(2026-12-02 사용자) | `09dde24` |
-| a28·a32∼a34 동작 목록(`actions`·`actionFade`, once·hold, 레이어 가중치, 이름 확인) | 구현(컴파일 확인, 실행 미확인). 레이어마다 따로 기억·되돌림. 새 목록을 받으면 진행 중 동작은 즉시 되돌림. 이름 경고는 연결 뒤 받은 목록이면 컨트롤러 log warn도(01 3.6d) | `de8ee11`, `49aa26c` |
+| a28·a32∼a34 동작 목록(`actions`·`actionFade`, once·hold, 레이어 가중치, 이름 확인) | 구현(컴파일 확인, 실행 미확인). 레이어마다 따로 기억·되돌림. 새 목록을 받으면 진행 중 동작은 즉시 되돌림. 이름 경고는 연결 뒤 받은 목록이면 컨트롤러 log warn도(01 3.6d). once 끝남은 정규화 시간 1 또는 동작 상태를 벗어남(전환 중·시작 프레임 제외) | `de8ee11`, `49aa26c`, `9390319` |
 | a35·a36 구성 교체(`animSets`·`setKeys`, 런타임 Override Controller `ApplyOverrides`) | 구현(컴파일 확인, 실행 미확인). 진행 중 동작이 끝난 뒤 적용, 같은 번호는 무시. 없는 번호는 항목마다 경고. Override Controller가 기본 Controller를 base로 하는지는 검사하지 않음 | `49aa26c` |
 | a14∼a16·a28·a38 자리비움(판정·`away`·CrossFade `awayState`·`awayFade`, game은 끔) | 구현. tracking 자동 자리비움 `afk`↔Idle 전환·로그 실행 확인(2026-12-02 사용자). 컨트롤러 `away`·game 캐릭터는 미확인. Base 상태를 기억해 `CrossFadeInFixedTime`으로 오가고 트래킹 가중치도 같은 시간에 오감 | `cfc3913`, `81d6fd0` |
 | a4∼a6·a29 `characterMode`(tracking/game), 옛 상체 모드·Stance·Lower/Upper 가중치·`upper_mode`·`stance_keys` 삭제 | 구현(컴파일 확인, 실행 미확인). `game`은 Body 트래킹 계산을 건너뛰고 머리만 적용 | `156f571` |
