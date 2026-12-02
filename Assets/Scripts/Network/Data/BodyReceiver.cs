@@ -1,6 +1,7 @@
 using System;
 using System.Buffers.Binary;
 using System.Runtime.InteropServices;
+using Newtonsoft.Json.Linq;
 using UnityEngine;
 
 // Body(31) 프레임 수신·보관. 명세 07 §4.1∼4.3, Body 규약 v2(2026-11-23판).
@@ -201,6 +202,20 @@ public class BodyReceiver : SingletonMonoBehaviour<BodyReceiver>
             viewBodyStats = value;
             SyncStats();
         }
+    }
+
+    // 명세 01 §3.6r. 저장하지 않는다(3.6l과 같이 config.json을 쓰지 않음)
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+    private static void RegisterConfigKeys()
+    {
+        SocketManager.RegisterConfigKey("body_stats", value =>
+        {
+            if (value.Type != JTokenType.Boolean)
+                return SocketManager.EConfigResult.Invalid;
+            if (Instance)
+                Instance.StatsEnabled = (bool)value;
+            return SocketManager.EConfigResult.Handled;
+        }, () => Instance && Instance.StatsEnabled);
     }
 
     // 켜고 끌 때 창·기준을 처음부터 다시 잡는다

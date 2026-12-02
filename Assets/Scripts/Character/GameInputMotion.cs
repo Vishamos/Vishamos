@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Newtonsoft.Json.Linq;
 using UnityEngine;
 
 // 게임 입력(GameInputReceiver)을 Animator 파라미터 Direction·Speed로 넣고, 에임은 뼈를 직접 돌린다. 명세 06 a9∼a13·a30.
@@ -102,15 +103,156 @@ public class GameInputMotion : MonoBehaviour
     public ActionEntry[] Actions => actionList ?? actions;
     public SetKeyEntry[] SetKeyEntries => setKeyList ?? setKeys;
 
+    private static GameInputMotion current; // game 캐릭터가 있을 때만. 명세 01 §3.6p
+
     private void OnEnable()
     {
-        SocketManager.GameMotion = this;
+        current = this;
     }
 
     private void OnDisable()
     {
-        if (SocketManager.GameMotion == this)
-            SocketManager.GameMotion = null;
+        if (current == this)
+            current = null;
+    }
+
+    // 명세 01 §3.6p·3.6r. 저장하지 않는다(3.6l)
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+    private static void RegisterConfigKeys()
+    {
+        SocketManager.RegisterConfigKey("action_keys", value =>
+        {
+            if (!TryParseActions(value, out ActionEntry[] list))
+                return SocketManager.EConfigResult.Invalid;
+            if (HasCurrent("action_keys"))
+                current.SetActions(list);
+            return SocketManager.EConfigResult.Handled;
+        }, () => current ? ActionsToJson(current.Actions) : null);
+        SocketManager.RegisterConfigKey("set_keys", value =>
+        {
+            if (!TryParseSetKeys(value, out SetKeyEntry[] list))
+                return SocketManager.EConfigResult.Invalid;
+            if (HasCurrent("set_keys"))
+                current.SetSetKeys(list);
+            return SocketManager.EConfigResult.Handled;
+        }, () => current ? SetKeysToJson(current.SetKeyEntries) : null);
+    }
+
+    // 캐릭터가 아예 없으면 규약 문장, 대화 캐릭터라 GameInputMotion이 없으면 게임 캐릭터 문장
+    private static bool HasCurrent(string key)
+    {
+        if (!HumanoidCharacter.HasCurrent(key))
+            return false;
+        if (current)
+            return true;
+        SocketManager.Report("warn", $"[설정] 게임 캐릭터가 없어 {key}를 처리하지 못함");
+        return false;
+    }
+
+    // 3.6p: 항목 하나라도 틀리면 목록 전체를 적용하지 않는다
+    private static bool TryParseActions(JToken value, out ActionEntry[] actions)
+    {
+        actions = null;
+        if (value is not JArray array)
+            return false;
+
+        var list = new ActionEntry[array.Count];
+        for (int i = 0; i < list.Length; i++)
+        {
+            if (array[i] is not JObject item)
+                return false;
+            if (!TryParseInput(item, out EActionInput inputKind, out int c))
+                return false;
+            string type = SocketManager.AsString(item["type"]);
+            string layer = SocketManager.AsString(item["layer"]);
+            string state = SocketManager.AsString(item["state"]);
+            if (layer == null || state == null)
+                return false;
+
+            ActionEntry e = default;
+            e.input = inputKind;
+            if (type == "once") e.type = EActionType.once;
+            else if (type == "hold") e.type = EActionType.hold;
+            else return false;
+            e.code = c;
+            e.layer = layer;
+            e.state = state;
+            list[i] = e;
+        }
+        actions = list;
+        return true;
+    }
+
+    // 3.6p: set_keys. 항목 하나라도 틀리면 목록 전체를 적용하지 않는다
+    private static bool TryParseSetKeys(JToken value, out SetKeyEntry[] setKeys)
+    {
+        setKeys = null;
+        if (value is not JArray array)
+            return false;
+
+        var list = new SetKeyEntry[array.Count];
+        for (int i = 0; i < list.Length; i++)
+        {
+            if (array[i] is not JObject item)
+                return false;
+            if (!TryParseInput(item, out EActionInput inputKind, out int c))
+                return false;
+            if (!SocketManager.TryGetLong(item["set"], out long set) || set < 0 || set > int.MaxValue)
+                return false;
+            list[i] = new SetKeyEntry { input = inputKind, code = c, set = (int)set };
+        }
+        setKeys = list;
+        return true;
+    }
+
+    // 3.6p: input·code 검사(key 0∼255, mouse 1∼5)
+    private static bool TryParseInput(JObject item, out EActionInput input, out int code)
+    {
+        input = default;
+        code = 0;
+        if (!SocketManager.TryGetLong(item["code"], out long raw) || raw < 0 || raw > 255)
+            return false;
+        code = (int)raw;
+        string kind = SocketManager.AsString(item["input"]);
+        if (kind == "key")
+            input = EActionInput.key;
+        else if (kind == "mouse" && code >= 1 && code <= 5)
+            input = EActionInput.mouse;
+        else
+            return false;
+        return true;
+    }
+
+    private static JArray ActionsToJson(ActionEntry[] entries)
+    {
+        var array = new JArray();
+        foreach (ActionEntry e in entries)
+        {
+            array.Add(new JObject
+            {
+                ["input"] = e.input.ToString(),
+                ["code"] = e.code,
+                ["layer"] = e.layer,
+                ["state"] = e.state,
+                ["type"] = e.type.ToString(),
+            });
+        }
+        return array;
+    }
+
+    private static JArray SetKeysToJson(SetKeyEntry[] entries)
+    {
+        var array = new JArray();
+        foreach (SetKeyEntry e in entries)
+        {
+            array.Add(new JObject
+            {
+                ["input"] = e.input.ToString(),
+                ["code"] = e.code,
+                ["set"] = e.set,
+            });
+        }
+        return array;
     }
 
     private void Start()

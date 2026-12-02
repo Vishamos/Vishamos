@@ -14,8 +14,8 @@ public class SocketManager : SingletonMonoBehaviour<SocketManager>
     // 명세 01 §3.1: 이름은 Synapse §3a와 같다
     public enum EState { Waiting, Connecting, Registering, Connected, Failed }
 
-    // Handled: 적용했지만 config.json에 저장할 값이 없음(3.6l) 또는 이미 알림을 보냄(3.6k)
-    private enum EConfigResult { Unknown, Invalid, Applied, Handled }
+    // Applied: config.json에 저장할 값을 바꿈. Handled: 적용했지만 저장할 값이 없음(3.6l) 또는 이미 알림을 보냄(3.6k)
+    public enum EConfigResult { Invalid, Applied, Handled }
 
     private const int MySignature = 11;
     private const int ControllerSignature = 41;
@@ -27,9 +27,10 @@ public class SocketManager : SingletonMonoBehaviour<SocketManager>
 
     public EState State { get; private set; } = EState.Waiting;
 
-    // 보정 대상 캐릭터. 캐릭터가 켜질 때 등록하고 꺼질 때 해제한다(3.6k)
-    public static ICalibration Calibration { get; set; }
-    public static GameInputMotion GameMotion { get; set; } // game 캐릭터가 있을 때만. 명세 01 §3.6p
+    // 명세 01 §3.6r: 키별 처리는 그 기능이 키 이름으로 등록한다. 등록 순서가 config.get 답의 순서
+    private static readonly List<string> configKeys = new List<string>();
+    private static readonly Dictionary<string, (Func<JToken, EConfigResult> set, Func<JToken> get)> configHandlers =
+        new Dictionary<string, (Func<JToken, EConfigResult> set, Func<JToken> get)>();
 
     private ClientWebSocket client;
     private CancellationTokenSource lifeCts;
@@ -453,7 +454,7 @@ public class SocketManager : SingletonMonoBehaviour<SocketManager>
     }
 
     // 정수 토큰을 예외 없이 읽는다. long 범위를 넘으면(BigInteger·ulong) false
-    private static bool TryGetLong(JToken t, out long value)
+    public static bool TryGetLong(JToken t, out long value)
     {
         value = 0;
         if (t is JValue jv && t.Type == JTokenType.Integer && (jv.Value is long || jv.Value is int))
@@ -484,8 +485,36 @@ public class SocketManager : SingletonMonoBehaviour<SocketManager>
             ? message.Substring(0, MaxControllerMessageChars) : message;
         Report("warn", $"[Synapse] 에러 {code} {message}", $"[Synapse] 에러 {code} {shortMessage}");
     }
+    // 명세 01 §3.6r. set은 값 검사·적용, get은 config.get 답에 넣을 현재 값(null이면 뺌. 없으면 쓰기 전용).
+    // 처리기는 메인 스레드에서 불린다. 같은 키를 다시 등록하면 처리기만 바꾼다(도메인 다시 읽기를 끈 플레이 모드)
+    public static void RegisterConfigKey(string key, Func<JToken, EConfigResult> set, Func<JToken> get = null)
+    {
+        if (!configHandlers.ContainsKey(key))
+            configKeys.Add(key);
+        configHandlers[key] = (set, get);
+    }
 
-    // 3.6: 41의 config.get·config.set. 키는 ApplyConfigKey 한 곳에서 처리한다
+    // 다른 기능의 등록보다 먼저 해서 config.get 답의 앞에 둔다
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void RegisterOwnConfigKeys()
+    {
+        RegisterConfigKey("reconnect_sec", value =>
+        {
+            if (!TryGetSeconds(value, out float seconds))
+                return EConfigResult.Invalid;
+            FileIO.SetReconnectSeconds(seconds);
+            return EConfigResult.Applied;
+        }, () => FileIO.GetReconnectSeconds);
+        RegisterConfigKey("register_timeout_sec", value =>
+        {
+            if (!TryGetSeconds(value, out float seconds))
+                return EConfigResult.Invalid;
+            FileIO.SetRegisterTimeoutSeconds(seconds);
+            return EConfigResult.Applied;
+        }, () => FileIO.GetRegisterTimeoutSeconds);
+    }
+
+    // 3.6: 41의 config.get·config.set. 모르는 키(등록되지 않은 키)는 무시한다(3.6c)
     private void HandleConfig(string type, JObject data)
     {
         if (type == "config.set")
@@ -496,7 +525,9 @@ public class SocketManager : SingletonMonoBehaviour<SocketManager>
             bool applied = false;
             foreach (JProperty p in data.Properties())
             {
-                switch (ApplyConfigKey(p.Name, p.Value))
+                if (!configHandlers.TryGetValue(p.Name, out var handler))
+                    continue;
+                switch (handler.set(p.Value))
                 {
                     case EConfigResult.Applied:
                         applied = true;
@@ -513,166 +544,6 @@ public class SocketManager : SingletonMonoBehaviour<SocketManager>
         SendConfig();
     }
 
-    // 키를 더할 때는 이 switch와 SendConfig에 더한다(명세 01 §3.6 키 표)
-    private static EConfigResult ApplyConfigKey(string key, JToken value)
-    {
-        switch (key)
-        {
-            case "reconnect_sec":
-                if (!TryGetSeconds(value, out float reconnect))
-                    return EConfigResult.Invalid;
-                FileIO.SetReconnectSeconds(reconnect);
-                return EConfigResult.Applied;
-            case "register_timeout_sec":
-                if (!TryGetSeconds(value, out float timeout))
-                    return EConfigResult.Invalid;
-                FileIO.SetRegisterTimeoutSeconds(timeout);
-                return EConfigResult.Applied;
-            case "root_locked":
-                if (value.Type != JTokenType.Boolean)
-                    return EConfigResult.Invalid;
-                if (!HasCalibration(key))
-                    return EConfigResult.Handled;
-                Calibration.RootLocked = (bool)value;
-                return EConfigResult.Handled;
-            case "away":
-                if (value.Type != JTokenType.Boolean)
-                    return EConfigResult.Invalid;
-                if (!HasCalibration(key))
-                    return EConfigResult.Handled;
-                Calibration.Away = (bool)value;
-                return EConfigResult.Handled;
-            case "body_stats":
-                if (value.Type != JTokenType.Boolean)
-                    return EConfigResult.Invalid;
-                if (BodyReceiver.Instance)
-                    BodyReceiver.Instance.StatsEnabled = (bool)value;
-                return EConfigResult.Handled; // 저장하지 않음(3.6l과 같이 config.json을 쓰지 않음)
-            case "action_keys":
-                if (!TryParseActions(value, out GameInputMotion.ActionEntry[] actions))
-                    return EConfigResult.Invalid;
-                if (!HasGameMotion(key))
-                    return EConfigResult.Handled;
-                GameMotion.SetActions(actions);
-                return EConfigResult.Handled; // 저장하지 않음(3.6l)
-            case "set_keys":
-                if (!TryParseSetKeys(value, out GameInputMotion.SetKeyEntry[] setKeys))
-                    return EConfigResult.Invalid;
-                if (!HasGameMotion(key))
-                    return EConfigResult.Handled;
-                GameMotion.SetSetKeys(setKeys);
-                return EConfigResult.Handled; // 저장하지 않음(3.6l)
-            case "recenter":
-                string target = AsString(value);
-                if (target != "body" && target != "head" && target != "root")
-                    return EConfigResult.Invalid;
-                if (!HasCalibration(key))
-                    return EConfigResult.Handled;
-                if (target == "body")
-                    Calibration.RecenterBody();
-                else if (target == "head")
-                    Calibration.RecenterHead();
-                else
-                    Calibration.Recenter();
-                return EConfigResult.Handled;
-            default:
-                return EConfigResult.Unknown;
-        }
-    }
-
-    // 캐릭터가 아예 없으면 규약 문장, 대화 캐릭터라 GameInputMotion이 없으면 게임 캐릭터 문장
-    private static bool HasGameMotion(string key)
-    {
-        if (!HasCalibration(key))
-            return false;
-        if (GameMotion)
-            return true;
-        Report("warn", $"[설정] 게임 캐릭터가 없어 {key}를 처리하지 못함");
-        return false;
-    }
-
-    private static bool HasCalibration(string key)
-    {
-        if (Calibration != null)
-            return true;
-        Report("warn", $"[설정] 캐릭터가 없어 {key}를 처리하지 못함");
-        return false;
-    }
-
-    // 3.6p: 항목 하나라도 틀리면 목록 전체를 적용하지 않는다
-    private static bool TryParseActions(JToken value, out GameInputMotion.ActionEntry[] actions)
-    {
-        actions = null;
-        if (value is not JArray array)
-            return false;
-
-        var list = new GameInputMotion.ActionEntry[array.Count];
-        for (int i = 0; i < list.Length; i++)
-        {
-            if (array[i] is not JObject item)
-                return false;
-            if (!TryParseInput(item, out GameInputMotion.EActionInput inputKind, out int c))
-                return false;
-            string type = AsString(item["type"]);
-            string layer = AsString(item["layer"]);
-            string state = AsString(item["state"]);
-            if (layer == null || state == null)
-                return false;
-
-            GameInputMotion.ActionEntry e = default;
-            e.input = inputKind;
-            if (type == "once") e.type = GameInputMotion.EActionType.once;
-            else if (type == "hold") e.type = GameInputMotion.EActionType.hold;
-            else return false;
-            e.code = c;
-            e.layer = layer;
-            e.state = state;
-            list[i] = e;
-        }
-        actions = list;
-        return true;
-    }
-
-    // 3.6p: set_keys. 항목 하나라도 틀리면 목록 전체를 적용하지 않는다
-    private static bool TryParseSetKeys(JToken value, out GameInputMotion.SetKeyEntry[] setKeys)
-    {
-        setKeys = null;
-        if (value is not JArray array)
-            return false;
-
-        var list = new GameInputMotion.SetKeyEntry[array.Count];
-        for (int i = 0; i < list.Length; i++)
-        {
-            if (array[i] is not JObject item)
-                return false;
-            if (!TryParseInput(item, out GameInputMotion.EActionInput inputKind, out int c))
-                return false;
-            if (!TryGetLong(item["set"], out long set) || set < 0 || set > int.MaxValue)
-                return false;
-            list[i] = new GameInputMotion.SetKeyEntry { input = inputKind, code = c, set = (int)set };
-        }
-        setKeys = list;
-        return true;
-    }
-
-    // 3.6p: input·code 검사(key 0∼255, mouse 1∼5)
-    private static bool TryParseInput(JObject item, out GameInputMotion.EActionInput input, out int code)
-    {
-        input = default;
-        code = 0;
-        if (!TryGetLong(item["code"], out long raw) || raw < 0 || raw > 255)
-            return false;
-        code = (int)raw;
-        string kind = AsString(item["input"]);
-        if (kind == "key")
-            input = GameInputMotion.EActionInput.key;
-        else if (kind == "mouse" && code >= 1 && code <= 5)
-            input = GameInputMotion.EActionInput.mouse;
-        else
-            return false;
-        return true;
-    }
-
     // 0 초과 60 이하
     private static bool TryGetSeconds(JToken value, out float seconds)
     {
@@ -685,44 +556,12 @@ public class SocketManager : SingletonMonoBehaviour<SocketManager>
 
     private void SendConfig()
     {
-        var data = new JObject
+        var data = new JObject();
+        foreach (string key in configKeys)
         {
-            ["reconnect_sec"] = FileIO.GetReconnectSeconds,
-            ["register_timeout_sec"] = FileIO.GetRegisterTimeoutSeconds,
-        };
-        data["body_stats"] = BodyReceiver.Instance && BodyReceiver.Instance.StatsEnabled;
-        if (Calibration != null) // 3.6k
-        {
-            data["root_locked"] = Calibration.RootLocked;
-            data["away"] = Calibration.Away;
-        }
-        if (GameMotion)
-        {
-            var actions = new JArray();
-            foreach (GameInputMotion.ActionEntry e in GameMotion.Actions)
-            {
-                actions.Add(new JObject
-                {
-                    ["input"] = e.input.ToString(),
-                    ["code"] = e.code,
-                    ["layer"] = e.layer,
-                    ["state"] = e.state,
-                    ["type"] = e.type.ToString(),
-                });
-            }
-            data["action_keys"] = actions;
-
-            var setKeyArray = new JArray();
-            foreach (GameInputMotion.SetKeyEntry e in GameMotion.SetKeyEntries)
-            {
-                setKeyArray.Add(new JObject
-                {
-                    ["input"] = e.input.ToString(),
-                    ["code"] = e.code,
-                    ["set"] = e.set,
-                });
-            }
-            data["set_keys"] = setKeyArray;
+            JToken value = configHandlers[key].get?.Invoke();
+            if (value != null)
+                data[key] = value;
         }
         Send("config.get", data);
     }
@@ -764,7 +603,7 @@ public class SocketManager : SingletonMonoBehaviour<SocketManager>
         }
     }
 
-    private static string AsString(JToken t) => t != null && t.Type == JTokenType.String ? (string)t : null;
+    public static string AsString(JToken t) => t != null && t.Type == JTokenType.String ? (string)t : null;
 
     private void HandleBinary(int from, byte[] data, int length)
     {

@@ -1,3 +1,4 @@
+using Newtonsoft.Json.Linq;
 using UnityEngine;
 
 // Body 프레임(BodyReceiver)과 Face 머리 회전을 휴머노이드 뼈에 적용하는 본체. MainCharacter와 독립.
@@ -5,8 +6,11 @@ using UnityEngine;
 // Animator 자세 위에 트래킹을 가중치로 덮는다(명세 06 a1·a7).
 // 배치: Humanoid 모델 루트에 붙이고 y 180° 돌린다. Animator Controller는 명세 06 a3·a4(m18).
 [RequireComponent(typeof(Animator))]
-public class HumanoidCharacter : MonoBehaviour, ICalibration
+public class HumanoidCharacter : MonoBehaviour
 {
+    // 보정·모션 키(명세 01 §3.6i·3.6o)의 대상. 켜질 때 정하고 꺼질 때 비운다(3.6k)
+    public static HumanoidCharacter Current { get; private set; }
+
     [Header("보간")]
     // 데이터는 초당 약 30번이라 그대로 넣으면 화면이 60fps여도 30Hz 계단으로 보인다.
     // 매 화면 프레임 뼈 회전을 목표 쪽으로 이 시간 상수(초)로 따라가게 한다. 0이면 끔. 지연이 대략 이만큼 늘어난다
@@ -161,7 +165,53 @@ public class HumanoidCharacter : MonoBehaviour, ICalibration
     private static void ReportUnused(string feature) =>
         SocketManager.Report("warn", $"[설정] 이 캐릭터는 {feature} 쓰지 않음");
 
-    bool ICalibration.RootLocked
+    // 명세 01 §3.6k: 캐릭터가 없으면 적용하지 않고 알린다
+    public static bool HasCurrent(string key)
+    {
+        if (Current)
+            return true;
+        SocketManager.Report("warn", $"[설정] 캐릭터가 없어 {key}를 처리하지 못함");
+        return false;
+    }
+
+    // 명세 01 §3.6i·3.6o·3.6r. 저장하지 않는다(3.6l)
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+    private static void RegisterConfigKeys()
+    {
+        SocketManager.RegisterConfigKey("root_locked", value =>
+        {
+            if (value.Type != JTokenType.Boolean)
+                return SocketManager.EConfigResult.Invalid;
+            if (HasCurrent("root_locked"))
+                Current.RootLocked = (bool)value;
+            return SocketManager.EConfigResult.Handled;
+        }, () => Current ? (JToken)Current.RootLocked : null);
+        SocketManager.RegisterConfigKey("away", value =>
+        {
+            if (value.Type != JTokenType.Boolean)
+                return SocketManager.EConfigResult.Invalid;
+            if (HasCurrent("away"))
+                Current.Away = (bool)value;
+            return SocketManager.EConfigResult.Handled;
+        }, () => Current ? (JToken)Current.Away : null);
+        SocketManager.RegisterConfigKey("recenter", value =>
+        {
+            string target = SocketManager.AsString(value);
+            if (target != "body" && target != "head" && target != "root")
+                return SocketManager.EConfigResult.Invalid;
+            if (!HasCurrent("recenter"))
+                return SocketManager.EConfigResult.Handled;
+            if (target == "body")
+                Current.RecenterBody();
+            else if (target == "head")
+                Current.RecenterHead();
+            else
+                Current.Recenter();
+            return SocketManager.EConfigResult.Handled;
+        });
+    }
+
+    private bool RootLocked
     {
         get => !root || root.Locked;
         set
@@ -175,7 +225,7 @@ public class HumanoidCharacter : MonoBehaviour, ICalibration
         }
     }
 
-    bool ICalibration.Away
+    private bool Away
     {
         get => away && away.Manual;
         set
@@ -191,13 +241,13 @@ public class HumanoidCharacter : MonoBehaviour, ICalibration
 
     private void OnEnable()
     {
-        SocketManager.Calibration = this;
+        Current = this;
     }
 
     private void OnDisable()
     {
-        if (SocketManager.Calibration == (ICalibration)this)
-            SocketManager.Calibration = null;
+        if (Current == this)
+            Current = null;
     }
 
     private void Update()
