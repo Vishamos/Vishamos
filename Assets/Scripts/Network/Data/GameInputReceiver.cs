@@ -23,6 +23,7 @@ public class GameInputReceiver : SingletonMonoBehaviour<GameInputReceiver>
 
     [Header("임시 진단 (명세 07 4.5l-1, 진단 끝나면 삭제)")]
     [SerializeField] private bool logKeyEvents = false;
+    [SerializeField] private int[] logAlwaysKeys = { 87, 65, 83, 68 }; // 버튼과 관계없이 항상 남기는 이동 키 rawcode(W·A·S·D)
 
     // 마우스 속도: 게임컴 화면 px/초, x 오른쪽 +, y 아래 +
     public Vector2 MouseVelocity { get; private set; }
@@ -95,7 +96,7 @@ public class GameInputReceiver : SingletonMonoBehaviour<GameInputReceiver>
 
     public void OnKey(int rawcode, bool down)
     {
-        if (logKeyEvents && anyButtonHeld)
+        if (logKeyEvents && (anyButtonHeld || IsAlwaysLogKey(rawcode)))
             UnityEngine.Debug.Log($"[GameInput] key {(down ? "down" : "up")} rawcode={rawcode} ignored={!InKeyRange(rawcode) || keyState[rawcode] == down}");
         if (!InKeyRange(rawcode))
             return; // 4.5a
@@ -112,6 +113,16 @@ public class GameInputReceiver : SingletonMonoBehaviour<GameInputReceiver>
     }
 
     // 임시 진단(명세 07 4.5l-1, 진단 끝나면 삭제): 마우스 버튼이 눌린 동안에만 키를 로그에 남긴다
+    private bool IsAlwaysLogKey(int rawcode)
+    {
+        if (logAlwaysKeys == null)
+            return false;
+        for (int i = 0; i < logAlwaysKeys.Length; i++)
+            if (logAlwaysKeys[i] == rawcode)
+                return true;
+        return false;
+    }
+
     private bool anyButtonHeld
     {
         get
