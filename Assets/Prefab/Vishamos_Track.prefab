@@ -15,7 +15,7 @@ GameObject:
   - component: {fileID: 3579055259225950236}
   - component: {fileID: 278711991263978244}
   m_Layer: 0
-  m_Name: Vishamos
+  m_Name: Vishamos_Track
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -47,10 +47,10 @@ Animator:
   m_GameObject: {fileID: 4756916845269254186}
   m_Enabled: 1
   m_Avatar: {fileID: 9000000, guid: 8da50d1392f03e94796db05e21631002, type: 3}
-  m_Controller: {fileID: 0}
-  m_CullingMode: 1
+  m_Controller: {fileID: 9100000, guid: 02b51217802a20146ba8c98c90fadcab, type: 2}
+  m_CullingMode: 0
   m_UpdateMode: 0
-  m_ApplyRootMotion: 1
+  m_ApplyRootMotion: 0
   m_LinearVelocityBlending: 0
   m_StabilizeFeet: 0
   m_AnimatePhysics: 0
@@ -78,15 +78,18 @@ MonoBehaviour:
   visibleThreshold: 0.65
   bodyRecenterKey: 100
   poseSmoothTime: 0.05
-  idleClip: {fileID: 4061839508520268033, guid: 09c79dd6b5041d74b9d86fd4eae39e6f, type: 3}
   armDownDelay: 0.5
   armDownDuration: 0.5
-  armDownOutAngle: 15
   chestWeight: 1
   spineWeights:
   - 0.3
   - 0.35
   - 0.35
+  upperMode: 0
+  modeBlendDuration: 0.5
+  stanceKeys: []
+  awayDelay: 10
+  manualAway: 0
   rootTarget: {fileID: 8193597719372323661}
   rootScale: {x: 1, y: 1, z: 1}
   recenterKey: 102
