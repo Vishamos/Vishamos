@@ -68,7 +68,7 @@
 |---|---|---|---|
 | m14 | 본별 최대 각도(팔꿈치 역꺾임 등). 하려면 쉬는 자세 기준 각도를 직접 자른다. 재개: 실제로 문제가 보일 때 | 보류 | 2026-11-23 |
 | m15 | Face 머리 위치 사용. 지금은 위치를 Body 루트로만 쓴다. 재개: Face 위치를 쓸 계획이 생길 때(사용자 답) | 보류 | 2026-11-29 |
-| m17 | 아래팔 트위스트본: Humanoid Avatar는 움직이지 않으므로 별도 처리. 모델은 트위스트본을 아래팔의 자식·손과 형제로, 롤 축을 아래팔과 같게. Rotation Constraint를 먼저 시험하고, 손목을 굽힐 때 같이 돌거나 지연이 보이면 스크립트(swing-twist 분해). Animation Rigging은 실행 순서 문제로 비권장. 재개: 트위스트본이 들어간 모델이 나온 뒤 | 보류 | 2026-11-26 |
+| m17 | 아래팔 트위스트본: Humanoid Avatar에 없는 뼈라 `HumanoidBody` 인스펙터의 좌·우 Transform 칸으로 연결한다(비우면 그쪽 끔). 모델은 트위스트본을 아래팔의 자식·손과 형제로 둔다. 매 프레임 손 적용이 끝난 뒤, **최종 손 회전**(아래팔 기준 localRotation)을 swing-twist로 나눠 아래팔 축(아래팔 → 손 방향) 둘레 twist 성분에 비율 `twistRatio`(0.5)를 곱해 트위스트본의 기본 자세 위에 넣는다. Animator 자세·트래킹·둘이 섞인 자세 모두 같은 계산으로 따르며, 캐릭터 모드(tracking·game)와 관계없이 매 프레임 한다(`ArmChain`의 별도 단계, 본체가 모드 분기 밖에서 부름). Rotation Constraint는 `LateUpdate` 전에 계산되어 트래킹을 따르지 못하므로 쓰지 않는다. game 캐릭터도 `HumanoidBody`가 있어야 한다 | 확정(대화) | 2026-11-26 보류 → 2026-12-02 사용자 "anim·tracking 둘 다 적용" |
 
 ---
 
@@ -96,3 +96,4 @@
 | m24 보정 키 | 구현. `InputAction` 전환(컴파일 확인, 실행 확인은 사용자가 넘김: 컨트롤러로 씀) | `a08f7f8`, `65667b0` |
 | m25 놓침 복귀 통합(`LostFade`, Face 공용 `FaceLostFade`) | 구현(컴파일 확인, 실행 미확인) | `37e6771` |
 | m26 역할별 컴포넌트(`HumanoidBody`·`HumanoidHead`·`HumanoidRoot`·`HumanoidAway`) | 구현·사용자 확인(2026-12-02, 프리팹에 붙여 이상 없음) | `1237e9d`, 뼈 캐시 `TrackedBone` `68f3fed`·`14d80c5`, 리뷰 수정 `05084ad` |
+| m27 체인 정리(`SpineChain`·`ArmChain`, `HumanoidBody` 중첩 클래스) | 구현·사용자 확인(2026-12-02). 왼팔·왼손 → 오른팔·오른손 순서(결과 같음), `ApplyHands`는 `ApplyArms`에 합침 | `f6c7ce7` |
