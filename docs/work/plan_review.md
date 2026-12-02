@@ -9,6 +9,7 @@
 - 0-5 표정 뼈 모델이 나온 뒤: 표정 대응표 Bone 줄 실행·"현재 포즈를 1로 기록" 확인(명세 04 1b)
 - 0-6 잘못된 서버 주소 확인(명세 01 3.2f, 급하지 않음): `ServerHost`를 잘못된 값(예: `a b`)으로 → "재접속을 멈춥니다" 한 줄 뒤 재접속 없음
 - 4-2a Face 실측: `FaceRecorder`(`b7ebc6a`)를 Vishamos 프리팹 루트에 붙여 방송처럼 10∼20분 기록 → 요약 CSV 전달(명세 04 1b-10에 씀)
-- 0-11 `GameInputMotion` 붙이기(Char-12): 캐릭터 루트(`HumanoidCharacter`가 있는 오브젝트)에 Add Component → `GameInputMotion`, 기본값 그대로, 프리팹 Apply. 실행 확인은 명세 06 §7(WASD 하체 걷기, `upperMode` animation에서 마우스 에임·1초 복귀, 파라미터 없으면 `[모션]` 경고 한 줄)
-- 0-12 FPS 게임에서 에임 측정(명세 07 4.5n, 06 a13): 커서를 가운데로 고정하는 게임에서 마우스를 움직일 때 `upperMode` animation 상체가 도는지 알려 주기. 안 돌면 Synapse에 누적 이동량 송신을 요청
+- 0-11 `GameInputMotion` 붙이기(Char-12): `Vishamos_Anim`(게임 캐릭터)의 캐릭터 루트(`HumanoidCharacter`가 있는 오브젝트)에 Add Component → `GameInputMotion`, 기본값 그대로, 저장. 실행 확인은 Char-19 뒤 명세 06 §7(WASD 걷기, 마우스 에임)
+- 0-12 FPS 게임에서 에임 측정(명세 07 4.5n, 06 a13): 커서를 가운데로 고정하는 게임에서 마우스를 움직일 때 게임 캐릭터 상체가 도는지 알려 주기(Char-19 뒤). 안 돌면 Synapse에 누적 이동량 송신을 요청
 - 0-14 수신 끊김 확인(Char-14, 명세 06 a8): 트래킹 중 VishasBody를 끄면 약 0.5초 뒤 팔·척추·손이 0.5초에 걸쳐 Idle로(굳으면 안 됨), 다시 켜면 트래킹으로. Face 앱을 끊으면 머리도 Animator 자세로. qa 시나리오 4와 같음
+- 0-15 Char-17·18 확인(명세 06 a5·a6·a16·a38): ① `Vishamos_Anim`의 `HumanoidCharacter` → `Character Mode`를 `game`으로 바꾸고 저장(`Vishamos_Track`은 기본값 tracking, `Away State` `afk` 그대로). ② Track: 얼굴·몸을 10초 넘게 가리면 `afk`로 부드럽게 바뀌고 Console `[모션] 자리비움 켜짐(자동)`, 다시 보이면 원래 상태로 `꺼짐`. 컨트롤러 `away` true/false도 같은지. ③ 씬 캐릭터를 `Vishamos_Anim`으로 바꿔: 몸 트래킹 없이 머리만 Face를 따름, `away`를 보내면 컨트롤러에 `[설정] 이 캐릭터는 away를 쓰지 않음`

@@ -1,11 +1,11 @@
 # 작업 목록
 
 ## 현재 진행 (갱신: 2026-12-02)
-- 진행 중: Char-17·18(developer, 2026-12-02)
+- 진행 중: 없음
 - qa: 명세 06 재작성(`bc4f8fe`)으로 `docs/qa/06_motion_mix.md` 시나리오가 옛 방식(상체 모드·Stance·파라미터). Char-21 뒤 다시 씀
-- 마지막 완료: 프리팹 `Vishamos_Track`·`Vishamos_Anim`(Variant) 분할 `3f4a8b1`, 의상 `outfit` 명세 `5dcedbc`(VishasController-#4 댓글)
+- 마지막 완료: Char-17 `156f571`(`characterMode`, 옛 상체 모드·Stance 삭제), Char-18 `81d6fd0`(자리비움 CrossFade). 컴파일 확인, 실행 미확인(plan_review 0-15)
 - 대기: 사용자 컨트롤러 1차 연동 실사용 확인(plan_review 0-6∼0-8 컨트롤러 부분, Controller 설정 하위 탭 `fc0f623`). 캐릭터 1차 목표는 Char-17∼21(2026-12-02 사용자 지정). Char-22·23은 추가 모델(체형·의상)이 나올 때까지 보류. Char-22 전까지 게임 캐릭터 확인은 씬의 프리팹을 `Vishamos_Anim`으로 손으로 바꿔서 함
-- 다음: Char-17·18 → Char-19 → Char-20 → Char-21 → qa(1차 목표). Char-22·23은 보류. 그 뒤 `HumanoidCharacter` 나누기 검토. Char-2는 보류(04 §1b-11)
+- 다음: Char-19(a39 game Face는 Head만 포함) → Char-20 → Char-21 → qa(1차 목표). Char-22·23은 보류. 그 뒤 `HumanoidCharacter` 나누기 검토. Char-2는 보류(04 §1b-11)
 
 ## 영역
 Net(연결), Data(수신 데이터), Char(캐릭터 적용, 테스트 구현), Doc(문서), Fix(명세 밖 버그), QA(검증 도구) / 다음 번호: Net-8, Data-7, Char-24, Doc-10, Fix-7, QA-2
