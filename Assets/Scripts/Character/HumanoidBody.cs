@@ -34,6 +34,12 @@ public class HumanoidBody : MonoBehaviour
     [SerializeField] private bool applyHands = true;   // 손 뼈(손목) 회전
     [SerializeField] private bool applyFingers = true; // 손가락 마디 회전
 
+    [Header("아래팔 트위스트본 (명세 02 m17)")]
+    // Humanoid Avatar에 없는 뼈라 직접 연결한다. 아래팔의 자식·손과 형제. 비우면 그쪽은 끈다
+    [SerializeField] private Transform leftTwistBone;
+    [SerializeField] private Transform rightTwistBone;
+    [SerializeField] [Range(0.0f, 1f)] private float twistRatio = 0.5f; // 손의 아래팔 축 비틀림 중 트위스트본이 받는 비율
+
     private SpineChain spine;
     private ArmChain leftArm, rightArm;
     private readonly HandTrack leftHand = new();
@@ -79,10 +85,10 @@ public class HumanoidBody : MonoBehaviour
         // BodyFrame은 미러 후 캐릭터 기준이라 Left 뼈에 left_ 점을 그대로 짝짓는다.
         leftArm = new ArmChain(this, leftHand, animator, toLocal,
             HumanBodyBones.LeftUpperArm, HumanBodyBones.LeftLowerArm, HumanBodyBones.LeftHand, HumanBodyBones.LeftThumbProximal,
-            EBodyParts.left_shoulder, EBodyParts.left_elbow, EBodyParts.left_wrist);
+            EBodyParts.left_shoulder, EBodyParts.left_elbow, EBodyParts.left_wrist, leftTwistBone);
         rightArm = new ArmChain(this, rightHand, animator, toLocal,
             HumanBodyBones.RightUpperArm, HumanBodyBones.RightLowerArm, HumanBodyBones.RightHand, HumanBodyBones.RightThumbProximal,
-            EBodyParts.right_shoulder, EBodyParts.right_elbow, EBodyParts.right_wrist);
+            EBodyParts.right_shoulder, EBodyParts.right_elbow, EBodyParts.right_wrist, rightTwistBone);
         spine = new SpineChain(this, animator, toLocal);
 
         bodyFrontInv = Quaternion.Inverse(FileIO.GetBodyFront);
@@ -153,6 +159,13 @@ public class HumanoidBody : MonoBehaviour
     {
         leftArm?.Apply(space, bodyLost);
         rightArm?.Apply(space, bodyLost);
+    }
+
+    // 모드와 관계없이 팔·손 적용이 모두 끝난 뒤 매 프레임 부른다(명세 02 m17)
+    public void ApplyTwist()
+    {
+        leftArm?.ApplyTwist(twistRatio);
+        rightArm?.ApplyTwist(twistRatio);
     }
 
     // 놓침 페이드 단위(팔 뼈, 척추, 손) 하나의 이번 프레임 가중치. 0 = Animator 자세
@@ -285,13 +298,35 @@ public class HumanoidBody : MonoBehaviour
         private readonly FingerBone[] fingers = new FingerBone[15]; // 엄지·검지·중지·약지·새끼 × 뿌리·중간·끝. 없는 뼈는 Bone.Transform == null
         private LostFade handFade = new(1f); // 시작은 Animator 자세(명세 06 a8)
 
+        // 아래팔 트위스트본(명세 02 m17). 손 회전은 트위스트본의 부모(아래팔) 기준으로 잰다
+        private readonly Transform twist;     // 없으면 null
+        private readonly Transform twistHand;
+        private readonly Quaternion twistRestLocal;
+        private readonly Quaternion handRestInParentInv; // 기본 자세 손 회전(부모 기준)의 역회전
+        private readonly Vector3 twistAxis;              // 아래팔 → 손 방향(부모 기준, 정규화)
+
         public ArmChain(HumanoidBody body, HandTrack track, Animator animator, Quaternion toLocal,
             HumanBodyBones upperId, HumanBodyBones lowerId, HumanBodyBones handId, HumanBodyBones firstFinger,
-            EBodyParts shoulder, EBodyParts elbow, EBodyParts wrist)
+            EBodyParts shoulder, EBodyParts elbow, EBodyParts wrist, Transform twistBone)
         {
             this.body = body;
             this.track = track;
             this.wrist = (int)wrist;
+
+            Transform handForTwist = animator.GetBoneTransform(handId);
+            if (twistBone && twistBone.parent && handForTwist)
+            {
+                Transform parent = twistBone.parent;
+                Vector3 axis = Quaternion.Inverse(parent.rotation) * (handForTwist.position - parent.position);
+                if (axis.sqrMagnitude >= 1e-10f)
+                {
+                    twist = twistBone;
+                    twistHand = handForTwist;
+                    twistRestLocal = twistBone.localRotation;
+                    handRestInParentInv = Quaternion.Inverse(Quaternion.Inverse(parent.rotation) * handForTwist.rotation);
+                    twistAxis = axis.normalized;
+                }
+            }
 
             upper = CaptureArmBone(animator, toLocal, upperId, lowerId, shoulder, elbow);
             lower = CaptureArmBone(animator, toLocal, lowerId, handId, elbow, wrist);
@@ -433,6 +468,25 @@ public class HumanoidBody : MonoBehaviour
                 return;
             Quaternion target = space * (handDelta * hand.RestRot);
             body.Blend(ref hand, visible, target, weight);
+        }
+
+        // 지금 손 회전(Animator·트래킹·섞인 자세 모두)에서 기본 자세 대비 아래팔 축 비틀림만 떼어 ratio만큼 트위스트본에 넣는다.
+        // Animator는 트위스트본을 쓰지 않으므로 매 프레임 기본 자세 위에 덮어쓴다.
+        public void ApplyTwist(float ratio)
+        {
+            if (!twist)
+                return;
+
+            // 부모(아래팔) 기준의 기본 자세 → 지금 손 회전
+            Quaternion q = Quaternion.Inverse(twist.parent.rotation) * twistHand.rotation * handRestInParentInv;
+            if (q.w < 0f) // 같은 회전의 두 표현 중 w ≥ 0 쪽을 써서 각을 −180°∼180°로 둔다
+            {
+                q.x = -q.x; q.y = -q.y; q.z = -q.z; q.w = -q.w;
+            }
+            // swing-twist: twist 각 = 2·atan2(벡터부의 축 성분, w). 축 방향(아래팔 → 손)이 부호를 정한다
+            float along = q.x * twistAxis.x + q.y * twistAxis.y + q.z * twistAxis.z;
+            float angle = 2f * Mathf.Atan2(along, q.w) * Mathf.Rad2Deg;
+            twist.localRotation = Quaternion.AngleAxis(angle * ratio, twistAxis) * twistRestLocal;
         }
 
         // 뿌리 → 끝 순서로 적용한다. 각 마디에 절대 회전을 넣으므로 부모 마디의 영향은 덮어써진다.

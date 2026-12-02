@@ -229,6 +229,10 @@ public class HumanoidCharacter : MonoBehaviour, ICalibration
         }
         else if (head)
             head.Apply(space);
+
+        // 손 자세가 정해진 뒤, 모드와 관계없이(명세 02 m17)
+        if (body)
+            body.ApplyTwist();
     }
 
 }
