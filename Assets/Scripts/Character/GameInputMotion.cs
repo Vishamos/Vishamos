@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 // 게임 입력(GameInputReceiver)을 Animator 파라미터 Direction·Speed로 넣고, 에임은 뼈를 직접 돌린다. 명세 06 a9∼a13·a30.
@@ -41,6 +42,10 @@ public class GameInputMotion : MonoBehaviour
     [SerializeField] [Min(0f)] private float actionFade = 0.15f; // 전환·레이어 가중치 변화 시간(초)
     [SerializeField] private ActionEntry[] actions = new ActionEntry[0]; // 컨트롤러가 action_keys를 보내면 그것으로 바뀐다
 
+    [Header("구성 교체 (a35·a36)")]
+    [SerializeField] private AnimatorOverrideController[] animSets = new AnimatorOverrideController[0]; // 구성 번호 1 이상 = 목록 순서. 0은 기본 Controller
+    [SerializeField] private SetKeyEntry[] setKeys = new SetKeyEntry[0]; // 컨트롤러가 set_keys를 보내면 그것으로 바뀐다
+
     public enum EActionInput { key, mouse }
     public enum EActionType { once, hold }
 
@@ -52,6 +57,14 @@ public class GameInputMotion : MonoBehaviour
         public string layer;
         public string state;
         public EActionType type;
+    }
+
+    [System.Serializable]
+    public struct SetKeyEntry
+    {
+        public EActionInput input;
+        public int code; // key 0∼255, mouse 1∼5
+        public int set;  // 0 이상
     }
 
     [System.Serializable]
@@ -78,7 +91,15 @@ public class GameInputMotion : MonoBehaviour
     private float[] weightTarget;
     private bool[] weightDriven;
 
+    private SetKeyEntry[] setKeyList;
+    private bool[] setKeyValid;
+    private AnimatorOverrideController runtimeController; // Animator에 계속 붙여 두고 클립 대응만 바꾼다(a36)
+    private readonly List<KeyValuePair<AnimationClip, AnimationClip>> overrideBuffer = new List<KeyValuePair<AnimationClip, AnimationClip>>();
+    private int currentSet;
+    private int pendingSet = -1; // 동작이 끝나기를 기다리는 교체
+
     public ActionEntry[] Actions => actionList ?? actions;
+    public SetKeyEntry[] SetKeyEntries => setKeyList ?? setKeys;
 
     private void OnEnable()
     {
@@ -103,6 +124,12 @@ public class GameInputMotion : MonoBehaviour
             return;
         }
 
+        if (animSets.Length > 0)
+        {
+            runtimeController = new AnimatorOverrideController(animator.runtimeAnimatorController);
+            animator.runtimeAnimatorController = runtimeController;
+        }
+
         foreach (AnimatorControllerParameter p in animator.parameters)
         {
             if (p.type != AnimatorControllerParameterType.Float) continue;
@@ -121,6 +148,48 @@ public class GameInputMotion : MonoBehaviour
             activeEntry[i] = -1;
         actionList ??= actions;
         ResolveActions();
+        setKeyList ??= setKeys;
+        ResolveSetKeys();
+    }
+
+    // 명세 06 a36: 받은 목록으로 바꾼다
+    public void SetSetKeys(SetKeyEntry[] list)
+    {
+        setKeyList = list;
+        ResolveSetKeys();
+    }
+
+    // 명세 06 a36: animSets에 없는 번호는 경고하고 그 항목만 쓰지 않는다
+    private void ResolveSetKeys()
+    {
+        if (activeEntry == null) return;
+
+        setKeyValid = new bool[setKeyList.Length];
+        for (int i = 0; i < setKeyList.Length; i++)
+        {
+            int set = setKeyList[i].set;
+            setKeyValid[i] = set == 0 || (set <= animSets.Length && animSets[set - 1]);
+            if (!setKeyValid[i])
+                SocketManager.Report("warn", $"[모션] 구성 {set}: animSets에 없는 번호라 이 구성 키는 쓰지 않습니다. 번호를 확인하세요.");
+        }
+    }
+
+    private void ApplySet(int set)
+    {
+        if (set == currentSet) return;
+        if (set == 0)
+        {
+            runtimeController.GetOverrides(overrideBuffer);
+            for (int i = 0; i < overrideBuffer.Count; i++)
+                overrideBuffer[i] = new KeyValuePair<AnimationClip, AnimationClip>(overrideBuffer[i].Key, null);
+        }
+        else
+        {
+            animSets[set - 1].GetOverrides(overrideBuffer);
+        }
+        runtimeController.ApplyOverrides(overrideBuffer);
+        Debug.Log($"[모션] 구성 {currentSet} → {set}"); // 명세 06 a20: 컨트롤러 log로는 보내지 않음
+        currentSet = set;
     }
 
     // 명세 06 a34: 받은 목록으로 바꾼다. 진행 중인 동작은 되돌린다
@@ -159,7 +228,7 @@ public class GameInputMotion : MonoBehaviour
                 layer = -1;
             }
             if (layer < 0)
-                Debug.LogWarning($"[모션] 동작 '{e.layer}/{e.state}': Controller에 없는 레이어·상태 이름이라 이 항목은 쓰지 않습니다. 이름을 확인하세요.");
+                SocketManager.Report("warn", $"[모션] 동작 '{e.layer}/{e.state}': Controller에 없는 레이어·상태 이름이라 이 항목은 쓰지 않습니다. 이름을 확인하세요.");
             actionLayer[i] = layer;
             actionHash[i] = hash;
         }
@@ -227,6 +296,13 @@ public class GameInputMotion : MonoBehaviour
                 bool down = e.input == EActionInput.key ? input.GetKeyDown(e.code) : input.GetButtonDown(e.code);
                 if (down) StartAction(i);
             }
+            for (int i = 0; i < setKeyList.Length; i++)
+            {
+                if (!setKeyValid[i]) continue;
+                SetKeyEntry e = setKeyList[i];
+                bool down = e.input == EActionInput.key ? input.GetKeyDown(e.code) : input.GetButtonDown(e.code);
+                if (down) pendingSet = e.set;
+            }
         }
 
         for (int layer = 0; layer < activeEntry.Length; layer++)
@@ -256,6 +332,17 @@ public class GameInputMotion : MonoBehaviour
                 if (w == weightTarget[layer]) weightDriven[layer] = false;
             }
         }
+
+        ApplyPendingSet();
+    }
+
+    private void ApplyPendingSet()
+    {
+        if (pendingSet < 0 || !runtimeController && pendingSet > 0) { pendingSet = -1; return; }
+        for (int layer = 0; layer < activeEntry.Length; layer++)
+            if (activeEntry[layer] >= 0) return; // 동작이 끝나고 되돌아간 뒤 바꾼다(a36)
+        ApplySet(pendingSet);
+        pendingSet = -1;
     }
 
     private bool IsStateEnded(int layer, int hash)

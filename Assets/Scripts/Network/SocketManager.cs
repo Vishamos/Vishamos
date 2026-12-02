@@ -543,12 +543,16 @@ public class SocketManager : SingletonMonoBehaviour<SocketManager>
             case "action_keys":
                 if (!TryParseActions(value, out GameInputMotion.ActionEntry[] actions))
                     return EConfigResult.Invalid;
-                if (!GameMotion)
-                {
-                    Report("warn", $"[설정] 게임 캐릭터가 없어 {key}를 처리하지 못함");
+                if (!HasGameMotion(key))
                     return EConfigResult.Handled;
-                }
                 GameMotion.SetActions(actions);
+                return EConfigResult.Handled; // 저장하지 않음(3.6l)
+            case "set_keys":
+                if (!TryParseSetKeys(value, out GameInputMotion.SetKeyEntry[] setKeys))
+                    return EConfigResult.Invalid;
+                if (!HasGameMotion(key))
+                    return EConfigResult.Handled;
+                GameMotion.SetSetKeys(setKeys);
                 return EConfigResult.Handled; // 저장하지 않음(3.6l)
             case "recenter":
                 string target = AsString(value);
@@ -566,6 +570,17 @@ public class SocketManager : SingletonMonoBehaviour<SocketManager>
             default:
                 return EConfigResult.Unknown;
         }
+    }
+
+    // 캐릭터가 아예 없으면 규약 문장, 대화 캐릭터라 GameInputMotion이 없으면 게임 캐릭터 문장
+    private static bool HasGameMotion(string key)
+    {
+        if (!HasCalibration(key))
+            return false;
+        if (GameMotion)
+            return true;
+        Report("warn", $"[설정] 게임 캐릭터가 없어 {key}를 처리하지 못함");
+        return false;
     }
 
     private static bool HasCalibration(string key)
@@ -588,21 +603,16 @@ public class SocketManager : SingletonMonoBehaviour<SocketManager>
         {
             if (array[i] is not JObject item)
                 return false;
-            JToken code = item["code"];
-            if (code == null || code.Type != JTokenType.Integer)
+            if (!TryParseInput(item, out GameInputMotion.EActionInput inputKind, out int c))
                 return false;
-            string input = AsString(item["input"]);
             string type = AsString(item["type"]);
             string layer = AsString(item["layer"]);
             string state = AsString(item["state"]);
             if (layer == null || state == null)
                 return false;
 
-            int c = (int)code;
             GameInputMotion.ActionEntry e = default;
-            if (input == "key" && c >= 0 && c <= 255) e.input = GameInputMotion.EActionInput.key;
-            else if (input == "mouse" && c >= 1 && c <= 5) e.input = GameInputMotion.EActionInput.mouse;
-            else return false;
+            e.input = inputKind;
             if (type == "once") e.type = GameInputMotion.EActionType.once;
             else if (type == "hold") e.type = GameInputMotion.EActionType.hold;
             else return false;
@@ -612,6 +622,48 @@ public class SocketManager : SingletonMonoBehaviour<SocketManager>
             list[i] = e;
         }
         actions = list;
+        return true;
+    }
+
+    // 3.6p: set_keys. 항목 하나라도 틀리면 목록 전체를 적용하지 않는다
+    private static bool TryParseSetKeys(JToken value, out GameInputMotion.SetKeyEntry[] setKeys)
+    {
+        setKeys = null;
+        if (value is not JArray array)
+            return false;
+
+        var list = new GameInputMotion.SetKeyEntry[array.Count];
+        for (int i = 0; i < list.Length; i++)
+        {
+            if (array[i] is not JObject item)
+                return false;
+            if (!TryParseInput(item, out GameInputMotion.EActionInput inputKind, out int c))
+                return false;
+            JToken set = item["set"];
+            if (set == null || set.Type != JTokenType.Integer || (long)set < 0 || (long)set > int.MaxValue)
+                return false;
+            list[i] = new GameInputMotion.SetKeyEntry { input = inputKind, code = c, set = (int)set };
+        }
+        setKeys = list;
+        return true;
+    }
+
+    // 3.6p: input·code 검사(key 0∼255, mouse 1∼5)
+    private static bool TryParseInput(JObject item, out GameInputMotion.EActionInput input, out int code)
+    {
+        input = default;
+        code = 0;
+        JToken token = item["code"];
+        if (token == null || token.Type != JTokenType.Integer || (long)token < 0 || (long)token > 255)
+            return false;
+        code = (int)token;
+        string kind = AsString(item["input"]);
+        if (kind == "key")
+            input = GameInputMotion.EActionInput.key;
+        else if (kind == "mouse" && code >= 1 && code <= 5)
+            input = GameInputMotion.EActionInput.mouse;
+        else
+            return false;
         return true;
     }
 
@@ -653,6 +705,18 @@ public class SocketManager : SingletonMonoBehaviour<SocketManager>
                 });
             }
             data["action_keys"] = actions;
+
+            var setKeyArray = new JArray();
+            foreach (GameInputMotion.SetKeyEntry e in GameMotion.SetKeyEntries)
+            {
+                setKeyArray.Add(new JObject
+                {
+                    ["input"] = e.input.ToString(),
+                    ["code"] = e.code,
+                    ["set"] = e.set,
+                });
+            }
+            data["set_keys"] = setKeyArray;
         }
         Send("config.get", data);
     }
