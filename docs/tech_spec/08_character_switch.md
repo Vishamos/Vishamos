@@ -50,6 +50,6 @@
 
 | 항목 | 상태 | 커밋 |
 |---|---|---|
-| c1∼c5·c7 교체(`CharacterSwitcher`: `characters` 항목 `{id, 프리팹}`·`startCharacter`·`sceneCharacter`, `character` 키 first 처리) | 옛 구조로 구현(컴파일 확인, 실행 미확인). 2026-12-03 c3·c10∼c16으로 바뀌어 다시 구현 대상. 같은 id는 아무것도 안 함. 옛 캐릭터를 SetActive(false) 뒤 Destroy | `214d9f2` |
-| c10∼c16 프리셋·모션 구성 에셋, 저장 | 미구현 | - |
+| c1·c3·c5·c7·c10·c11 프리셋 구조(`CharacterPreset`·`MotionProfile` 에셋, `CharacterSwitcher` `presets`·`spawnPoint`·`startCharacter`, 꺼 둔 임시 부모에 만들어 값 주입 뒤 `spawnPoint` 아래로 옮겨 켬) | 구현(컴파일 확인, 실행 미확인). 회전은 `spawnPoint` 회전 × 프리팹 루트 회전. 같은 id는 아무것도 안 함. `MotionProfile.controller`가 비면 프리팹 Controller. tracking 모드면 `GameInputMotion`을 끔 | `b2a9559` |
+| c4·c12∼c16 저장(`LastCharacter`·`RootLocked`·`Characters`, F10 포함) | 구현(컴파일 확인, 실행 미확인). `FileIO`가 모르는 키를 보존하며 다시 씀(`Outfits`는 읽지 않고 보존) | `2ea3f34` |
 | c6 의상 | 미구현(Char-23 보류) | - |
