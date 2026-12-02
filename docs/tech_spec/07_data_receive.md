@@ -4,7 +4,7 @@
 - 상태: **초안** (사용자 승인 전)
 - 근거: 노션 `VishaSTD / Vishamos` 2026-11-22 판(1단계 범위 절), 노션 `[vm-Input-Key] 키 입력` 2026-12-01 05:36 판(§4.5)
 - 참조한 외부 규약 (옮겨 적지 않고 절 번호로 참조한다). 연결·등록·컨트롤러 연동은 `01_synapse_link.md`(아래 "01 §" 또는 "01 3.x")
-  - Synapse: `Vishamos/VishaSynapse` `docs/protocol/README.md` §4 바이너리 크기, 게임컴 입력은 §5e @`d87ca42`(실측 반영: 키는 `rawcode`, 휠은 `rotation` 부호, 이슈 Vishamos-#9) (아래 "Synapse §")
+  - Synapse: `Vishamos/VishaSynapse` `docs/protocol/README.md` §4 바이너리 크기, 게임컴 입력은 §5e @`947ef73`(실측 반영: 키는 `rawcode`, 휠은 `rotation` 부호, 이슈 Vishamos-#9) (아래 "Synapse §")
   - Body: `Vishamos/VishasBody` `docs/protocol/README.md` 2026-11-24 커밋(`8e96cff`, §2 루트 인덱스 오기 수정), **v2**, 상태 확정 (아래 "Body §"). 트래커는 v2를 보낸다(구현됨)
   - Face: `Vishamos/VishaFace_IOS` `docs/protocol/README.md` 2026-11-30 커밋(`97a5fe1`, 판 유지. §5 블렌드셰이프를 자르지 않음, §5a 회전 w ≥ 0·화면 방향 기준·위치 부호. 2026-11-24판 §4a 거울 기준·§5a 정면·축 부호), v1, **판 변경 규칙 적용**(Face §6, 2026-11-24부터) (아래 "Face §")
 - `근거` 열 규칙: 기획 태그나 외부 규약 절만 적는다. `해석`·`AI 제안` 행에는 이유를 한 문장 덧붙인다.
