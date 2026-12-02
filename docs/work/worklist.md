@@ -2,8 +2,8 @@
 
 ## 현재 진행 (갱신: 2026-12-03)
 - 진행 중: 없음
-- 마지막 완료: Char-30 `b2a9559`, Char-31 `2ea3f34`
-- 대기: VishasController-#4 댓글(08 c12∼c16 저장, 규약 §2 저장 열) ← push 뒤(참조 해시가 GitHub에 있어야 함)
+- 마지막 완료: Char-30 `b2a9559`, Char-31 `2ea3f34`, 보안 점검 낮음 2건 수정 `133dd96`
+- 대기: push(사용자, 6개 커밋까지 `133dd96`)
 - 다음: 사용자 에디터 설정(plan_review 0-20) 뒤 qa(Char-30·31). 척추 앞뒤 숙임(02 m22 밖)은 사용자가 화면에서 필요하다 할 때만. 보류: Char-23·2(아래 항목), 구성별 동작 목록(06 a40)
 
 ## 영역
@@ -18,4 +18,4 @@ Net(연결), Data(수신 데이터), Char(캐릭터 적용, 테스트 구현), D
 ## Fix. 명세 밖 버그
 
 ## 올린 이슈
-- VishasController-#4 Vishamos 컨트롤러 연동(설정 키, `recenter`, `away`, 댓글로 `character`·`action_keys`·`set_keys`·`outfit` 추가와 `upper_mode`·`stance_keys` 삭제) — 참조 `docs/protocol/README.md @d4584bc`(2026-12-02 댓글: `detect.state`·detect 입력·`move_keys`)
+- VishasController-#4 Vishamos 컨트롤러 연동(설정 키, `recenter`, `away`, 댓글로 `character`·`action_keys`·`set_keys`·`outfit` 추가와 `upper_mode`·`stance_keys` 삭제) — 참조 `docs/protocol/README.md @6785e02`(2026-12-02 댓글: `detect.state`·detect 입력·`move_keys`, 2026-12-03 댓글: 캐릭터 설정 저장)
