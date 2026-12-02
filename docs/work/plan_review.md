@@ -12,3 +12,4 @@
 - 0-12 FPS 게임에서 에임 측정(명세 07 4.5n, 06 a13): 커서를 가운데로 고정하는 게임에서 마우스를 움직일 때 게임 캐릭터 상체가 도는지 알려 주기(Char-19 뒤). 안 돌면 Synapse에 누적 이동량 송신을 요청
 - 0-13 Char-25 확인: `Vishamos_Track` 루트에 `FaceLostFade` 붙이기(Hold 0.5·Return 0.5) → Face 끊으면 머리·표정·시선이 0.5초 뒤 함께 복귀, 몸을 놓치면 팔·상체·손이 내려감. 인스펙터 지연이 줄었는지도(`247945d`)
 - 0-16 Char-28 확인(`6327eb0`): `Vishamos_Track`·`Vishamos_Anim`의 `HumanoidBody`에 `Left/Right Twist Bone` 연결(game 캐릭터에 `HumanoidBody`가 없으면 붙이기), 트위스트본의 Rotation Constraint 끄기 → 손목 비틀 때 아래팔 메시가 반쯤 따라 도는지: Animator만, 트래킹(손바닥 뒤집기, 좌우 방향), 손을 화면 밖으로 뺐다 넣을 때 튐 없음, game 모드. `Twist Ratio` 0이면 고정·1이면 손과 같이
+- 0-17 Net-8 확인(`f5997fa`, 동작 불변): 컨트롤러에서 `config.get` 답에 키가 다 있는지(recenter 없음, 게임 캐릭터면 action_keys·set_keys), `reconnect_sec` 5 저장·100 경고, 캐릭터를 끄고 `root_locked` → "캐릭터가 없어" 경고, 대화 캐릭터에서 `action_keys` → "게임 캐릭터가 없어" 경고, `body_stats` 뒤 config.json 안 바뀜. 에디터에서 `Assets/Scripts/Network/ICalibration.cs`를 `ECharacterMode.cs`로 이름 바꾸기(안에 enum만 남음)
