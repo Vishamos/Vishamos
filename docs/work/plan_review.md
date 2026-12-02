@@ -11,3 +11,4 @@
 - 4-2a Face 실측: `FaceRecorder`(`b7ebc6a`)를 Vishamos 프리팹 루트에 붙여 방송처럼 10∼20분 기록 → 요약 CSV 전달(명세 04 1b-10에 씀)
 - 0-12 FPS 게임에서 에임 측정(명세 07 4.5n, 06 a13): 커서를 가운데로 고정하는 게임에서 마우스를 움직일 때 게임 캐릭터 상체가 도는지 알려 주기(Char-19 뒤). 안 돌면 Synapse에 누적 이동량 송신을 요청
 - 0-13 Char-25 확인: `Vishamos_Track` 루트에 `FaceLostFade` 붙이기(Hold 0.5·Return 0.5) → Face 끊으면 머리·표정·시선이 0.5초 뒤 함께 복귀, 몸을 놓치면 팔·상체·손이 내려감. 인스펙터 지연이 줄었는지도(`247945d`)
+- 0-16 Char-28 확인(`6327eb0`): `Vishamos_Track`·`Vishamos_Anim`의 `HumanoidBody`에 `Left/Right Twist Bone` 연결(game 캐릭터에 `HumanoidBody`가 없으면 붙이기), 트위스트본의 Rotation Constraint 끄기 → 손목 비틀 때 아래팔 메시가 반쯤 따라 도는지: Animator만, 트래킹(손바닥 뒤집기, 좌우 방향), 손을 화면 밖으로 뺐다 넣을 때 튐 없음, game 모드. `Twist Ratio` 0이면 고정·1이면 손과 같이

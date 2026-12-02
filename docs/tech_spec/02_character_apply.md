@@ -97,3 +97,4 @@
 | m25 놓침 복귀 통합(`LostFade`, Face 공용 `FaceLostFade`) | 구현(컴파일 확인, 실행 미확인) | `37e6771` |
 | m26 역할별 컴포넌트(`HumanoidBody`·`HumanoidHead`·`HumanoidRoot`·`HumanoidAway`) | 구현·사용자 확인(2026-12-02, 프리팹에 붙여 이상 없음) | `1237e9d`, 뼈 캐시 `TrackedBone` `68f3fed`·`14d80c5`, 리뷰 수정 `05084ad` |
 | m27 체인 정리(`SpineChain`·`ArmChain`, `HumanoidBody` 중첩 클래스) | 구현·사용자 확인(2026-12-02). 왼팔·왼손 → 오른팔·오른손 순서(결과 같음), `ApplyHands`는 `ApplyArms`에 합침 | `f6c7ce7` |
+| m17 아래팔 트위스트본(`leftTwistBone`·`rightTwistBone`·`twistRatio`, `ApplyTwist`) | 구현(컴파일 확인, 실행 미확인). 기본 자세 대비 손 회전을 나눔, ±180° 근처는 튈 수 있음 | `6327eb0` |
