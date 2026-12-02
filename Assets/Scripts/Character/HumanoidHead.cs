@@ -11,9 +11,7 @@ public class HumanoidHead : MonoBehaviour
     [SerializeField] [Range(0f, 1f)] private float gameHeadFaceWeight = 1f; // game 캐릭터만. 0이면 에임만 따름(명세 06 a39-1)
     [SerializeField] private Key headRecenterKey = Key.F8;
 
-    private Transform neckBone, headBone;
-    private Quaternion neckRestRot, headRestRot; // 캐릭터 기준
-    private Quaternion neckRestLocal, headRestLocal, neckTrackLocal, headTrackLocal; // 부모 기준
+    private TrackedBone neck, head;
     private Quaternion headFrontInv = Quaternion.identity;
     private Quaternion headLast = Quaternion.identity; // 마지막으로 추적한 머리 회전 (정면 보정 후)
     private FaceLostFade faceFade; // Return 0 = Face 자세, 1 = Animator 자세. 시작은 1(명세 06 a8, 02 m25)
@@ -25,18 +23,8 @@ public class HumanoidHead : MonoBehaviour
         this.owner = owner;
         faceFade = FaceLostFade.Find(this);
 
-        neckBone = animator.GetBoneTransform(HumanBodyBones.Neck);
-        headBone = animator.GetBoneTransform(HumanBodyBones.Head);
-        if (neckBone)
-        {
-            neckRestRot = toLocal * neckBone.rotation;
-            neckRestLocal = neckTrackLocal = neckBone.localRotation;
-        }
-        if (headBone)
-        {
-            headRestRot = toLocal * headBone.rotation;
-            headRestLocal = headTrackLocal = headBone.localRotation;
-        }
+        neck = TrackedBone.Capture(animator.GetBoneTransform(HumanBodyBones.Neck), toLocal);
+        head = TrackedBone.Capture(animator.GetBoneTransform(HumanBodyBones.Head), toLocal);
         headFrontInv = Quaternion.Inverse(FileIO.GetFaceFront);
     }
 
@@ -65,7 +53,7 @@ public class HumanoidHead : MonoBehaviour
     public void Apply(Quaternion space)
     {
         FaceReceiver face = FaceReceiver.Instance;
-        if (!applyHead || !headBone || !face || face.State == EReceiveState.None)
+        if (!applyHead || !head.Transform || !face || face.State == EReceiveState.None)
             return;
 
         if (!HumanoidCharacter.IsFaceLost())
@@ -78,9 +66,9 @@ public class HumanoidHead : MonoBehaviour
         ECharacterMode mode = owner.Mode;
         // Face 가중치: 끊기면 Animator 머리 자세로(명세 06 a17)
         float weight = (1f - faceFade.Return) * owner.FaceWeightLimit * (1f - owner.AwayBlend);
-        if (neckBone && mode == ECharacterMode.tracking) // game은 목을 에임이 맡는다(명세 06 a39)
-            owner.BlendBone(neckBone, ref neckTrackLocal, neckRestLocal, true, space * (Quaternion.Slerp(Quaternion.identity, headLast, neckWeight) * neckRestRot), weight);
+        if (neck.Transform && mode == ECharacterMode.tracking) // game은 목을 에임이 맡는다(명세 06 a39)
+            owner.BlendBone(ref neck, true, space * (Quaternion.Slerp(Quaternion.identity, headLast, neckWeight) * neck.RestRot), weight);
         float headWeight = mode == ECharacterMode.game ? weight * gameHeadFaceWeight : weight;
-        owner.BlendBone(headBone, ref headTrackLocal, headRestLocal, true, space * (headLast * headRestRot), headWeight);
+        owner.BlendBone(ref head, true, space * (headLast * head.RestRot), headWeight);
     }
 }

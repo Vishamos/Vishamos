@@ -66,18 +66,12 @@ public class HumanoidBody : MonoBehaviour
     };
 
     // 팔
-    private Transform[] bones;
+    private TrackedBone[] arms;
     private Vector3[] restDir;    // 기본 자세의 뼈 방향 (캐릭터 기준)
-    private Quaternion[] restRot; // 기본 자세의 뼈 회전 (캐릭터 기준)
-    private Quaternion[] armRestLocal;  // 기본 자세의 부모 기준 회전 (Controller가 비었을 때의 Animator 자세)
-    private Quaternion[] armTrackLocal; // 스무딩한 트래킹 자세 (부모 기준). 놓치면 마지막 값 유지(명세 06 a18)
     private LostFade[] armFade;      // Return 0 = 트래킹 자세, 1 = Animator 자세
 
     // 상체
-    private readonly Transform[] spine = new Transform[3];
-    private readonly Quaternion[] spineRestRot = new Quaternion[3]; // 캐릭터 기준
-    private readonly Quaternion[] spineRestLocal = new Quaternion[3];
-    private readonly Quaternion[] spineTrackLocal = new Quaternion[3];
+    private readonly TrackedBone[] spine = new TrackedBone[3]; // Chest·UpperChest는 선택 뼈라 Transform이 null일 수 있음
     private LostFade spineFade = new(1f); // 시작은 Animator 자세(명세 06 a8)
     private Quaternion shoulderRestFrameInv;                         // 기본 자세의 어깨선 좌표계의 역회전
     private bool hasSpine;
@@ -85,21 +79,15 @@ public class HumanoidBody : MonoBehaviour
     // 손: 손가락 마디 하나 = 뼈 하나
     private struct FingerBone
     {
-        public Transform Bone;
+        public TrackedBone Bone;
         public Vector3 RestDir;    // 캐릭터 기준
-        public Quaternion RestRot; // 캐릭터 기준
-        public Quaternion RestLocal;  // 기본 자세, 부모 기준
-        public Quaternion TrackLocal; // 스무딩한 트래킹 자세, 부모 기준
         public int From, To;      // EHandParts 번호. 트래킹 방향 = Pos[To] − Pos[From]
     }
 
     private class HandRig
     {
-        public Transform Hand;
-        public Quaternion HandRestRot;      // 캐릭터 기준
+        public TrackedBone Hand;
         public Quaternion HandRestFrameInv; // 기본 자세 손 좌표계의 역회전
-        public Quaternion HandRestLocal;    // 기본 자세, 부모 기준
-        public Quaternion HandTrackLocal;   // 스무딩한 트래킹 자세, 부모 기준
         public FingerBone[] Fingers;        // 엄지·검지·중지·약지·새끼 × 뿌리·중간·끝. 없는 뼈는 Bone == null
         public LostFade Fade = new(1f);     // 시작은 Animator 자세(명세 06 a8)
     }
@@ -126,11 +114,8 @@ public class HumanoidBody : MonoBehaviour
     {
         this.owner = owner;
 
-        bones = new Transform[Links.Length];
+        arms = new TrackedBone[Links.Length];
         restDir = new Vector3[Links.Length];
-        restRot = new Quaternion[Links.Length];
-        armRestLocal = new Quaternion[Links.Length];
-        armTrackLocal = new Quaternion[Links.Length];
         armFade = new LostFade[Links.Length];
         System.Array.Fill(armFade, new LostFade(1f)); // 시작은 Animator 자세(명세 06 a8)
 
@@ -144,22 +129,16 @@ public class HumanoidBody : MonoBehaviour
                 continue;
             }
 
-            bones[i] = bone;
+            arms[i] = TrackedBone.Capture(bone, toLocal);
             restDir[i] = toLocal * (child.position - bone.position);
-            restRot[i] = toLocal * bone.rotation;
-            armRestLocal[i] = armTrackLocal[i] = bone.localRotation;
         }
 
         // 상체: 척추 뼈 중 있는 것과, 기본 자세의 어깨선(왼위팔 → 오른위팔)을 저장한다.
         for (int k = 0; k < SpineBones.Length; k++)
         {
-            spine[k] = animator.GetBoneTransform(SpineBones[k]); // Chest·UpperChest는 선택 뼈라 null일 수 있음
-            if (spine[k])
-            {
-                spineRestRot[k] = toLocal * spine[k].rotation;
-                spineRestLocal[k] = spineTrackLocal[k] = spine[k].localRotation;
+            spine[k] = TrackedBone.Capture(animator.GetBoneTransform(SpineBones[k]), toLocal);
+            if (spine[k].Transform)
                 hasSpine = true;
-            }
         }
 
         Transform leftArm = animator.GetBoneTransform(HumanBodyBones.LeftUpperArm);
@@ -210,10 +189,8 @@ public class HumanoidBody : MonoBehaviour
                     continue;
 
                 int i = f * 3 + s;
-                rig.Fingers[i].Bone = bone;
+                rig.Fingers[i].Bone = TrackedBone.Capture(bone, toLocal);
                 rig.Fingers[i].RestDir = toLocal * dir;
-                rig.Fingers[i].RestRot = toLocal * bone.rotation;
-                rig.Fingers[i].RestLocal = rig.Fingers[i].TrackLocal = bone.localRotation;
                 rig.Fingers[i].From = FingerPointBase(f) + s;
                 rig.Fingers[i].To = FingerPointBase(f) + s + 1;
             }
@@ -226,9 +203,7 @@ public class HumanoidBody : MonoBehaviour
         Transform little = animator.GetBoneTransform(FingerBoneId(firstFinger, 4, 0));
         if (hand && index && middle && little)
         {
-            rig.Hand = hand;
-            rig.HandRestRot = toLocal * hand.rotation;
-            rig.HandRestLocal = rig.HandTrackLocal = hand.localRotation;
+            rig.Hand = TrackedBone.Capture(hand, toLocal);
             rig.HandRestFrameInv = Quaternion.Inverse(HandFrame(
                 toLocal * (middle.position - hand.position),
                 toLocal * (index.position - little.position)));
@@ -330,7 +305,7 @@ public class HumanoidBody : MonoBehaviour
 
         // 손 회전(기본 자세 → 트래킹). 손 뼈가 없으면 identity
         Quaternion handDelta = Quaternion.identity;
-        if (rig.Hand)
+        if (rig.Hand.Transform)
         {
             Quaternion target = Quaternion.identity;
             if (visible)
@@ -338,10 +313,10 @@ public class HumanoidBody : MonoBehaviour
                 Vector3 forward = bodyFrontInv * (p[(int)EHandParts.middle_finger_mcp] - p[(int)EHandParts.wrist]);
                 Vector3 side = bodyFrontInv * (p[(int)EHandParts.index_finger_mcp] - p[(int)EHandParts.pinky_mcp]);
                 handDelta = HandFrame(forward, side) * rig.HandRestFrameInv;
-                target = space * (handDelta * rig.HandRestRot);
+                target = space * (handDelta * rig.Hand.RestRot);
             }
             if (applyHands)
-                owner.BlendBone(rig.Hand, ref rig.HandTrackLocal, rig.HandRestLocal, visible, target, weight);
+                owner.BlendBone(ref rig.Hand, visible, target, weight);
         }
 
         if (!applyFingers)
@@ -351,7 +326,7 @@ public class HumanoidBody : MonoBehaviour
         for (int i = 0; i < rig.Fingers.Length; i++)
         {
             ref FingerBone finger = ref rig.Fingers[i];
-            if (!finger.Bone)
+            if (!finger.Bone.Transform)
                 continue;
             bool hasTarget = false;
             Quaternion target = Quaternion.identity;
@@ -363,11 +338,11 @@ public class HumanoidBody : MonoBehaviour
                     // 손 회전을 먼저 적용한 자세에서 출발해 남은 방향 차이만 더한다.
                     // 기본 자세에서 바로 돌리면 손의 비틀림(roll)을 물려받지 못해 마디 메시가 꼬인다.
                     Vector3 handRestDir = handDelta * finger.RestDir;
-                    target = space * (Quaternion.FromToRotation(handRestDir, dir) * handDelta * finger.RestRot);
+                    target = space * (Quaternion.FromToRotation(handRestDir, dir) * handDelta * finger.Bone.RestRot);
                     hasTarget = true;
                 }
             }
-            owner.BlendBone(finger.Bone, ref finger.TrackLocal, finger.RestLocal, hasTarget, target, weight);
+            owner.BlendBone(ref finger.Bone, hasTarget, target, weight);
         }
     }
 
@@ -376,7 +351,7 @@ public class HumanoidBody : MonoBehaviour
     {
         for (int i = 0; i < Links.Length; i++)
         {
-            if (!bones[i])
+            if (!arms[i].Transform)
                 continue;
 
             int from = (int)Links[i].From;
@@ -390,14 +365,14 @@ public class HumanoidBody : MonoBehaviour
                 if (dir.sqrMagnitude >= 1e-8f)
                 {
                     // 기본 자세 방향을 트래킹 방향으로 돌리는 최소 회전. 뼈 축 비틀림(roll)은 반영되지 않는다.
-                    target = space * (Quaternion.FromToRotation(restDir[i], dir) * restRot[i]);
+                    target = space * (Quaternion.FromToRotation(restDir[i], dir) * arms[i].RestRot);
                     hasTarget = true;
                 }
             }
             armFade[i].Update(tracked, armDownDelay, armDownDuration);
 
             float weight = (1f - armFade[i].Return) * owner.UpperWeightLimit;
-            owner.BlendBone(bones[i], ref armTrackLocal[i], armRestLocal[i], hasTarget, target, weight);
+            owner.BlendBone(ref arms[i], hasTarget, target, weight);
         }
     }
 
@@ -431,7 +406,7 @@ public class HumanoidBody : MonoBehaviour
         float total = 0f;
         for (int k = 0; k < spine.Length; k++)
         {
-            if (spine[k])
+            if (spine[k].Transform)
                 total += SpineWeight(k);
         }
         if (total <= 0f)
@@ -440,11 +415,11 @@ public class HumanoidBody : MonoBehaviour
         float cumulative = 0f;
         for (int k = 0; k < spine.Length; k++)
         {
-            if (!spine[k])
+            if (!spine[k].Transform)
                 continue;
             cumulative += SpineWeight(k) / total;
-            Quaternion target = space * (Quaternion.Slerp(Quaternion.identity, delta, cumulative) * spineRestRot[k]);
-            owner.BlendBone(spine[k], ref spineTrackLocal[k], spineRestLocal[k], visible, target, weight);
+            Quaternion target = space * (Quaternion.Slerp(Quaternion.identity, delta, cumulative) * spine[k].RestRot);
+            owner.BlendBone(ref spine[k], visible, target, weight);
         }
     }
 
