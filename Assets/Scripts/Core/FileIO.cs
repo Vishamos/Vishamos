@@ -85,6 +85,8 @@ public class FileIO : SingletonMonoBehaviour<FileIO>
             extra["Characters"] = all = new JObject();
         if (all[presetId] is not JObject preset)
             all[presetId] = preset = new JObject();
+        if (value == null)
+            return;
         preset[key] = value.DeepClone();
     }
 
@@ -95,7 +97,13 @@ public class FileIO : SingletonMonoBehaviour<FileIO>
         foreach (string key in ExtraKeys)
             if (extra[key] != null)
                 obj[key] = extra[key];
-        File.WriteAllText(filePath, obj.ToString(Formatting.Indented));
+        // 쓰는 중에 죽어도 원본이 깨지지 않도록 임시 파일에 쓴 뒤 바꾼다
+        string tempPath = filePath + ".tmp";
+        File.WriteAllText(tempPath, obj.ToString(Formatting.Indented));
+        if (File.Exists(filePath))
+            File.Replace(tempPath, filePath, null);
+        else
+            File.Move(tempPath, filePath);
     }
 
     private static Quaternion ValidRotation(Quaternion q) =>
