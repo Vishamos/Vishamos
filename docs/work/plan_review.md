@@ -12,3 +12,4 @@
 - 0-12 FPS 게임에서 에임 측정(명세 07 4.5n, 06 a13): 커서를 가운데로 고정하는 게임에서 마우스를 움직일 때 게임 캐릭터 상체가 도는지 알려 주기(Char-19 뒤). 안 돌면 Synapse에 누적 이동량 송신을 요청
 - 0-14 수신 끊김 확인(Char-14, 명세 06 a8): 트래킹 중 VishasBody를 끄면 약 0.5초 뒤 팔·척추·손이 0.5초에 걸쳐 Idle로(굳으면 안 됨), 다시 켜면 트래킹으로. Face 앱을 끊으면 머리도 Animator 자세로. qa 시나리오 4와 같음
 - 0-15 Char-17 game 캐릭터 `away` 확인(명세 06 a38. 머리만 Face는 2026-12-02 확인됨): game 캐릭터로 컨트롤러에서 `away`를 보내면 `[설정] 이 캐릭터는 away를 쓰지 않음`이 오는지
+- 0-17 Char-20 동작 목록 확인(명세 06 a28·a32∼a34): `AnimController`에 동작 레이어(예: `Action`, Weight 0, Override, 필요하면 상체 마스크)와 빈 기본 상태(`Empty`)·동작 상태(예: `Attack`, 나가는 전환 없음)를 추가하고, `Vishamos_Anim`의 GameInputMotion `Actions`에 항목(예: mouse 1, `Action`/`Attack`, once)을 넣어 실행 → once는 끝나면·hold는 떼면 돌아오는지, 레이어 Weight가 0→1→0인지, 이동·에임과 같이 되는지, 틀린 이름을 넣으면 경고 한 줄과 그 항목만 무시되는지. 컨트롤러 `action_keys`로 보내도 같은지
