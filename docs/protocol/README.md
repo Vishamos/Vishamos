@@ -5,7 +5,7 @@ Vishamos(버추얼 캐릭터, 시그니처 11)가 컨트롤러(VishasController,
 - 기준: 기술 명세 [`docs/tech_spec/01_synapse_link.md`](../tech_spec/01_synapse_link.md) §3.1, §3.6. 이 문서는 컨트롤러가 지킬 부분만 옮긴 것이다. 둘이 다르면 명세가 맞고, 이 문서를 고친다.
 - 접속·등록·헤더 `[to, from]`·에러 규칙과 `config.get`·`config.set`·`log`의 `type`·`data` 형식은 VishaSynapse 프로토콜(`Vishamos/VishaSynapse`의 `docs/protocol/README.md`) §5b를 따른다. 이 문서는 Vishamos가 쓰는 키와 동작이다.
 - 상태: 구현됨(2026-11-30), 컨트롤러 연동 실행 확인 전.
-- 갱신: 2026-11-30 (처음 작성, `body_stats` 추가), 2026-12-01 (§2 `upper_mode`·`away`·`stance_keys`), 2026-12-01 (§2 `character`·`action_keys`·`set_keys` 추가, `upper_mode`·`stance_keys` 삭제), 2026-12-02 (§2 `outfit` 추가, warn에 동작 이름·구성 번호 없음, 대화 캐릭터 경고 추가), 2026-12-02 (§1 `detect.state`, §2 `move_keys`·`"input":"detect"`, §2.2 추가)
+- 갱신: 2026-11-30 (처음 작성, `body_stats` 추가), 2026-12-01 (§2 `upper_mode`·`away`·`stance_keys`), 2026-12-01 (§2 `character`·`action_keys`·`set_keys` 추가, `upper_mode`·`stance_keys` 삭제), 2026-12-02 (§2 `outfit` 추가, warn에 동작 이름·구성 번호 없음, 대화 캐릭터 경고 추가), 2026-12-02 (§1 `detect.state`, §2 `move_keys`·`"input":"detect"`, §2.2 추가), 2026-12-03 (§2 `root_locked`·`character`·`outfit`·`action_keys`·`set_keys`·`move_keys`를 Vishamos가 저장)
 
 ---
 
@@ -26,14 +26,14 @@ Vishamos(버추얼 캐릭터, 시그니처 11)가 컨트롤러(VishasController,
 |---|---|---|---|---|
 | `reconnect_sec` | 수, 0 초과 60 이하 | 있음 | 저장 | 다음 재접속부터 |
 | `register_timeout_sec` | 수, 0 초과 60 이하 | 있음 | 저장 | 다음 등록부터 |
-| `root_locked` | `true`/`false`. 루트(캐릭터 위치) 이동 고정 | 캐릭터가 있을 때만 | 저장 안 함. 켤 때 캐릭터 기본값(`true`) | 바로 |
+| `root_locked` | `true`/`false`. 루트(캐릭터 위치) 이동 고정 | 캐릭터가 있을 때만 | 저장(캐릭터와 관계없는 값 하나). 처음 켤 때 `true` | 바로 |
 | `recenter` | `"body"`·`"head"`·`"root"` (§2.1) | 없음(쓰기 전용) | 보정 값은 Vishamos가 저장 | 바로 |
-| `character` | 문자열. 화면에 낼 캐릭터 id(Vishamos 인스펙터 목록, 예: 대화 캐릭터·게임 캐릭터). 바꾸면 캐릭터 안의 실행 상태(`away`·`action_keys`·`set_keys` 등)는 새 캐릭터 기본값으로 시작(`outfit`은 아래 예외). 목록에 없는 id면 `[설정] character 값이 잘못됨` | 있음 | 저장 안 함. 켤 때 Vishamos 시작 캐릭터 | 바로 |
-| `outfit` | 문자열. 지금 캐릭터의 의상 id(캐릭터 인스펙터 목록). 목록에 없는 id면 `[설정] outfit 값이 잘못됨`. `character`를 바꿀 때 새 캐릭터에 같은 의상 id가 있으면 그 의상을 유지하고, 없으면 새 캐릭터의 시작 의상 | 캐릭터가 있을 때만 | 저장 안 함. 켤 때 캐릭터 시작 의상 | 바로 |
+| `character` | 문자열. 화면에 낼 캐릭터 id(Vishamos 인스펙터 목록, 예: 대화 캐릭터·게임 캐릭터). 바꾸면 캐릭터 안의 실행 상태(`away`·구성 번호 등)는 새로 시작하고, `action_keys`·`set_keys`·`move_keys`는 그 캐릭터에 저장된 값(`outfit`은 아래 예외). 목록에 없는 id면 `[설정] character 값이 잘못됨` | 있음 | 저장. 켤 때 마지막 캐릭터(없으면 Vishamos 시작 캐릭터) | 바로 |
+| `outfit` | 문자열. 지금 캐릭터의 의상 id(캐릭터 인스펙터 목록). 목록에 없는 id면 `[설정] outfit 값이 잘못됨`. `character`를 바꿀 때 새 캐릭터에 같은 의상 id가 있으면 그 의상을 유지하고, 없으면 새 캐릭터의 시작 의상 | 캐릭터가 있을 때만 | 저장(모델별). 처음은 캐릭터 시작 의상 | 바로 |
 | `away` | `true`/`false`. 수동 자리비움(자리비움 동작 재생). `false`면 자동 판정(얼굴·몸이 10초 넘게 안 잡힘)으로 돌아감. 트래킹(대화) 캐릭터에서만 동작하고, 게임 캐릭터면 적용하지 않고 log warn `[설정] 이 캐릭터는 away를 쓰지 않음` | 캐릭터가 있을 때만 | 저장 안 함. 켤 때 `false` | 바로 |
-| `action_keys` | 배열. 항목 `{"input":"key"\|"mouse","code":정수,"layer":"레이어 이름","state":"상태 이름","type":"once"\|"hold"}`: 게임컴 입력(키보드 rawcode 0∼255, 마우스 버튼 1∼5)을 누르면 캐릭터 Animator의 그 레이어·상태 동작을 재생. `once`는 끝나면, `hold`는 입력을 떼면 원래 상태로 돌아감. 게임 캐릭터에서만 동작. 형식이 틀린 항목이 하나라도 있으면 전체 거부(이름이 Animator에 없는 항목은 그 항목만 건너뛰고 log warn) | 캐릭터가 있을 때만 | 저장 안 함. 켤 때 캐릭터 인스펙터 값 | 바로 |
-| `set_keys` | 배열. 항목 `{"input":"key"\|"mouse","code":정수,"set":정수}`: 입력을 누르면 애니메이션 구성(0 기본, 1 이상은 캐릭터에 등록된 구성. 예: 맨손·검·총)으로 바뀌고 다른 구성 키까지 유지. 게임 캐릭터에서만 동작. 항목 하나라도 범위 밖이면 전체 거부 | 캐릭터가 있을 때만 | 저장 안 함. 켤 때 캐릭터 인스펙터 값 | 바로 |
-| `move_keys` | 객체 `{"forward":[정수…],"back":[…],"left":[…],"right":[…]}`: 방향마다 게임컴 키보드 rawcode(0∼255) 목록. 그중 하나라도 누르면 그 방향으로 이동. 빈 배열인 방향은 쓰지 않음(예: 좌우만 쓰는 게임). 네 방향 모두 있어야 함. 게임 캐릭터에서만 동작. 하나라도 범위 밖이면 전체 거부 | 캐릭터가 있을 때만 | 저장 안 함. 켤 때 캐릭터 인스펙터 값(기본 WASD) | 바로 |
+| `action_keys` | 배열. 항목 `{"input":"key"\|"mouse","code":정수,"layer":"레이어 이름","state":"상태 이름","type":"once"\|"hold"}`: 게임컴 입력(키보드 rawcode 0∼255, 마우스 버튼 1∼5)을 누르면 캐릭터 Animator의 그 레이어·상태 동작을 재생. `once`는 끝나면, `hold`는 입력을 떼면 원래 상태로 돌아감. 게임 캐릭터에서만 동작. 형식이 틀린 항목이 하나라도 있으면 전체 거부(이름이 Animator에 없는 항목은 그 항목만 건너뛰고 log warn) | 캐릭터가 있을 때만 | 저장(캐릭터 id별). 처음은 Vishamos 기본 목록 | 바로 |
+| `set_keys` | 배열. 항목 `{"input":"key"\|"mouse","code":정수,"set":정수}`: 입력을 누르면 애니메이션 구성(0 기본, 1 이상은 캐릭터에 등록된 구성. 예: 맨손·검·총)으로 바뀌고 다른 구성 키까지 유지. 게임 캐릭터에서만 동작. 항목 하나라도 범위 밖이면 전체 거부 | 캐릭터가 있을 때만 | 저장(캐릭터 id별). 처음은 Vishamos 기본 목록 | 바로 |
+| `move_keys` | 객체 `{"forward":[정수…],"back":[…],"left":[…],"right":[…]}`: 방향마다 게임컴 키보드 rawcode(0∼255) 목록. 그중 하나라도 누르면 그 방향으로 이동. 빈 배열인 방향은 쓰지 않음(예: 좌우만 쓰는 게임). 네 방향 모두 있어야 함. 게임 캐릭터에서만 동작. 하나라도 범위 밖이면 전체 거부 | 캐릭터가 있을 때만 | 저장(캐릭터 id별). 처음은 Vishamos 기본 목록(WASD) | 바로 |
 | `body_stats` | `true`/`false`. Body 수신 통계 로그(§3.1) | 있음 | 저장 안 함. 켤 때 `false` | 바로 |
 
 - 값이 형식·범위를 벗어난 키는 적용하지 않고 log warn `[설정] <키> 값이 잘못됨`을 보낸다. 같은 메시지의 나머지 키는 적용한다.
