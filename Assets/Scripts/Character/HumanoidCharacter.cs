@@ -225,11 +225,7 @@ public class HumanoidCharacter : MonoBehaviour, ICalibration
             if (head)
                 head.Apply(space);
             if (body)
-            {
-                body.ApplyArms(space, bodyLost);
-                // 손은 아래팔의 자식이라 팔 다음에 적용한다.
-                body.ApplyHands(space, bodyLost);
-            }
+                body.ApplyArms(space, bodyLost); // 손·손가락 포함
         }
         else if (head)
             head.Apply(space);
