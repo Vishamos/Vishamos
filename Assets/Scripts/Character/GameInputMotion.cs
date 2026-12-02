@@ -1,8 +1,10 @@
 using UnityEngine;
 
-// 게임 입력(GameInputReceiver)을 Animator 파라미터 Direction·Speed·AimX·AimY로 넣는다. 명세 06 a9∼a13.
+// 게임 입력(GameInputReceiver)을 Animator 파라미터 Direction·Speed로 넣고, 에임은 뼈를 직접 돌린다. 명세 06 a9∼a13·a30.
 // 모드와 관계없이 매 프레임 넣고, 효과는 레이어 가중치가 정한다. HumanoidCharacter와 독립.
 // 배치: Animator가 있는 캐릭터 루트에 붙인다. 키 코드·속도 값은 로그·화면에 내보내지 않는다(명세 07 4.5l).
+// HumanoidCharacter(0)의 머리 Face보다 먼저 에임을 걸기 위해 앞선 순서로 둔다(명세 06 a30)
+[DefaultExecutionOrder(-10)]
 [RequireComponent(typeof(Animator))]
 public class GameInputMotion : MonoBehaviour
 {
@@ -10,8 +12,6 @@ public class GameInputMotion : MonoBehaviour
 
     private static readonly int DirectionHash = Animator.StringToHash("Direction");
     private static readonly int SpeedHash = Animator.StringToHash("Speed");
-    private static readonly int AimXHash = Animator.StringToHash("AimX");
-    private static readonly int AimYHash = Animator.StringToHash("AimY");
 
     [Header("이동 (a9)")]
     [SerializeField] private int keyForward = 87;  // W
@@ -26,11 +26,28 @@ public class GameInputMotion : MonoBehaviour
     [SerializeField] private bool aimInvertY = false;
     [SerializeField] [Min(0f)] private float aimReturnTime = 1f; // 0 쪽으로 줄어드는 시간 상수(초). 0이면 복귀하지 않음
 
+    [Header("에임 적용 (a30·a31)")]
+    [SerializeField] [Min(0f)] private float aimMaxYaw = 60f;   // x가 1일 때 좌우 각도(°)
+    [SerializeField] [Min(0f)] private float aimMaxPitch = 30f; // y가 1일 때 상하 각도(°)
+    [SerializeField] private AimBone[] aimBones =
+    {
+        new AimBone { bone = HumanBodyBones.Spine, ratio = 0.2f },
+        new AimBone { bone = HumanBodyBones.Chest, ratio = 0.2f },
+        new AimBone { bone = HumanBodyBones.UpperChest, ratio = 0.2f },
+        new AimBone { bone = HumanBodyBones.Neck, ratio = 0.4f },
+    };
+
+    [System.Serializable]
+    private struct AimBone
+    {
+        public HumanBodyBones bone;
+        [Range(0f, 1f)] public float ratio;
+    }
+
     private Animator animator;
+    private Transform[] aimTransforms;
     private bool hasDirection;
     private bool hasSpeed;
-    private bool hasAimX;
-    private bool hasAimY;
     private Vector2 moveVector;
     private float direction;
     private float aimX;
@@ -39,6 +56,9 @@ public class GameInputMotion : MonoBehaviour
     private void Start()
     {
         animator = GetComponent<Animator>();
+        aimTransforms = new Transform[aimBones.Length];
+        for (int i = 0; i < aimBones.Length; i++)
+            aimTransforms[i] = animator.GetBoneTransform(aimBones[i].bone); // 모델에 없으면 null이라 건너뜀
         if (!animator.runtimeAnimatorController)
         {
             Debug.LogWarning("[모션] Animator Controller가 비어 있어 게임 입력 파라미터를 넣지 않습니다.");
@@ -50,13 +70,9 @@ public class GameInputMotion : MonoBehaviour
             if (p.type != AnimatorControllerParameterType.Float) continue;
             if (p.nameHash == DirectionHash) hasDirection = true;
             else if (p.nameHash == SpeedHash) hasSpeed = true;
-            else if (p.nameHash == AimXHash) hasAimX = true;
-            else if (p.nameHash == AimYHash) hasAimY = true;
         }
         WarnMissing(hasDirection, "Direction");
         WarnMissing(hasSpeed, "Speed");
-        WarnMissing(hasAimX, "AimX");
-        WarnMissing(hasAimY, "AimY");
     }
 
     private static void WarnMissing(bool exists, string name)
@@ -103,7 +119,22 @@ public class GameInputMotion : MonoBehaviour
 
         if (hasDirection) animator.SetFloat(DirectionHash, direction);
         if (hasSpeed) animator.SetFloat(SpeedHash, speed);
-        if (hasAimX) animator.SetFloat(AimXHash, aimX);
-        if (hasAimY) animator.SetFloat(AimYHash, aimY);
+        ApplyAim();
+    }
+
+    // Animator 결과 위에 얹는다. 위쪽 뼈부터 차례로 돌려 아래 뼈가 위 뼈의 회전을 이어받는다.
+    private void ApplyAim()
+    {
+        Vector3 up = transform.up;
+        Vector3 right = transform.right;
+        for (int i = 0; i < aimTransforms.Length; i++)
+        {
+            Transform t = aimTransforms[i];
+            if (!t) continue;
+            float ratio = aimBones[i].ratio;
+            Quaternion yaw = Quaternion.AngleAxis(aimX * aimMaxYaw * ratio, up);
+            Quaternion pitch = Quaternion.AngleAxis(-aimY * aimMaxPitch * ratio, right); // y +가 위를 봄
+            t.rotation = yaw * pitch * t.rotation;
+        }
     }
 }

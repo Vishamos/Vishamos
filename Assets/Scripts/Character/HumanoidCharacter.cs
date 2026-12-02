@@ -817,7 +817,7 @@ public class HumanoidCharacter : MonoBehaviour, ICalibration
 
         // Face 가중치: 끊기면 Animator 머리 자세로(명세 06 a17)
         float weight = (1f - Mathf.SmoothStep(0f, 1f, headReturnWeight)) * faceWeightLimit * (1f - awayBlend);
-        if (neckBone)
+        if (neckBone && characterMode == ECharacterMode.tracking) // game은 목을 에임이 맡는다(명세 06 a39)
             BlendBone(neckBone, ref neckTrackLocal, neckRestLocal, true, space * (Quaternion.Slerp(Quaternion.identity, headLast, neckWeight) * neckRestRot), weight);
         BlendBone(headBone, ref headTrackLocal, headRestLocal, true, space * (headLast * headRestRot), weight);
     }
