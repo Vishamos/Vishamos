@@ -9,10 +9,10 @@
 - 이미 사용자 확인된 것(다시 보지 않음): WASD 걷기·마우스 에임 방향, game Face Head만·`gameHeadFaceWeight`, tracking 자동 자리비움 `afk`↔Idle
 
 ## 준비 (시나리오 5∼9 공통, 0-17·0-18의 준비와 같음)
-1. `AnimController`에 동작 레이어(예: `Action`, **Weight 0**, Override, 필요하면 상체 마스크)를 만들고, 빈 기본 상태(`Empty`)와 동작 상태 두 개(예: `Attack` 단발 클립, `Guard` 반복 클립)를 넣는다. 동작 상태에는 **나가는 전환을 두지 않는다**.
+1. `AnimController`에 동작 레이어(예: `Action`, **Weight 0**, Override, 필요하면 상체 마스크)를 만들고, 빈 기본 상태(`Empty`)와 동작 상태를 넣는다(2026-12-02 사용자 구성: `Once1` 단발, `Hold1` → `Hold1_Loop` 반복). 상태 이름은 예시가 아니라 이 Controller의 실제 이름을 목록에 적는다. once 상태(`Once1`)에는 **나가는 전환을 두지 않는다**(hold는 떼기 전까지 상태 이동과 관계없이 유지되므로 `Hold1` → `Hold1_Loop` 전환은 괜찮다)
 2. 기본 Controller를 base로 하는 AnimatorOverrideController 1개 이상(예: 검)을 만든다.
 3. `Vishamos_Anim`의 GameInputMotion:
-   - `Actions`: ① mouse 1, `Action`/`Attack`, once ② mouse 2, `Action`/`Guard`, hold
+   - `Actions`: ① mouse 1, `Action`/`Once1`, once ② mouse 2, `Action`/`Hold1`, hold
    - `Anim Sets`: 1번 = 검 Override
    - `Set Keys`: ① key 49(1) → set 1 ② key 48(0) → set 0
 4. 씬의 캐릭터를 `Vishamos_Anim`으로 바꿔 플레이한다(시나리오 1·2는 `Vishamos_Track`).
@@ -63,27 +63,27 @@
 4. W를 누르고 걷는 채, 마우스를 움직이며 2·3을 반복한다.
 5. once 동작 도중에 오른쪽 버튼을 누른다(같은 레이어에서 새 동작으로 바뀜).
 기대 로그: 동작마다 로그 없음(a20), 예외 없음
-화면: 2 `Attack`이 끝나면 원래 상태로, Weight 0→1→0(약 0.15초). 3 누르는 동안 `Guard` 유지, 떼면 돌아옴. 4 걷기·에임이 동작과 함께 유지됨. 5 `Guard`로 바뀌고, 떼면 동작 전 원래 상태(`Empty`)로 돌아감. 어떤 경우에도 Weight가 1에 남아 있지 않음
+화면: 2 `Once1`이 끝나면 원래 상태로, Weight 0→1→0(약 0.15초). 3 누르는 동안 `Hold1` 유지, 떼면 돌아옴. 4 걷기·에임이 동작과 함께 유지됨. 5 `Hold1`로 바뀌고, 떼면 동작 전 원래 상태(`Empty`)로 돌아감. 어떤 경우에도 Weight가 1에 남아 있지 않음
 결과: 미실행
 
 ## 시나리오 6: 동작 이름 경고 (a28, 01 3.6d·3.6p) — 0-17 흡수
 조작:
-1. 인스펙터 `Actions`에 ③ key 81, `Action`/`Atack`(오타), once를 더하고 플레이(Synapse 연결 전에 시작).
-2. 연결된 뒤 컨트롤러에서 `action_keys`로 `[{"input":"mouse","code":1,"layer":"Action","state":"Attack","type":"once"},{"input":"mouse","code":2,"layer":"Acton","state":"Guard","type":"hold"}]`을 보낸다.
+1. 인스펙터 `Actions`에 ③ key 81, `Action`/`Onse1`(오타), once를 더하고 플레이(Synapse 연결 전에 시작).
+2. 연결된 뒤 컨트롤러에서 `action_keys`로 `[{"input":"mouse","code":1,"layer":"Action","state":"Once1","type":"once"},{"input":"mouse","code":2,"layer":"Acton","state":"Hold1","type":"hold"}]`을 보낸다.
 3. 컨트롤러에서 `action_keys`로 code가 300인 항목 하나를 섞어 보낸다.
 기대 로그 (순서대로):
-- `[모션] 동작 'Action/Atack': Controller에 없는 레이어·상태 이름이라 이 항목은 쓰지 않습니다. 이름을 확인하세요.` (Console만. 연결 전이므로 컨트롤러로는 안 감, 3.6e)
-- `[모션] 동작 'Acton/Guard': …` (Console과 컨트롤러 log warn 한 줄씩)
+- `[모션] 동작 'Action/Onse1': Controller에 없는 레이어·상태 이름이라 이 항목은 쓰지 않습니다. 이름을 확인하세요.` (Console만. 연결 전이므로 컨트롤러로는 안 감, 3.6e)
+- `[모션] 동작 'Acton/Hold1': …` (Console과 컨트롤러 log warn 한 줄씩)
 - `[설정] action_keys 값이 잘못됨` (Console과 컨트롤러)
 화면: 1 왼쪽 클릭은 동작, Q(81)는 무시. 2 왼쪽 클릭만 동작, 오른쪽은 무시. 3 목록이 바뀌지 않음(왼쪽 클릭 계속 동작, [새로 고침] 답이 2와 같음). 경고 어디에도 키 코드 숫자가 없음
 결과: 미실행
 
 ## 시나리오 7: 동작 중 목록 교체 (a34, 경계)
 조작:
-1. 오른쪽 버튼을 누른 채(`Guard` 유지 중) 컨트롤러에서 `action_keys`를 다시 보낸다(내용은 같아도 됨).
+1. 오른쪽 버튼을 누른 채(`Hold1` 유지 중) 컨트롤러에서 `action_keys`를 다시 보낸다(내용은 같아도 됨).
 2. 버튼을 뗀다.
 기대 로그: 예외 없음
-화면: 1 보내는 순간 `Guard`가 끝나고 원래 상태로, Weight 1→0. 2 변화 없음
+화면: 1 보내는 순간 `Hold1`가 끝나고 원래 상태로, Weight 1→0. 2 변화 없음
 결과: 미실행
 
 ## 시나리오 8: 구성 교체 (a35, a36, a20) — 0-18 흡수
@@ -91,13 +91,13 @@
 1. 게임컴에서 1(49)을 누른다.
 2. 1을 한 번 더 누른다.
 3. 걷는 중·에임 중에 0과 1을 번갈아 누른다.
-4. 오른쪽 버튼을 누른 채(`Guard`) 0을 누르고, 2초 뒤 버튼을 뗀다.
+4. 오른쪽 버튼을 누른 채(`Hold1`) 0을 누르고, 2초 뒤 버튼을 뗀다.
 기대 로그 (순서대로):
 - `[모션] 구성 0 → 1`
 - (2에서는 줄 없음)
 - 3에서 `[모션] 구성 1 → 0`, `[모션] 구성 0 → 1` …
 - 4에서 버튼을 뗀 뒤에야 `[모션] 구성 1 → 0`
-화면: 1 검 클립으로 바뀜. 3 교체 때 자세가 튀거나 처음 상태로 돌아가는지 기록(a36 "튀면 다시 정함"). 4 `Guard`가 끝나는 동안 클립이 바뀌는 게 보이는지 기록. 컨트롤러 log에는 `[모션] 구성` 줄이 오지 않음
+화면: 1 검 클립으로 바뀜. 3 교체 때 자세가 튀거나 처음 상태로 돌아가는지 기록(a36 "튀면 다시 정함"). 4 `Hold1`가 끝나는 동안 클립이 바뀌는 게 보이는지 기록. 컨트롤러 log에는 `[모션] 구성` 줄이 오지 않음
 결과: 미실행
 
 ## 시나리오 9: 구성·게임 키 경고 (a36, 01 3.6p)
@@ -120,13 +120,12 @@
 결과: 미실행
 
 ## 시나리오 11: Fix-8 확인 (a33, a14∼a16, 안전 규칙 1) — `9390319`
-1. `Action` 레이어의 once 동작 상태(예: `Attack`)에서 `Empty`로 나가는 전환(Has Exit Time)을 하나 만들고 플레이한다.
+1. `Action` 레이어의 once 동작 상태(예: `Once1`)에서 `Empty`로 나가는 전환(Has Exit Time)을 하나 만들고 플레이한다.
 2. 게임컴에서 once 입력을 누르고, 동작이 끝나기 전에 구성 키(1)를 누른다.
 3. `Vishamos_Track`으로 플레이해 Idle에서 다른 상태로 넘어가는 전환 중에 컨트롤러 `away` = true, 몇 초 뒤 false.
-4. 씬·프리팹의 `MainCharacter` 인스펙터에서 `Draw Gizmos`가 꺼져 있는지 본다.
+4. (지금은 `MainCharacter`를 배치하지 않으므로 생략. 배치할 때 `Draw Gizmos`를 끈다)
 기대:
 - 2에서 동작이 끝나면 `Action` Weight가 0으로 돌아오고 그 뒤 `[모션] 구성 0 → 1`
 - 3에서 자리비움이 끝나면 전환의 도착 상태로 돌아감(튀거나 이전 상태로 되감기지 않음)
-- 4는 꺼짐(켜져 있으면 끈다)
 - 끝나면 1의 나가는 전환은 지워도 되고 둬도 된다
 결과: 미실행
