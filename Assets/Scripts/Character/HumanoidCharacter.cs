@@ -1,5 +1,4 @@
 using UnityEngine;
-using UnityEngine.InputSystem;
 
 // Body 프레임(BodyReceiver)과 Face 머리 회전을 휴머노이드 뼈에 적용하는 본체. MainCharacter와 독립.
 // 역할별 컴포넌트(HumanoidBody·HumanoidHead·HumanoidRoot·HumanoidAway)를 같은 오브젝트에서 찾아 적용 순서대로 부른다(명세 02 m26).
@@ -204,17 +203,6 @@ public class HumanoidCharacter : MonoBehaviour, ICalibration
     private void Update()
     {
         ApplyMode();
-
-        Keyboard keyboard = Keyboard.current;
-        if (keyboard == null)
-            return;
-
-        if (body)
-            body.HandleKeys(keyboard);
-        if (root)
-            root.HandleKeys(keyboard);
-        if (head)
-            head.HandleKeys(keyboard);
     }
 
     // Animator가 자세를 계산한 뒤에 덮어쓰도록 LateUpdate에서 적용한다.

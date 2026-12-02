@@ -14,6 +14,10 @@ GameObject:
   - component: {fileID: 751090505610393644}
   - component: {fileID: 3579055259225950236}
   - component: {fileID: 278711991263978244}
+  - component: {fileID: 4314048593135631599}
+  - component: {fileID: 572427678092981063}
+  - component: {fileID: 5925640083396142078}
+  - component: {fileID: 4617308662615322528}
   m_Layer: 0
   m_Name: Vishamos_Track
   m_TagString: Untagged
@@ -71,40 +75,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3ae83224174d87d4c86ac8730ea6ebaa, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::HumanoidCharacter
-  useFilter: 0
-  useRootFilter: 0
-  minCutoff: 1
-  beta: 0
-  visibleThreshold: 0.65
-  bodyRecenterKey: 100
   poseSmoothTime: 0.05
-  armDownDelay: 0.5
-  armDownDuration: 0.5
-  chestWeight: 1
-  spineWeights:
-  - 0.3
-  - 0.35
-  - 0.35
-  upperMode: 0
-  modeBlendDuration: 0.5
-  stanceKeys: []
-  awayDelay: 10
-  manualAway: 0
-  rootTarget: {fileID: 8193597719372323661}
-  rootScale: {x: 1, y: 1, z: 1}
-  recenterKey: 102
-  lockRoot: 1
-  lockRootKey: 103
-  rootDeadZone: 0.1
-  rootSmoothTime: 0.3
-  applyHead: 1
-  neckWeight: 0.4
-  headRecenterKey: 101
-  headHoldTime: 0.5
-  headReturnDuration: 0.5
-  handBeta: 0
-  applyHands: 1
-  applyFingers: 1
+  characterMode: 0
 --- !u!114 &751090505610393644
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -117,12 +89,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 665afaf25c3130a48bbf3e135239b81c, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FaceReceiver
-  viewTracking: 0
-  viewHeadEuler: {x: 0, y: 0, z: 0}
-  viewHeadPosition: {x: 0, y: 0, z: 0}
-  viewJawOpen: 0
-  viewEyeBlinkLeft: 0
-  viewEyeBlinkRight: 0
 --- !u!114 &3579055259225950236
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -174,8 +140,6 @@ MonoBehaviour:
   jawMax: 0.5
   vowels: []
   smoothTime: 0.05
-  holdTime: 0.5
-  returnDuration: 0.5
 --- !u!114 &278711991263978244
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -190,9 +154,85 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::EyeGaze
   smoothTime: 0.05
   blinkHoldThreshold: 0.5
-  holdTime: 0.5
-  returnDuration: 0.5
-  viewGaze: {x: 0, y: 0}
+--- !u!114 &4314048593135631599
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4756916845269254186}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7ae7c950380d76b4f825f4e60b8f478e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::HumanoidHead
+  applyHead: 1
+  neckWeight: 0.4
+  gameHeadFaceWeight: 1
+  headRecenterKey: 101
+--- !u!114 &572427678092981063
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4756916845269254186}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 057c0040955b8524f87f050191967cab, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::HumanoidRoot
+  rootTarget: {fileID: 0}
+  rootScale: {x: 1, y: 1, z: 1}
+  recenterKey: 102
+  lockRoot: 1
+  lockRootKey: 103
+  rootDeadZone: 0.1
+  rootSmoothTime: 0.3
+--- !u!114 &5925640083396142078
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4756916845269254186}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7d0783b74d871224398ee87689475c53, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::HumanoidAway
+  awayState: afk
+  awayFade: 0.5
+  awayDelay: 10
+  manualAway: 0
+--- !u!114 &4617308662615322528
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4756916845269254186}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a04045453e85f4a4ab26431fcd46e3fa, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::HumanoidBody
+  useFilter: 0
+  useRootFilter: 0
+  minCutoff: 1
+  beta: 0
+  visibleThreshold: 0.65
+  bodyRecenterKey: 100
+  armDownDelay: 0.5
+  armDownDuration: 0.5
+  chestWeight: 1
+  spineWeights:
+  - 0.3
+  - 0.35
+  - 0.35
+  handBeta: 0
+  applyHands: 1
+  applyFingers: 1
 --- !u!1001 &8520591467375115430
 PrefabInstance:
   m_ObjectHideFlags: 0

@@ -11,4 +11,3 @@
 - 4-2a Face 실측: `FaceRecorder`(`b7ebc6a`)를 Vishamos 프리팹 루트에 붙여 방송처럼 10∼20분 기록 → 요약 CSV 전달(명세 04 1b-10에 씀)
 - 0-12 FPS 게임에서 에임 측정(명세 07 4.5n, 06 a13): 커서를 가운데로 고정하는 게임에서 마우스를 움직일 때 게임 캐릭터 상체가 도는지 알려 주기(Char-19 뒤). 안 돌면 Synapse에 누적 이동량 송신을 요청
 - 0-13 Char-25 확인: `Vishamos_Track` 루트에 `FaceLostFade` 붙이기(Hold 0.5·Return 0.5) → Face 끊으면 머리·표정·시선이 0.5초 뒤 함께 복귀, 몸을 놓치면 팔·상체·손이 내려감. 인스펙터 지연이 줄었는지도(`247945d`)
-- 0-14 Char-26 확인(붙이기 전 실행하면 팔·척추·손·머리·루트·자리비움이 모두 꺼짐): `Vishamos_Track` 프리팹의 `HumanoidCharacter` 오브젝트에 `HumanoidBody`·`HumanoidHead`·`HumanoidRoot`·`HumanoidAway` 붙이기(game 캐릭터는 Away 생략 가능, Root를 쓰면 Body도 필요) → `HumanoidRoot.rootTarget` 다시 연결(기본값과 다른 값은 이것뿐, 코드 리뷰 확인) → 실행 때 `[Humanoid] …가 없어` 경고 없음, 팔·척추·손·머리·F7∼F10·자리비움이 전과 같은지

@@ -9,9 +9,9 @@ public class HumanoidRoot : MonoBehaviour
     [Header("루트 위치")]
     [SerializeField] private Transform rootTarget; // 비우면 루트 위치를 쓰지 않는다
     [SerializeField] private Vector3 rootScale = Vector3.one; // 축별 이동 배율. 0이면 그 축 이동을 끈다
-    [SerializeField] private Key recenterKey = Key.F9;        // 원점 다시 잡기. Vishamos 창에 포커스가 있을 때만 받는다
+    [SerializeField] private InputAction recenterAction = new("Recenter Root", InputActionType.Button, "<Keyboard>/f9"); // Vishamos 창에 포커스가 있을 때만 받는다
     [SerializeField] private bool lockRoot = true;            // 루트 이동 막기(xyz 전체). 기본 고정
-    [SerializeField] private Key lockRootKey = Key.F10;       // lockRoot 켜고 끄기
+    [SerializeField] private InputAction lockRootAction = new("Lock Root", InputActionType.Button, "<Keyboard>/f10");
     [SerializeField] [Min(0f)] private float rootDeadZone = 0.1f;      // 목표에서 이만큼(m, 배율 적용 후) 벗어나야 목표를 옮긴다. 작은 흔들림을 버림
     [SerializeField] [Min(0.01f)] private float rootSmoothTime = 0.3f; // 목표까지 따라가는 시간(초)
 
@@ -33,9 +33,38 @@ public class HumanoidRoot : MonoBehaviour
         set => lockRoot = value;
     }
 
+    private bool ready;
+
+    private void Awake()
+    {
+        recenterAction.performed += _ => Recenter();
+        lockRootAction.performed += _ => ToggleLock();
+    }
+
+    private void OnEnable()
+    {
+        if (ready)
+            EnableKeys();
+    }
+
+    private void OnDisable()
+    {
+        recenterAction.Disable();
+        lockRootAction.Disable();
+    }
+
+    private void EnableKeys()
+    {
+        recenterAction.Enable();
+        lockRootAction.Enable();
+    }
+
     public void Init(HumanoidBody body)
     {
         this.body = body;
+        ready = true;
+        if (enabled)
+            EnableKeys();
         if (rootTarget)
             rootTargetBase = rootTarget.localPosition;
     }
@@ -75,16 +104,10 @@ public class HumanoidRoot : MonoBehaviour
         needOrigin = true;
     }
 
-    public void HandleKeys(Keyboard keyboard)
+    private void ToggleLock()
     {
-        if (recenterKey != Key.None && keyboard[recenterKey].wasPressedThisFrame)
-            Recenter();
-
-        if (lockRootKey != Key.None && keyboard[lockRootKey].wasPressedThisFrame)
-        {
-            lockRoot = !lockRoot;
-            Debug.Log($"[Humanoid] 루트 이동 {(lockRoot ? "고정" : "해제")}");
-        }
+        lockRoot = !lockRoot;
+        Debug.Log($"[Humanoid] 루트 이동 {(lockRoot ? "고정" : "해제")}");
     }
 
     // rootTarget을 "배치한 자리 + (루트 위치 − 원점) × rootScale"로 옮긴다. 이동량은 캐릭터 기준이라

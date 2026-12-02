@@ -18,7 +18,7 @@ public class HumanoidBody : MonoBehaviour
     // 이 값을 넘는 점만 쓴다. 0.5 근처는 MediaPipe 추측값이라 크게 튄다(이슈 #2, 2026-11-23 실측). 화면을 보며 맞춘다
     [SerializeField] [Range(0.0f, 1f)] private float visibleThreshold = 0.65f;
     // 카메라가 정면이 아닐 때: 모니터를 보고 바로 앉아 누르면 어깨선의 좌우 회전·기울기를 정면으로 저장(config.json)
-    [SerializeField] private Key bodyRecenterKey = Key.F7;
+    [SerializeField] private InputAction bodyRecenterAction = new("Recenter Body", InputActionType.Button, "<Keyboard>/f7");
 
     [Header("팔 놓침")]
     [SerializeField] [Min(0f)] private float armDownDelay = 0.5f;            // 안 보인 뒤 Animator 자세로 가기 시작할 때까지(초)
@@ -110,9 +110,28 @@ public class HumanoidBody : MonoBehaviour
     public float Beta => beta;
     public Quaternion FrontInv => bodyFrontInv;
 
+    private void Awake()
+    {
+        bodyRecenterAction.performed += _ => RecenterBody();
+    }
+
+    // Init 전에는 몸 점이 없으므로 키를 받지 않는다
+    private void OnEnable()
+    {
+        if (owner)
+            bodyRecenterAction.Enable();
+    }
+
+    private void OnDisable()
+    {
+        bodyRecenterAction.Disable();
+    }
+
     public void Init(HumanoidCharacter owner, Animator animator, Quaternion toLocal)
     {
         this.owner = owner;
+        if (enabled)
+            bodyRecenterAction.Enable();
 
         arms = new TrackedBone[Links.Length];
         restDir = new Vector3[Links.Length];
@@ -276,12 +295,6 @@ public class HumanoidBody : MonoBehaviour
         bodyFrontInv = Quaternion.Inverse(front);
         FileIO.SaveBodyFront(front);
         Debug.Log("[Humanoid] 몸 정면을 저장했습니다.");
-    }
-
-    public void HandleKeys(Keyboard keyboard)
-    {
-        if (bodyRecenterKey != Key.None && keyboard[bodyRecenterKey].wasPressedThisFrame)
-            RecenterBody();
     }
 
     // 손목 점이 안 보이면 팔이 멈춰 있으므로 손도 함께 멈춘다(이슈 #2)

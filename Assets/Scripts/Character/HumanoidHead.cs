@@ -9,7 +9,7 @@ public class HumanoidHead : MonoBehaviour
     [SerializeField] private bool applyHead = true;
     [SerializeField] [Range(0f, 1f)] private float neckWeight = 0.4f; // 나머지는 Head
     [SerializeField] [Range(0f, 1f)] private float gameHeadFaceWeight = 1f; // game 캐릭터만. 0이면 에임만 따름(명세 06 a39-1)
-    [SerializeField] private Key headRecenterKey = Key.F8;
+    [SerializeField] private InputAction headRecenterAction = new("Recenter Head", InputActionType.Button, "<Keyboard>/f8");
 
     private TrackedBone neck, head;
     private Quaternion headFrontInv = Quaternion.identity;
@@ -18,9 +18,27 @@ public class HumanoidHead : MonoBehaviour
 
     private HumanoidCharacter owner;
 
+    private void Awake()
+    {
+        headRecenterAction.performed += _ => RecenterHead();
+    }
+
+    private void OnEnable()
+    {
+        if (owner)
+            headRecenterAction.Enable();
+    }
+
+    private void OnDisable()
+    {
+        headRecenterAction.Disable();
+    }
+
     public void Init(HumanoidCharacter owner, Animator animator, Quaternion toLocal)
     {
         this.owner = owner;
+        if (enabled)
+            headRecenterAction.Enable();
         faceFade = FaceLostFade.Find(this);
 
         neck = TrackedBone.Capture(animator.GetBoneTransform(HumanBodyBones.Neck), toLocal);
@@ -44,11 +62,6 @@ public class HumanoidHead : MonoBehaviour
         Debug.Log("[Humanoid] 머리 정면을 저장했습니다.");
     }
 
-    public void HandleKeys(Keyboard keyboard)
-    {
-        if (headRecenterKey != Key.None && keyboard[headRecenterKey].wasPressedThisFrame)
-            RecenterHead();
-    }
 
     public void Apply(Quaternion space)
     {
