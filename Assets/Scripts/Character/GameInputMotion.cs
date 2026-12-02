@@ -16,13 +16,6 @@ public class GameInputMotion : MonoBehaviour
     private static readonly int SpeedHash = Animator.StringToHash("Speed");
 
     [Header("이동 (a9)")]
-    [SerializeField] private MoveKeyMap moveKeys = new MoveKeyMap // 명세 06 a43. 컨트롤러가 move_keys를 보내면 그것으로 바뀐다
-    {
-        forward = new[] { 87 }, // W
-        back = new[] { 83 },    // S
-        left = new[] { 65 },    // A
-        right = new[] { 68 },   // D
-    };
     [SerializeField] [Min(0f)] private float moveSmoothTime = 0.15f; // 목표까지 따라가는 시간 상수(초). 0이면 즉시
 
     [Header("에임 (a10·a11)")]
@@ -44,11 +37,12 @@ public class GameInputMotion : MonoBehaviour
 
     [Header("동작 (a32∼a34)")]
     [SerializeField] [Min(0f)] private float actionFade = 0.15f; // 전환·레이어 가중치 변화 시간(초)
-    [SerializeField] private ActionEntry[] actions = new ActionEntry[0]; // 컨트롤러가 action_keys를 보내면 그것으로 바뀐다
 
-    [Header("구성 교체 (a35·a36)")]
-    [SerializeField] private AnimatorOverrideController[] animSets = new AnimatorOverrideController[0]; // 구성 번호 1 이상 = 목록 순서. 0은 기본 Controller
-    [SerializeField] private SetKeyEntry[] setKeys = new SetKeyEntry[0]; // 컨트롤러가 set_keys를 보내면 그것으로 바뀐다
+    // 아래 네 값은 MotionProfile·저장값을 매니저가 켜기 전에 넣는다(명세 08 c11). 인스펙터 항목이 아니다
+    private MoveKeyMap moveKeys;
+    private ActionEntry[] actions = new ActionEntry[0];
+    private AnimatorOverrideController[] animSets = new AnimatorOverrideController[0]; // 구성 번호 1 이상 = 목록 순서. 0은 기본 Controller
+    private SetKeyEntry[] setKeys = new SetKeyEntry[0];
 
     public enum EActionInput { key, mouse, detect }
     public enum EActionType { once, hold }
@@ -133,6 +127,14 @@ public class GameInputMotion : MonoBehaviour
     private readonly List<DetectState.Change> detectBuffer = new List<DetectState.Change>();
     private readonly HashSet<string> seenDetectGroups = new HashSet<string>(); // 이 캐릭터가 변화를 본 묶음. 처음 본 변화의 Previous는 null로 본다(a42-2)
 
+    public void Configure(AnimatorOverrideController[] animSets, ActionEntry[] actions, SetKeyEntry[] setKeys, MoveKeyMap moveKeys)
+    {
+        this.animSets = animSets;
+        this.actions = actions;
+        this.setKeys = setKeys;
+        this.moveKeys = moveKeys;
+    }
+
     public ActionEntry[] Actions => actionList ?? actions;
     public SetKeyEntry[] SetKeyEntries => setKeyList ?? setKeys;
     public MoveKeyMap MoveKeyEntries => moveKeyList ?? moveKeys;
@@ -160,30 +162,33 @@ public class GameInputMotion : MonoBehaviour
         {
             if (!TryParseActions(value, out ActionEntry[] list))
                 return SocketManager.EConfigResult.Invalid;
-            if (HasCurrent("action_keys"))
-                current.SetActions(list);
+            if (!HasCurrent("action_keys"))
+                return SocketManager.EConfigResult.Handled;
+            current.SetActions(list);
             return SocketManager.EConfigResult.Handled;
         }, () => current ? ActionsToJson(current.Actions) : null);
         SocketManager.RegisterConfigKey("set_keys", value =>
         {
             if (!TryParseSetKeys(value, out SetKeyEntry[] list))
                 return SocketManager.EConfigResult.Invalid;
-            if (HasCurrent("set_keys"))
-                current.SetSetKeys(list);
+            if (!HasCurrent("set_keys"))
+                return SocketManager.EConfigResult.Handled;
+            current.SetSetKeys(list);
             return SocketManager.EConfigResult.Handled;
         }, () => current ? SetKeysToJson(current.SetKeyEntries) : null);
         SocketManager.RegisterConfigKey("move_keys", value =>
         {
             if (!TryParseMoveKeys(value, out MoveKeyMap map))
                 return SocketManager.EConfigResult.Invalid;
-            if (HasCurrent("move_keys"))
-                current.moveKeyList = map;
+            if (!HasCurrent("move_keys"))
+                return SocketManager.EConfigResult.Handled;
+            current.moveKeyList = map;
             return SocketManager.EConfigResult.Handled;
         }, () => current ? MoveKeysToJson(current.MoveKeyEntries) : null);
     }
 
     // 3.6p: 네 방향 모두 있어야 하고 rawcode 0∼255. 빈 배열은 허용
-    private static bool TryParseMoveKeys(JToken value, out MoveKeyMap map)
+    public static bool TryParseMoveKeys(JToken value, out MoveKeyMap map)
     {
         map = default;
         if (value is not JObject obj)
@@ -233,7 +238,7 @@ public class GameInputMotion : MonoBehaviour
     }
 
     // 3.6p: 항목 하나라도 틀리면 목록 전체를 적용하지 않는다
-    private static bool TryParseActions(JToken value, out ActionEntry[] actions)
+    public static bool TryParseActions(JToken value, out ActionEntry[] actions)
     {
         actions = null;
         if (value is not JArray array)
@@ -268,7 +273,7 @@ public class GameInputMotion : MonoBehaviour
     }
 
     // 3.6p: set_keys. 항목 하나라도 틀리면 목록 전체를 적용하지 않는다
-    private static bool TryParseSetKeys(JToken value, out SetKeyEntry[] setKeys)
+    public static bool TryParseSetKeys(JToken value, out SetKeyEntry[] setKeys)
     {
         setKeys = null;
         if (value is not JArray array)

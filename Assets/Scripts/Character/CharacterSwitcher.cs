@@ -1,26 +1,20 @@
-using System;
 using Newtonsoft.Json.Linq;
 using UnityEngine;
 
-// 컨트롤러 키 character로 화면의 캐릭터를 다른 프리팹으로 바꾼다. 명세 08 c1∼c5·c7, 01 §3.6n.
+// 컨트롤러 키 character로 화면의 캐릭터를 다른 프리셋으로 바꾸고, 캐릭터 설정을 저장한다. 명세 08 c1·c3∼c5·c7·c10∼c16, 01 §3.6n.
 // 배치: 씬에 하나. 방송 화면에 아무것도 띄우지 않는다(안전 규칙 1).
 public class CharacterSwitcher : MonoBehaviour
 {
-    [Serializable]
-    public struct Entry
-    {
-        public string id;
-        public GameObject prefab;
-    }
-
-    [SerializeField] private Entry[] characters = new Entry[0];
-    [SerializeField] private string startCharacter; // 비면 목록 첫 항목
-    [SerializeField] private GameObject sceneCharacter; // 씬에 미리 놓은 시작 캐릭터. 비면 startCharacter 프리팹을 이 오브젝트 아래에 만든다
+    [SerializeField] private CharacterPreset[] presets = new CharacterPreset[0];
+    [SerializeField] private string startCharacter; // 저장된 마지막 id가 없거나 목록에 없을 때 쓴다. 비면 목록 첫 항목
+    [SerializeField] private Transform spawnPoint; // 캐릭터를 만들 부모이자 위치·회전. 비우면 이 오브젝트
 
     private static CharacterSwitcher instance;
 
+    private GameObject holder; // 꺼 둔 임시 부모. 여기서 값을 넣은 뒤 spawnPoint로 옮겨야 컴포넌트가 값을 받은 채 초기화된다(c11)
     private GameObject currentObject;
-    private string currentId;
+    private CharacterPreset currentPreset;
+    private bool rootLocked = true; // 전역 값(c14)
 
     private void Awake()
     {
@@ -35,60 +29,120 @@ public class CharacterSwitcher : MonoBehaviour
 
     private void Start()
     {
-        if (characters.Length == 0)
+        int index = -1;
+        if (!string.IsNullOrEmpty(startCharacter))
         {
-            Debug.LogWarning("[캐릭터] 캐릭터 목록이 비어 있습니다.");
-            return;
+            index = IndexOf(startCharacter);
+            if (index < 0)
+                Debug.LogWarning("[캐릭터] startCharacter가 목록에 없어 첫 항목을 씁니다.");
         }
-
-        int index = string.IsNullOrEmpty(startCharacter) ? 0 : IndexOf(startCharacter);
+        if (index < 0)
+            index = FirstValid();
         if (index < 0)
         {
-            Debug.LogWarning("[캐릭터] startCharacter가 목록에 없어 첫 항목을 씁니다.");
-            index = 0;
+            Debug.LogWarning("[캐릭터] 사용할 수 있는 CharacterPreset(id·모델·모션 구성)이 목록에 없습니다.");
+            return;
         }
-        currentId = characters[index].id;
-        currentObject = sceneCharacter ? sceneCharacter : Instantiate(characters[index].prefab, transform);
+        Spawn(presets[index]);
     }
 
     private int IndexOf(string id)
     {
-        for (int i = 0; i < characters.Length; i++)
-            if (characters[i].id == id && characters[i].prefab)
+        for (int i = 0; i < presets.Length; i++)
+            if (presets[i] && presets[i].IsValid && presets[i].Id == id)
                 return i;
         return -1;
     }
 
-    // 지금 캐릭터를 없애고 새 프리팹을 같은 부모·위치·회전에 만든다(c3). 같은 id면 아무것도 하지 않는다
+    private int FirstValid()
+    {
+        for (int i = 0; i < presets.Length; i++)
+            if (presets[i] && presets[i].IsValid)
+                return i;
+        return -1;
+    }
+
+    // 컴포넌트가 초기화되기 전(꺼 둔 부모 아래)에 에셋·저장값을 넣고 spawnPoint 아래로 옮겨 켠다(c3·c11)
+    private void Spawn(CharacterPreset preset)
+    {
+        if (!holder)
+        {
+            holder = new GameObject("CharacterHolder");
+            holder.SetActive(false);
+            holder.transform.SetParent(transform, false);
+        }
+
+        GameObject obj = Instantiate(preset.Model, holder.transform);
+        Configure(obj, preset);
+
+        Transform t = obj.transform;
+        t.localPosition = Vector3.zero;
+        t.localRotation = preset.Model.transform.rotation; // 프리팹 자신의 방향(예: y 180°)은 spawnPoint 기준으로 유지
+        t.SetParent(spawnPoint ? spawnPoint : transform, false);
+
+        currentObject = obj;
+        currentPreset = preset;
+    }
+
+    // 명세 08 c11: 에셋 값을 넣는다
+    private void Configure(GameObject obj, CharacterPreset preset)
+    {
+        MotionProfile profile = preset.Motion;
+
+        Animator animator = obj.GetComponent<Animator>();
+        if (animator && profile.Controller)
+            animator.runtimeAnimatorController = profile.Controller;
+
+        HumanoidCharacter character = obj.GetComponent<HumanoidCharacter>();
+        if (character)
+            character.SetMode(profile.Mode);
+
+        HumanoidRoot root = obj.GetComponent<HumanoidRoot>();
+        if (root)
+            root.Configure(rootLocked);
+
+        GameInputMotion motion = obj.GetComponent<GameInputMotion>();
+        if (!motion)
+            return;
+        if (profile.Mode != ECharacterMode.game)
+        {
+            motion.enabled = false; // 대화 캐릭터는 게임 입력을 쓰지 않는다(명세 06 a6)
+            return;
+        }
+        motion.Configure(
+            profile.AnimSets,
+            profile.Actions, profile.SetKeys, profile.MoveKeys);
+    }
+
+    // 지금 캐릭터를 없애고 새로 만든다(c3). 같은 id면 아무것도 하지 않는다. 없는 id면 false
     private bool TrySwitch(string id)
     {
         int index = IndexOf(id);
         if (index < 0)
             return false;
-        if (id == currentId)
+        if (currentPreset && currentPreset.Id == id)
             return true;
 
-        Transform parent = transform;
-        Vector3 position = transform.position;
-        Quaternion rotation = transform.rotation;
+        string oldId = currentPreset ? currentPreset.Id : null;
         if (currentObject)
         {
-            parent = currentObject.transform.parent;
-            position = currentObject.transform.position;
-            rotation = currentObject.transform.rotation;
             // 비활성화로 OnDisable(Current 해제)을 지금 일으킨 뒤 없앤다. Destroy는 프레임 끝이라 새 캐릭터와 겹치지 않게 한다
             currentObject.SetActive(false);
             Destroy(currentObject);
         }
-
-        string oldId = currentId;
-        currentObject = Instantiate(characters[index].prefab, position, rotation, parent);
-        currentId = id;
+        Spawn(presets[index]);
         Debug.Log($"[캐릭터] {oldId} → {id}");
         return true;
     }
 
-    // 명세 01 §3.6n·3.6r. 저장하지 않는다(3.6l). 같은 config.set 안에서 먼저 처리한다(08 c5)
+    // 명세 08 c14: 전역 값. 캐릭터를 만들 때 넣는다
+    public static void SetRootLocked(bool locked, bool save = false)
+    {
+        if (instance)
+            instance.rootLocked = locked;
+    }
+
+    // 명세 01 §3.6n·3.6r. 같은 config.set 안에서 먼저 처리한다(08 c5)
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
     private static void RegisterConfigKeys()
     {
@@ -98,6 +152,6 @@ public class CharacterSwitcher : MonoBehaviour
             if (id == null || !instance || !instance.TrySwitch(id))
                 return SocketManager.EConfigResult.Invalid;
             return SocketManager.EConfigResult.Handled;
-        }, () => instance && instance.currentId != null ? (JToken)instance.currentId : null, first: true);
+        }, () => instance && instance.currentPreset ? (JToken)instance.currentPreset.Id : null, first: true);
     }
 }

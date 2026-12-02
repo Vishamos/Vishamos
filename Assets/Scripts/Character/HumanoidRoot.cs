@@ -10,7 +10,6 @@ public class HumanoidRoot : MonoBehaviour
     [SerializeField] private Transform rootTarget; // 비우면 루트 위치를 쓰지 않는다
     [SerializeField] private Vector3 rootScale = Vector3.one; // 축별 이동 배율. 0이면 그 축 이동을 끈다
     [SerializeField] private InputAction recenterAction = new("Recenter Root", InputActionType.Button, "<Keyboard>/f9"); // Vishamos 창에 포커스가 있을 때만 받는다
-    [SerializeField] private bool lockRoot = true;            // 루트 이동 막기(xyz 전체). 기본 고정
     [SerializeField] private InputAction lockRootAction = new("Lock Root", InputActionType.Button, "<Keyboard>/f10");
     [SerializeField] [Min(0f)] private float rootDeadZone = 0.1f;      // 목표에서 이만큼(m, 배율 적용 후) 벗어나야 목표를 옮긴다. 작은 흔들림을 버림
     [SerializeField] [Min(0.01f)] private float rootSmoothTime = 0.3f; // 목표까지 따라가는 시간(초)
@@ -26,12 +25,19 @@ public class HumanoidRoot : MonoBehaviour
     private Vector3 rootMoveVelocity; // SmoothDamp 내부 속도
 
     private HumanoidBody body;
+    private bool lockRoot = true; // 루트 이동 막기(xyz 전체). 매니저가 켜기 전에 전역 값을 넣는다(명세 08 c14)
 
     public bool Locked
     {
         get => lockRoot;
-        set => lockRoot = value;
+        set
+        {
+            lockRoot = value;
+            CharacterSwitcher.SetRootLocked(value);
+        }
     }
+
+    public void Configure(bool locked) => lockRoot = locked;
 
     private bool ready;
 

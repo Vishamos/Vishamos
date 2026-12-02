@@ -16,8 +16,7 @@ public class HumanoidCharacter : MonoBehaviour
     // 매 화면 프레임 뼈 회전을 목표 쪽으로 이 시간 상수(초)로 따라가게 한다. 0이면 끔. 지연이 대략 이만큼 늘어난다
     [SerializeField] [Range(0f, 0.2f)] private float poseSmoothTime = 0.05f;
 
-    [Header("캐릭터 모드 (명세 06 a5·a6)")]
-    [SerializeField] private ECharacterMode characterMode = ECharacterMode.tracking; // 대화 캐릭터 tracking, 게임 캐릭터 game. 실행 중에 바꾸지 않는다
+    private ECharacterMode characterMode = ECharacterMode.tracking; // 매니저가 MotionProfile의 모드를 켜기 전에 넣는다. 실행 중에 바꾸지 않는다(명세 06 a5, 08 c11)
 
     private HumanoidBody body;
     private HumanoidHead head;
@@ -33,6 +32,7 @@ public class HumanoidCharacter : MonoBehaviour
     private float poseLerp = 1f; // 이번 프레임의 보간 비율 (LateUpdate에서 계산)
 
     public ECharacterMode Mode => characterMode;
+    public void SetMode(ECharacterMode mode) => characterMode = mode;
     public float UpperWeightLimit => upperWeightLimit;
     public float PoseLerp => poseLerp;
     public bool HasController => animator.runtimeAnimatorController != null;
@@ -182,8 +182,9 @@ public class HumanoidCharacter : MonoBehaviour
         {
             if (value.Type != JTokenType.Boolean)
                 return SocketManager.EConfigResult.Invalid;
-            if (HasCurrent("root_locked"))
-                Current.RootLocked = (bool)value;
+            if (!HasCurrent("root_locked"))
+                return SocketManager.EConfigResult.Handled;
+            Current.RootLocked = (bool)value;
             return SocketManager.EConfigResult.Handled;
         }, () => Current ? (JToken)Current.RootLocked : null);
         SocketManager.RegisterConfigKey("away", value =>
