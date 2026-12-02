@@ -21,10 +21,6 @@ public class GameInputReceiver : SingletonMonoBehaviour<GameInputReceiver>
     [SerializeField] private float stopSeconds = 0.1f;
     [SerializeField] private float minIntervalSeconds = 0.02f;
 
-    [Header("임시 진단 (명세 07 4.5l-1, 진단 끝나면 삭제)")]
-    [SerializeField] private bool logKeyEvents = false;
-    [SerializeField] private int[] logAlwaysKeys = { 87, 65, 83, 68 }; // 버튼과 관계없이 항상 남기는 이동 키 rawcode(W·A·S·D)
-
     // 마우스 속도: 게임컴 화면 px/초, x 오른쪽 +, y 아래 +
     public Vector2 MouseVelocity { get; private set; }
     // 이번 프레임에 받은 휠 방향 합. 음수 = 아래로 굴림
@@ -96,8 +92,6 @@ public class GameInputReceiver : SingletonMonoBehaviour<GameInputReceiver>
 
     public void OnKey(int rawcode, bool down)
     {
-        if (logKeyEvents && (anyButtonHeld || IsAlwaysLogKey(rawcode)))
-            UnityEngine.Debug.Log($"[GameInput] key {(down ? "down" : "up")} rawcode={rawcode} ignored={!InKeyRange(rawcode) || keyState[rawcode] == down}");
         if (!InKeyRange(rawcode))
             return; // 4.5a
         Apply(keyState, keyDown, keyUp, rawcode, down);
@@ -105,33 +99,9 @@ public class GameInputReceiver : SingletonMonoBehaviour<GameInputReceiver>
 
     public void OnButton(int button, bool down)
     {
-        if (logKeyEvents)
-            UnityEngine.Debug.Log($"[GameInput] button {(down ? "down" : "up")} {button} ignored={!InButtonRange(button) || buttonState[button] == down}");
         if (!InButtonRange(button))
             return; // 4.5b
         Apply(buttonState, buttonDown, buttonUp, button, down);
-    }
-
-    // 임시 진단(명세 07 4.5l-1, 진단 끝나면 삭제): 마우스 버튼이 눌린 동안에만 키를 로그에 남긴다
-    private bool IsAlwaysLogKey(int rawcode)
-    {
-        if (logAlwaysKeys == null)
-            return false;
-        for (int i = 0; i < logAlwaysKeys.Length; i++)
-            if (logAlwaysKeys[i] == rawcode)
-                return true;
-        return false;
-    }
-
-    private bool anyButtonHeld
-    {
-        get
-        {
-            for (int i = 1; i < ButtonCount; i++)
-                if (buttonState[i])
-                    return true;
-            return false;
-        }
     }
 
     // 4.5d: 상태가 이미 같으면 무시한다
