@@ -104,6 +104,7 @@
 | `config.get` | 11 → 41 | 아래 키 전체. 예: `{"reconnect_sec":3,"register_timeout_sec":10}` |
 | `config.set` | 41 → 11 | 바꿀 키만 |
 | `log` | 11 → 41 | `{"level":"error"\|"warn"\|"info","message":"<로그 줄>","time":<Unix ms>}` |
+| `detect.state` | 41 → 11 | `{"group":"<묶음 이름>","value":"<보낼 값>"\|null}` (3.6s) |
 
 | 키 | 형식·허용 범위 | `config.json` 키 | 적용 시점 |
 |---|---|---|---|
@@ -115,7 +116,7 @@
 
 | # | 내용 | 구분 | 근거 |
 |---|---|---|---|
-| 3.6a | `from`이 41이고 `type`이 `config.get`·`config.set`인 텍스트만 처리한다. 연결됨 상태에서만 처리한다. | 확정 | Synapse §5b, VishasBody §6.1 선례 |
+| 3.6a | `from`이 41이고 `type`이 `config.get`·`config.set`·`detect.state`(3.6s)인 텍스트만 처리한다. 연결됨 상태에서만 처리한다. | 확정 | Synapse §5b, VishasBody §6.1 선례 |
 | 3.6b | 키 이름은 VishasBody §6.2와 같은 소문자·밑줄 형식으로 한다. 서버 주소·포트, 정면 보정 값(`FaceFront`·`BodyFront`)은 키에 넣지 않는다. | 확정(대화) | 안전 규칙 2, 2026-11-29. 기기끼리 같은 형식이면 컨트롤러 화면이 같아짐 |
 | 3.6c | `config.set`: 모르는 키는 무시한다. 범위를 벗어난 키는 적용하지 않고 `log` warn `[설정] <키> 값이 잘못됨`을 보내며, 같은 메시지의 나머지 키는 적용한다. 적용한 값은 `config.json`에 저장한다(읽지 못한 설정 파일은 덮어쓰지 않음, `FileIO`와 같음). 처리 뒤 `config.get` 답과 같은 형식으로 현재 값을 41에 보낸다. | 확정 | Synapse §5b, VishasBody §6.2 선례 |
 | 3.6d | `log`로 보내는 것은 연동·상태 변경만: 상태 전환(3.1a, `info`, 끊김 이유 포함), 재시도 중단(3.2f, `error`), 서버 에러(3.4d, `warn`. 3.6g 제외), 설정 오류(3.6c `warn`, 설정 파일을 읽지 못함·주소 없음 2.4 `error`), 보정 실패(3.6j·3.6k `warn`), `body_stats`를 켰을 때의 Body 수신 통계(07 4.3j, `info`), 동작 목록의 레이어·상태 이름이 Controller에 없음(06 a28)·구성 번호가 캐릭터 `animSets`에 없음(06 a35)(`warn`, 항목마다 한 줄, 연결 뒤 받은 목록일 때. 키 코드는 넣지 않음). Unity 로그를 통째로 넘기지 않고, 이 지점에서 Unity 로그와 같은 문장을 따로 보낸다. 캐릭터·그 밖의 앱 로그는 Unity 로그에서 본다. | 확정(대화) | 2026-11-30. a28 이름 경고 추가 2026-12-02(preset 오타를 방송 중 알 수 있게) |
@@ -129,10 +130,11 @@
 | 3.6k | 캐릭터가 없으면 `recenter`·`root_locked`는 적용하지 않고 `log` warn `[설정] 캐릭터가 없어 <키>를 처리하지 못함`을 보내며, `config.get` 답에서 `root_locked`를 뺀다. | 해석 | 캐릭터 교체·로딩 중 |
 | 3.6l | 보정 키만 있는 `config.set`은 `config.json`을 다시 쓰지 않는다. | 해석 | 저장할 값이 없음 |
 | 3.6o | 모션 키(명세 06): `away` = `true`/`false`(수동 자리비움, 06 a15). `tracking` 캐릭터에서만 적용하고 `game` 캐릭터면 06 a38. `config.get` 답에 있고(캐릭터가 있을 때만, 3.6k와 같음) 저장하지 않으며 시작 값 `false`. 범위 밖이면 3.6c. 보정 키처럼 이 키만 있는 `config.set`은 `config.json`을 다시 쓰지 않는다(3.6l). 옛 `upper_mode`는 없앤다(모드는 캐릭터로 정함, 06 a5) | 확정(대화) | 2026-12-01 승인. 2026-12-01 06 재작성에 맞춤 |
-| 3.6p | 게임 입력 목록(명세 06 a34·a35): `action_keys` = 배열, 항목 `{"input":"key"\|"mouse","code":<정수>,"layer":"<레이어 이름>","state":"<상태 이름>","type":"once"\|"hold"}`. `set_keys` = 배열, 항목 `{"input":"key"\|"mouse","code":<정수>,"set":<정수>}`. `key`는 code 0∼255, `mouse`는 1∼5, set은 0 이상. 빈 배열 허용. 형식이 틀린 항목이 하나라도 있으면 그 목록 전체를 적용하지 않고 3.6c(이름이 Controller에 없는 것은 형식 오류가 아니라 06 a28 경고). 캐릭터가 없으면 3.6c `[설정] 캐릭터가 없어 <키>를 처리하지 못함`, 게임 캐릭터가 아니면(대화 캐릭터) `[설정] 게임 캐릭터가 없어 <키>를 처리하지 못함`(warn). `config.get` 답에 있고(게임 캐릭터가 있을 때만), 저장하지 않으며 시작 값은 캐릭터 인스펙터 목록. 이 키만 있는 `config.set`은 `config.json`을 다시 쓰지 않는다(3.6l). 옛 `stance_keys`는 `set_keys`로 바뀐다 | 확정(대화) | 2026-12-01 승인. 2026-12-01 06 재작성에 맞춤. preset 목록은 컨트롤러가 가짐. 2026-12-02 대화 캐릭터 경고·구성 번호 경고 추가(qa) |
+| 3.6p | 게임 입력 목록 `action_keys`·`set_keys`·`move_keys`(명세 06 a34·a35·a43, 아래 규칙은 셋 모두 같음): `action_keys` = 배열, 항목 `{"input":"key"\|"mouse","code":<정수>,"layer":"<레이어 이름>","state":"<상태 이름>","type":"once"\|"hold"}`. `set_keys` = 배열, 항목 `{"input":"key"\|"mouse","code":<정수>,"set":<정수>}`. `key`는 code 0∼255, `mouse`는 1∼5, set은 0 이상. 두 목록 모두 항목의 입력 부분을 `{"input":"detect","group":"<문자열, 1자 이상>","value":<문자열\|null>}`(선택 `"from":<문자열\|null>`, `code` 없음)로도 쓸 수 있다(06 a41·a42). `move_keys` = `{"forward":[<정수>…],"back":[…],"left":[…],"right":[…]}`, 각 rawcode 0∼255, 빈 배열 허용, 네 방향 모두 있어야 한다(06 a43). 빈 배열 허용. 형식이 틀린 항목이 하나라도 있으면 그 목록 전체를 적용하지 않고 3.6c(이름이 Controller에 없는 것은 형식 오류가 아니라 06 a28 경고). 캐릭터가 없으면 3.6c `[설정] 캐릭터가 없어 <키>를 처리하지 못함`, 게임 캐릭터가 아니면(대화 캐릭터) `[설정] 게임 캐릭터가 없어 <키>를 처리하지 못함`(warn). `config.get` 답에 있고(게임 캐릭터가 있을 때만), 저장하지 않으며 시작 값은 캐릭터 인스펙터 목록. 이 키만 있는 `config.set`은 `config.json`을 다시 쓰지 않는다(3.6l). 옛 `stance_keys`는 `set_keys`로 바뀐다 | 확정(대화) | 2026-12-01 승인. 2026-12-01 06 재작성에 맞춤. preset 목록은 컨트롤러가 가짐. 2026-12-02 대화 캐릭터 경고·구성 번호 경고 추가(qa). 2026-12-02 `detect` 입력·`move_keys` 추가(Vishamos-#10 대화, 형식은 AI 제안 승인) |
 | 3.6n | 캐릭터 전환: `config.set`의 `character` 키(명세 08 c4). 공간 전환은 보류 유지(재개: 전환할 공간이 2개 이상 생긴 뒤) | 확정(대화) | 2026-12-01 승인. 2026-12-01 캐릭터가 2개(대화·게임)가 됨 |
 | 3.6q | 의상: `config.set`의 `outfit` 키 = 의상 id 문자열(명세 08 c6). `config.get` 답에 있고(캐릭터가 있을 때만), 저장하지 않으며 시작 값은 캐릭터 인스펙터 `startOutfit`. 목록에 없는 id면 3.6c. 이 키만 있는 `config.set`은 `config.json`을 다시 쓰지 않는다(3.6l) | 확정(대화) | 2026-12-02 승인 |
-| 3.6r | 설정 키 처리 구조(코드): `SocketManager`는 접속·수신·메시지 종류별 분기와 `config.get`·`config.set`의 공통 처리(3.6a∼3.6c·3.6l, 결과 `log`, 답 송신)만 한다. 키별 처리(값 검사·해석·적용·`config.get` 답에 넣을 현재 값)는 그 기능 쪽이 키 이름으로 등록한 처리기가 한다(예: `action_keys`·`set_keys`·`away`는 각 기능 컴포넌트, `reconnect_sec`·`register_timeout_sec`는 `SocketManager` 자신). 새 키를 더할 때 `SocketManager`를 고치지 않아도 되는 것이 완료 기준이다(다음 키: `detect.state` Vishamos-#10, `character`·`outfit` 08). 컨트롤러에 보이는 동작(키 이름, 값 형식, 결과 `log` 문구·레벨, `config.get` 답 내용, `config.json` 저장 여부)은 바꾸지 않는다 | 확정(대화) | 2026-12-02 사용자 "SocketManager 분리 진행" |
+| 3.6r | 설정 키 처리 구조(코드): `SocketManager`는 접속·수신·메시지 종류별 분기와 `config.get`·`config.set`의 공통 처리(3.6a∼3.6c·3.6l, 결과 `log`, 답 송신)만 한다. 키별 처리(값 검사·해석·적용·`config.get` 답에 넣을 현재 값)는 그 기능 쪽이 키 이름으로 등록한 처리기가 한다(예: `action_keys`·`set_keys`·`away`는 각 기능 컴포넌트, `reconnect_sec`·`register_timeout_sec`는 `SocketManager` 자신). 새 키를 더할 때 `SocketManager`를 고치지 않아도 되는 것이 완료 기준이다(다음 키: `move_keys` 06 a43, `character`·`outfit` 08). `config.get`·`config.set`이 아닌 41의 메시지 종류(`detect.state`, 3.6s)도 같은 방식으로 그 기능이 `type` 이름으로 처리기를 등록하고, `SocketManager`는 `data`를 넘기기만 한다. 컨트롤러에 보이는 동작(키 이름, 값 형식, 결과 `log` 문구·레벨, `config.get` 답 내용, `config.json` 저장 여부)은 바꾸지 않는다 | 확정(대화) | 2026-12-02 사용자 "SocketManager 분리 진행". 메시지 종류 등록은 AI 제안(2026-12-02 승인) |
+| 3.6s | 화면 감지 결과 `detect.state`(41 → 11): `data` 형식과 보내는 때는 `Vishamos/VishasController:docs/tech_spec/08_screen_detect.md` §4.11, §5.5∼5.7, §6 @1114720가 기준이다(Synapse 규약 §5f에는 `type`·방향만 있음, VishaSynapse-#20). Vishamos는 묶음(`group`)마다 마지막 값을 보관하고, 값이 바뀌면 06 a42대로 감지 입력으로 쓴다. 캐릭터 모드와 관계없이 보관만은 하고, 쓰는 것은 게임 캐릭터의 목록(06 a41)뿐이다. `data`가 객체가 아니거나 `group`이 1자 이상 문자열이 아니거나 `value`가 문자열·`null`이 아니면 그 메시지를 버리고 Unity 로그에 처음 한 번만 경고한다(07 4.5m와 같은 방식). 답장은 보내지 않고, 컨트롤러 `log`로도 보내지 않는다(자주 오는 상태 값이라 3.6d 대상 아님). 묶음 이름·값을 로그에 남기지 않는다 | AI 제안 | 2026-12-02 승인. 받는 형식은 Vishamos-#10. 모르는 `group`·`value` 무시는 06 a42-3 |
 
 ---
 
@@ -184,4 +186,5 @@
 | §3.6m 컨트롤러 log의 예외 문장 제한 | 구현(컴파일 확인). 예외로 끊기면 컨트롤러에는 `연결 예외 <예외 종류>`, 서버 에러 message는 200자. 서버 종료 설명·404 중단 이유 안의 서버 문장은 자르지 않음 | `4da206d` |
 | §3.6p `action_keys`·`set_keys`, §3.6d 동작 이름 경고 | 구현(컴파일 확인, 실행 미확인). 항목 하나라도 틀리면 전체 거부 `[설정] <키> 값이 잘못됨`. 캐릭터가 없으면 `[설정] 캐릭터가 없어 <키>를 처리하지 못함`, tracking 캐릭터면 `[설정] 게임 캐릭터가 없어 <키>를 처리하지 못함`. `config.get`에는 game 캐릭터가 있을 때만 넣음. 이름·구성 번호 경고는 연결 뒤 받은 목록이면 컨트롤러 warn도 | `de8ee11`, `49aa26c` |
 | §3.4i 수신을 프레임 수와 분리 | 완료. 2026-12-01 사용자 확인: 1시간 이상 실행해도 기본 지연 외 지연 증가 없음. 수신은 `Task.Run` 백그라운드, 바이너리는 송신원별 최신 버퍼(lock), 텍스트는 `ConcurrentQueue`, `Update`에서 꺼냄. 연결 상태 확인은 꺼낼 때, 연결이 끝나면 남은 데이터를 비움. `OnChangeFrameID`는 프레임당 최대 1회 | `efcfc5d` |
+| §3.6s `detect.state` 수신, §3.6r 메시지 종류 처리기, §3.6p `detect` 입력·`move_keys` | 미구현 | |
 | §3.6r 설정 키 처리기 등록(`SocketManager.RegisterConfigKey`, 기능 쪽 `[RuntimeInitializeOnLoadMethod]` 정적 등록, `ICalibration` 삭제) | 구현(컴파일 확인, 실행 미확인). `config.get` 답의 키 순서는 앞 두 키 외에 바뀔 수 있음(JSON이라 의미 없음으로 봄) | `f5997fa` |

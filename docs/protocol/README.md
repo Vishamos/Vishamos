@@ -5,7 +5,7 @@ Vishamos(버추얼 캐릭터, 시그니처 11)가 컨트롤러(VishasController,
 - 기준: 기술 명세 [`docs/tech_spec/01_synapse_link.md`](../tech_spec/01_synapse_link.md) §3.1, §3.6. 이 문서는 컨트롤러가 지킬 부분만 옮긴 것이다. 둘이 다르면 명세가 맞고, 이 문서를 고친다.
 - 접속·등록·헤더 `[to, from]`·에러 규칙과 `config.get`·`config.set`·`log`의 `type`·`data` 형식은 VishaSynapse 프로토콜(`Vishamos/VishaSynapse`의 `docs/protocol/README.md`) §5b를 따른다. 이 문서는 Vishamos가 쓰는 키와 동작이다.
 - 상태: 구현됨(2026-11-30), 컨트롤러 연동 실행 확인 전.
-- 갱신: 2026-11-30 (처음 작성, `body_stats` 추가), 2026-12-01 (§2 `upper_mode`·`away`·`stance_keys`), 2026-12-01 (§2 `character`·`action_keys`·`set_keys` 추가, `upper_mode`·`stance_keys` 삭제), 2026-12-02 (§2 `outfit` 추가, warn에 동작 이름·구성 번호 없음, 대화 캐릭터 경고 추가)
+- 갱신: 2026-11-30 (처음 작성, `body_stats` 추가), 2026-12-01 (§2 `upper_mode`·`away`·`stance_keys`), 2026-12-01 (§2 `character`·`action_keys`·`set_keys` 추가, `upper_mode`·`stance_keys` 삭제), 2026-12-02 (§2 `outfit` 추가, warn에 동작 이름·구성 번호 없음, 대화 캐릭터 경고 추가), 2026-12-02 (§1 `detect.state`, §2 `move_keys`·`"input":"detect"`, §2.2 추가)
 
 ---
 
@@ -16,8 +16,9 @@ Vishamos(버추얼 캐릭터, 시그니처 11)가 컨트롤러(VishasController,
 | 11 → 41 | `config.get` | §2 키 중 읽을 수 있는 것 전체 (예: `{"reconnect_sec":3,"register_timeout_sec":10,"root_locked":true}`) |
 | 41 → 11 | `config.set` | 바꿀 키만. 처리 뒤 Vishamos가 `config.get` 답과 같은 형식으로 현재 값을 보낸다 |
 | 11 → 41 | `log` | `{"level": "error"\|"warn"\|"info", "message": "<로그 줄>", "time": <Unix ms>}` (§3) |
+| 41 → 11 | `detect.state` | `{"group": "<묶음 이름>", "value": "<보낼 값>"\|null}` (§2.2). 답장 없음 |
 
-- Vishamos는 Synapse에 등록된 상태(연결성공)에서, `from`이 41이고 `type`이 `config.get`·`config.set`인 JSON만 처리한다. 다른 메시지는 무시한다.
+- Vishamos는 Synapse에 등록된 상태(연결성공)에서, `from`이 41이고 `type`이 `config.get`·`config.set`·`detect.state`인 JSON만 처리한다. 다른 메시지는 무시한다.
 - 모르는 키는 무시한다. **서버 주소·포트와 정면 보정 값은 키에 없다**(읽기·쓰기 모두 불가). 서버 주소를 바꾸려면 Vishamos PC의 `%LOCALAPPDATA%/VishaSTD/vishamos/config.json`을 직접 고친다.
 
 ## 2. 키
@@ -32,11 +33,13 @@ Vishamos(버추얼 캐릭터, 시그니처 11)가 컨트롤러(VishasController,
 | `away` | `true`/`false`. 수동 자리비움(자리비움 동작 재생). `false`면 자동 판정(얼굴·몸이 10초 넘게 안 잡힘)으로 돌아감. 트래킹(대화) 캐릭터에서만 동작하고, 게임 캐릭터면 적용하지 않고 log warn `[설정] 이 캐릭터는 away를 쓰지 않음` | 캐릭터가 있을 때만 | 저장 안 함. 켤 때 `false` | 바로 |
 | `action_keys` | 배열. 항목 `{"input":"key"\|"mouse","code":정수,"layer":"레이어 이름","state":"상태 이름","type":"once"\|"hold"}`: 게임컴 입력(키보드 rawcode 0∼255, 마우스 버튼 1∼5)을 누르면 캐릭터 Animator의 그 레이어·상태 동작을 재생. `once`는 끝나면, `hold`는 입력을 떼면 원래 상태로 돌아감. 게임 캐릭터에서만 동작. 형식이 틀린 항목이 하나라도 있으면 전체 거부(이름이 Animator에 없는 항목은 그 항목만 건너뛰고 log warn) | 캐릭터가 있을 때만 | 저장 안 함. 켤 때 캐릭터 인스펙터 값 | 바로 |
 | `set_keys` | 배열. 항목 `{"input":"key"\|"mouse","code":정수,"set":정수}`: 입력을 누르면 애니메이션 구성(0 기본, 1 이상은 캐릭터에 등록된 구성. 예: 맨손·검·총)으로 바뀌고 다른 구성 키까지 유지. 게임 캐릭터에서만 동작. 항목 하나라도 범위 밖이면 전체 거부 | 캐릭터가 있을 때만 | 저장 안 함. 켤 때 캐릭터 인스펙터 값 | 바로 |
+| `move_keys` | 객체 `{"forward":[정수…],"back":[…],"left":[…],"right":[…]}`: 방향마다 게임컴 키보드 rawcode(0∼255) 목록. 그중 하나라도 누르면 그 방향으로 이동. 빈 배열인 방향은 쓰지 않음(예: 좌우만 쓰는 게임). 네 방향 모두 있어야 함. 게임 캐릭터에서만 동작. 하나라도 범위 밖이면 전체 거부 | 캐릭터가 있을 때만 | 저장 안 함. 켤 때 캐릭터 인스펙터 값(기본 WASD) | 바로 |
 | `body_stats` | `true`/`false`. Body 수신 통계 로그(§3.1) | 있음 | 저장 안 함. 켤 때 `false` | 바로 |
 
 - 값이 형식·범위를 벗어난 키는 적용하지 않고 log warn `[설정] <키> 값이 잘못됨`을 보낸다. 같은 메시지의 나머지 키는 적용한다.
-- 캐릭터가 없으면(교체·로딩 중) `root_locked`·`recenter`·`outfit`·`away`·`action_keys`·`set_keys`는 적용하지 않고 log warn `[설정] 캐릭터가 없어 <키>를 처리하지 못함`을 보낸다. 대화 캐릭터에 `action_keys`·`set_keys`를 보내면 `[설정] 게임 캐릭터가 없어 <키>를 처리하지 못함`.
-- 게임 preset을 고를 때는 `character`와 `action_keys`·`set_keys`를 같은 `config.set`에 함께 보낸다. `outfit`도 함께 보낼 수 있다. Vishamos는 `character`를 먼저 처리한다. 목록의 레이어·상태 이름은 그 캐릭터의 Animator에 맞춰져 있어야 한다.
+- 캐릭터가 없으면(교체·로딩 중) `root_locked`·`recenter`·`outfit`·`away`·`action_keys`·`set_keys`·`move_keys`는 적용하지 않고 log warn `[설정] 캐릭터가 없어 <키>를 처리하지 못함`을 보낸다. 대화 캐릭터에 `action_keys`·`set_keys`·`move_keys`를 보내면 `[설정] 게임 캐릭터가 없어 <키>를 처리하지 못함`.
+- `action_keys`·`set_keys` 항목의 입력 부분(`"input":"key"|"mouse","code":정수`)은 화면 감지로 바꿀 수 있다: `{"input":"detect","group":"묶음 이름","value":"보낼 값"|null}`, 선택 `"from":"보낼 값"|null`(§2.2).
+- 게임 preset을 고를 때는 `character`와 `action_keys`·`set_keys`·`move_keys`를 같은 `config.set`에 함께 보낸다. `outfit`도 함께 보낼 수 있다. Vishamos는 `character`를 먼저 처리한다. 목록의 레이어·상태 이름은 그 캐릭터의 Animator에 맞춰져 있어야 한다.
 - `root_locked`는 Vishamos 창의 F10으로도 바뀐다. 컨트롤러 화면은 `config.get`으로 다시 읽어 맞춘다.
 
 ### 2.1 보정 (`recenter`)
@@ -48,6 +51,18 @@ Vishamos(버추얼 캐릭터, 시그니처 11)가 컨트롤러(VishasController,
 
 - 실행하지 못하면 log warn을 보낸다(§3). 성공은 따로 알리지 않는다.
 - 키 배치(어떤 단축키에 어떤 기능)는 컨트롤러 전역 단축키가 맡는다. Vishamos의 F7∼F10은 Vishamos 창에 포커스가 있을 때만 받는 예비 키다.
+
+### 2.2 화면 감지 입력 (`detect.state`, `"input":"detect"`) — 구현 전
+- `detect.state`의 `data` 형식과 보내는 때는 VishasController 명세 08 §4.11, §5.5∼5.7, §6이 기준이다. Vishamos는 묶음마다 마지막 값을 보관만 하고, 답장·log는 보내지 않는다. 형식이 틀린 메시지는 버린다.
+- 묶음 값이 바뀌면 `"input":"detect"` 항목을 키처럼 본다.
+  - 값이 항목의 `value`로 바뀐 순간 = 누름. `from`이 있으면 직전 값이 `from`일 때만.
+  - 값이 `value`에서 다른 값(`null` 포함)으로 바뀐 순간 = 뗌.
+  - 그다음은 키와 같다: `once`는 누름에 한 번, `hold`는 누름부터 뗌까지, `set_keys`는 누름에 구성 교체.
+  - 같은 값이 다시 오면 아무것도 하지 않는다. 대응 항목이 없는 묶음·값은 무시한다.
+- 감지 없음(`null`)일 때의 동작은 `"value":null` 항목으로 preset이 정한다(예: `Equip` `null` → `set` 0). 없으면 구성은 그대로다.
+- 감지 멈춤도 `null`이므로, `null`로 바뀔 때 재생하는 `once`는 게임 장면을 나갈 때도 한 번 재생될 수 있다. `from`으로 좁힌다(예: 스킬 활성 표시가 사라지면 사용 동작: `"value":null,"from":"Ready","type":"once"`).
+- 모든 묶음은 `null`에서 시작한다. Vishamos의 Synapse 연결이 끊기거나 캐릭터를 바꾸면 `null`로 돌아간다. 컨트롤러가 다시 접속하면 현재 값을 다시 보내면 된다.
+- 같은 기능에 키와 감지를 함께 걸어도 된다. 나중에 들어온 쪽을 따른다.
 
 ## 3. 로그
 | `level` | 보내는 것 |
