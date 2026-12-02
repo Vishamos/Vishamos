@@ -1,7 +1,7 @@
 # 작업 목록
 
 ## 현재 진행 (갱신: 2026-12-02)
-- 진행 중: 없음
+- 진행 중: Vishamos-#11 사용자 준비 중(동작 상태 Empty·Once1·Hold1→Hold1_Loop 추가됨, qa 문서 이름 맞춤 `9de1ed4`). MainCharacter는 아직 배치 안 함(11-4 생략)
 - qa: 1차 목표 Char-17∼21 구조 검토 통과(막을 위험 없음), 사용자 시나리오 `docs/qa/06_motion_mix.md`(`91d531e`) 실행 대기 → Vishamos-#11
 - 마지막 완료: Fix-8 `9390319`(qa 지적 4건, 확인은 Vishamos-#11 시나리오 11). Char-21 `49aa26c`(구성 교체 `set_keys`, 동작 이름 경고 컨트롤러 warn, 실행 확인은 Vishamos-#11). Char-20 `de8ee11`(동작 목록 `action_keys`, 실행 확인은 Vishamos-#11). Fix-7(VishaSynapse-#21 수정 확인, 진단 로그 삭제). Char-24 `09dde24`. Char-19 `5720a3d`
 - 대기: 사용자 컨트롤러 1차 연동 실사용 확인(plan_review 0-6∼0-8 컨트롤러 부분, Controller 설정 하위 탭 `fc0f623`). 캐릭터 1차 목표는 Char-17∼21(2026-12-02 사용자 지정). Char-22·23은 추가 모델(체형·의상)이 나올 때까지 보류. Char-22 전까지 게임 캐릭터 확인은 씬의 프리팹을 `Vishamos_Anim`으로 손으로 바꿔서 함
