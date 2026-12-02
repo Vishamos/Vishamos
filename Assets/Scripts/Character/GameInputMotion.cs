@@ -16,10 +16,13 @@ public class GameInputMotion : MonoBehaviour
     private static readonly int SpeedHash = Animator.StringToHash("Speed");
 
     [Header("이동 (a9)")]
-    [SerializeField] private int keyForward = 87;  // W
-    [SerializeField] private int keyLeft = 65;     // A
-    [SerializeField] private int keyBack = 83;     // S
-    [SerializeField] private int keyRight = 68;    // D
+    [SerializeField] private MoveKeyMap moveKeys = new MoveKeyMap // 명세 06 a43. 컨트롤러가 move_keys를 보내면 그것으로 바뀐다
+    {
+        forward = new[] { 87 }, // W
+        back = new[] { 83 },    // S
+        left = new[] { 65 },    // A
+        right = new[] { 68 },   // D
+    };
     [SerializeField] [Min(0f)] private float moveSmoothTime = 0.15f; // 목표까지 따라가는 시간 상수(초). 0이면 즉시
 
     [Header("에임 (a10·a11)")]
@@ -47,14 +50,39 @@ public class GameInputMotion : MonoBehaviour
     [SerializeField] private AnimatorOverrideController[] animSets = new AnimatorOverrideController[0]; // 구성 번호 1 이상 = 목록 순서. 0은 기본 Controller
     [SerializeField] private SetKeyEntry[] setKeys = new SetKeyEntry[0]; // 컨트롤러가 set_keys를 보내면 그것으로 바뀐다
 
-    public enum EActionInput { key, mouse }
+    public enum EActionInput { key, mouse, detect }
     public enum EActionType { once, hold }
+
+    // 명세 06 a42. Unity 직렬화는 null 문자열을 못 담으므로 null 여부를 따로 둔다
+    [System.Serializable]
+    public struct DetectInput
+    {
+        public string group;
+        public string value;
+        public bool valueIsNull;
+        public bool useFrom; // false면 직전 값을 보지 않음
+        public string from;
+        public bool fromIsNull;
+
+        public string Value => valueIsNull ? null : value;
+        public string From => fromIsNull ? null : from;
+    }
+
+    [System.Serializable]
+    public struct MoveKeyMap
+    {
+        public int[] forward;
+        public int[] back;
+        public int[] left;
+        public int[] right;
+    }
 
     [System.Serializable]
     public struct ActionEntry
     {
         public EActionInput input;
-        public int code; // key 0∼255, mouse 1∼5
+        public int code; // key 0∼255, mouse 1∼5. detect는 쓰지 않음
+        public DetectInput detect; // input이 detect일 때만
         public string layer;
         public string state;
         public EActionType type;
@@ -64,7 +92,8 @@ public class GameInputMotion : MonoBehaviour
     public struct SetKeyEntry
     {
         public EActionInput input;
-        public int code; // key 0∼255, mouse 1∼5
+        public int code; // key 0∼255, mouse 1∼5. detect는 쓰지 않음
+        public DetectInput detect; // input이 detect일 때만
         public int set;  // 0 이상
     }
 
@@ -100,14 +129,20 @@ public class GameInputMotion : MonoBehaviour
     private int currentSet;
     private int pendingSet = -1; // 동작이 끝나기를 기다리는 교체
 
+    private MoveKeyMap? moveKeyList; // 받은 move_keys. null이면 인스펙터 값
+    private readonly List<DetectState.Change> detectBuffer = new List<DetectState.Change>();
+
     public ActionEntry[] Actions => actionList ?? actions;
     public SetKeyEntry[] SetKeyEntries => setKeyList ?? setKeys;
+    public MoveKeyMap MoveKeyEntries => moveKeyList ?? moveKeys;
 
     private static GameInputMotion current; // game 캐릭터가 있을 때만. 명세 01 §3.6p
 
     private void OnEnable()
     {
         current = this;
+        // 새 캐릭터는 이전에 쌓인 감지 변화를 재생하지 않는다(명세 06 a42-2, 08 c5)
+        while (DetectState.TryDequeueChange(out _)) { }
     }
 
     private void OnDisable()
@@ -136,6 +171,53 @@ public class GameInputMotion : MonoBehaviour
                 current.SetSetKeys(list);
             return SocketManager.EConfigResult.Handled;
         }, () => current ? SetKeysToJson(current.SetKeyEntries) : null);
+        SocketManager.RegisterConfigKey("move_keys", value =>
+        {
+            if (!TryParseMoveKeys(value, out MoveKeyMap map))
+                return SocketManager.EConfigResult.Invalid;
+            if (HasCurrent("move_keys"))
+                current.moveKeyList = map;
+            return SocketManager.EConfigResult.Handled;
+        }, () => current ? MoveKeysToJson(current.MoveKeyEntries) : null);
+    }
+
+    // 3.6p: 네 방향 모두 있어야 하고 rawcode 0∼255. 빈 배열은 허용
+    private static bool TryParseMoveKeys(JToken value, out MoveKeyMap map)
+    {
+        map = default;
+        if (value is not JObject obj)
+            return false;
+        if (!TryParseKeyArray(obj["forward"], out map.forward) || !TryParseKeyArray(obj["back"], out map.back)
+            || !TryParseKeyArray(obj["left"], out map.left) || !TryParseKeyArray(obj["right"], out map.right))
+            return false;
+        return true;
+    }
+
+    private static bool TryParseKeyArray(JToken token, out int[] keys)
+    {
+        keys = null;
+        if (token is not JArray array)
+            return false;
+        var list = new int[array.Count];
+        for (int i = 0; i < list.Length; i++)
+        {
+            if (!SocketManager.TryGetLong(array[i], out long raw) || raw < 0 || raw > 255)
+                return false;
+            list[i] = (int)raw;
+        }
+        keys = list;
+        return true;
+    }
+
+    private static JObject MoveKeysToJson(MoveKeyMap map)
+    {
+        return new JObject
+        {
+            ["forward"] = new JArray(map.forward ?? new int[0]),
+            ["back"] = new JArray(map.back ?? new int[0]),
+            ["left"] = new JArray(map.left ?? new int[0]),
+            ["right"] = new JArray(map.right ?? new int[0]),
+        };
     }
 
     // 캐릭터가 아예 없으면 규약 문장, 대화 캐릭터라 GameInputMotion이 없으면 게임 캐릭터 문장
@@ -161,7 +243,7 @@ public class GameInputMotion : MonoBehaviour
         {
             if (array[i] is not JObject item)
                 return false;
-            if (!TryParseInput(item, out EActionInput inputKind, out int c))
+            if (!TryParseInput(item, out EActionInput inputKind, out int c, out DetectInput detect))
                 return false;
             string type = SocketManager.AsString(item["type"]);
             string layer = SocketManager.AsString(item["layer"]);
@@ -171,6 +253,7 @@ public class GameInputMotion : MonoBehaviour
 
             ActionEntry e = default;
             e.input = inputKind;
+            e.detect = detect;
             if (type == "once") e.type = EActionType.once;
             else if (type == "hold") e.type = EActionType.hold;
             else return false;
@@ -195,25 +278,31 @@ public class GameInputMotion : MonoBehaviour
         {
             if (array[i] is not JObject item)
                 return false;
-            if (!TryParseInput(item, out EActionInput inputKind, out int c))
+            if (!TryParseInput(item, out EActionInput inputKind, out int c, out DetectInput detect))
                 return false;
             if (!SocketManager.TryGetLong(item["set"], out long set) || set < 0 || set > int.MaxValue)
                 return false;
-            list[i] = new SetKeyEntry { input = inputKind, code = c, set = (int)set };
+            list[i] = new SetKeyEntry { input = inputKind, code = c, detect = detect, set = (int)set };
         }
         setKeys = list;
         return true;
     }
 
-    // 3.6p: input·code 검사(key 0∼255, mouse 1∼5)
-    private static bool TryParseInput(JObject item, out EActionInput input, out int code)
+    // 3.6p: input 검사. key는 code 0∼255, mouse는 1∼5, detect는 group·value(·from)
+    private static bool TryParseInput(JObject item, out EActionInput input, out int code, out DetectInput detect)
     {
         input = default;
         code = 0;
+        detect = default;
+        string kind = SocketManager.AsString(item["input"]);
+        if (kind == "detect")
+        {
+            input = EActionInput.detect;
+            return TryParseDetect(item, out detect);
+        }
         if (!SocketManager.TryGetLong(item["code"], out long raw) || raw < 0 || raw > 255)
             return false;
         code = (int)raw;
-        string kind = SocketManager.AsString(item["input"]);
         if (kind == "key")
             input = EActionInput.key;
         else if (kind == "mouse" && code >= 1 && code <= 5)
@@ -223,19 +312,68 @@ public class GameInputMotion : MonoBehaviour
         return true;
     }
 
+    // from이 없으면 직전 값을 보지 않고, from: null이면 직전 값이 null일 때만 눌림(명세 06 a42)
+    private static bool TryParseDetect(JObject item, out DetectInput detect)
+    {
+        detect = default;
+        string group = SocketManager.AsString(item["group"]);
+        if (string.IsNullOrEmpty(group))
+            return false;
+        if (!TryParseNullableString(item["value"], out string value))
+            return false;
+        detect.group = group;
+        detect.value = value ?? "";
+        detect.valueIsNull = value == null;
+        if (item.TryGetValue("from", out JToken fromToken))
+        {
+            if (!TryParseNullableString(fromToken, out string from))
+                return false;
+            detect.useFrom = true;
+            detect.from = from ?? "";
+            detect.fromIsNull = from == null;
+        }
+        return true;
+    }
+
+    // 문자열 또는 JSON null만 허용. 필드가 없으면(token null) 거부
+    private static bool TryParseNullableString(JToken token, out string value)
+    {
+        value = null;
+        if (token == null)
+            return false;
+        if (token.Type == JTokenType.Null)
+            return true;
+        if (token.Type != JTokenType.String)
+            return false;
+        value = (string)token;
+        return true;
+    }
+
+    private static void WriteInput(JObject obj, EActionInput input, int code, DetectInput detect)
+    {
+        obj["input"] = input.ToString();
+        if (input != EActionInput.detect)
+        {
+            obj["code"] = code;
+            return;
+        }
+        obj["group"] = detect.group;
+        obj["value"] = detect.Value;
+        if (detect.useFrom)
+            obj["from"] = detect.From;
+    }
+
     private static JArray ActionsToJson(ActionEntry[] entries)
     {
         var array = new JArray();
         foreach (ActionEntry e in entries)
         {
-            array.Add(new JObject
-            {
-                ["input"] = e.input.ToString(),
-                ["code"] = e.code,
-                ["layer"] = e.layer,
-                ["state"] = e.state,
-                ["type"] = e.type.ToString(),
-            });
+            var obj = new JObject();
+            WriteInput(obj, e.input, e.code, e.detect);
+            obj["layer"] = e.layer;
+            obj["state"] = e.state;
+            obj["type"] = e.type.ToString();
+            array.Add(obj);
         }
         return array;
     }
@@ -245,12 +383,10 @@ public class GameInputMotion : MonoBehaviour
         var array = new JArray();
         foreach (SetKeyEntry e in entries)
         {
-            array.Add(new JObject
-            {
-                ["input"] = e.input.ToString(),
-                ["code"] = e.code,
-                ["set"] = e.set,
-            });
+            var obj = new JObject();
+            WriteInput(obj, e.input, e.code, e.detect);
+            obj["set"] = e.set;
+            array.Add(obj);
         }
         return array;
     }
@@ -386,6 +522,11 @@ public class GameInputMotion : MonoBehaviour
     // 수신값은 SocketManager.Update에서 갱신되므로 LateUpdate에서 읽는다(명세 07 4.5k)
     private void LateUpdate()
     {
+        // 감지 변화는 이 컴포넌트가 매 프레임 모두 꺼낸다. Animator가 없어 쓰지 못해도 버린다(명세 06 a42-3)
+        detectBuffer.Clear();
+        while (DetectState.TryDequeueChange(out DetectState.Change change))
+            detectBuffer.Add(change);
+
         if (!animator || !animator.runtimeAnimatorController) return;
 
         float dt = Time.deltaTime;
@@ -395,8 +536,9 @@ public class GameInputMotion : MonoBehaviour
         Vector2 velocity = Vector2.zero;
         if (input)
         {
-            target.x = (input.GetKey(keyRight) ? 1f : 0f) - (input.GetKey(keyLeft) ? 1f : 0f);
-            target.y = (input.GetKey(keyForward) ? 1f : 0f) - (input.GetKey(keyBack) ? 1f : 0f);
+            MoveKeyMap keys = MoveKeyEntries;
+            target.x = (AnyKey(keys.right, input) ? 1f : 0f) - (AnyKey(keys.left, input) ? 1f : 0f);
+            target.y = (AnyKey(keys.forward, input) ? 1f : 0f) - (AnyKey(keys.back, input) ? 1f : 0f);
             target = Vector2.ClampMagnitude(target, 1f);
             velocity = input.MouseVelocity;
         }
@@ -426,6 +568,61 @@ public class GameInputMotion : MonoBehaviour
         ApplyAim();
     }
 
+    private static bool AnyKey(int[] keys, GameInputReceiver input)
+    {
+        if (keys == null) return false;
+        for (int i = 0; i < keys.Length; i++)
+            if (input.GetKey(keys[i])) return true;
+        return false;
+    }
+
+    private static bool IsDown(EActionInput kind, int code, GameInputReceiver input)
+    {
+        if (kind == EActionInput.detect) return false;
+        return kind == EActionInput.key ? input.GetKeyDown(code) : input.GetButtonDown(code);
+    }
+
+    // 명세 06 a42: 묶음 값이 value로 바뀐 순간(from이 있으면 직전 값도 일치)
+    private static bool DetectPressed(DetectInput d, DetectState.Change c)
+    {
+        return c.Group == d.group && c.Value == d.Value && (!d.useFrom || c.Previous == d.From);
+    }
+
+    private static bool DetectReleased(DetectInput d, DetectState.Change c)
+    {
+        return c.Group == d.group && c.Previous == d.Value;
+    }
+
+    // 받은 순서대로 처리. 눌림을 먼저 보므로 같은 변화로 hold가 끝나고 다른 동작이 시작돼도 되돌아갈 상태는 처음 것이 유지된다(a33)
+    private void ApplyDetectChanges()
+    {
+        for (int n = 0; n < detectBuffer.Count; n++)
+        {
+            DetectState.Change c = detectBuffer[n];
+            for (int i = 0; i < actionList.Length; i++)
+            {
+                ActionEntry e = actionList[i];
+                if (actionLayer[i] >= 0 && e.input == EActionInput.detect && DetectPressed(e.detect, c))
+                    StartAction(i);
+            }
+            for (int i = 0; i < setKeyList.Length; i++)
+            {
+                SetKeyEntry e = setKeyList[i];
+                if (setKeyValid[i] && e.input == EActionInput.detect && DetectPressed(e.detect, c))
+                    pendingSet = e.set;
+            }
+            for (int layer = 0; layer < activeEntry.Length; layer++)
+            {
+                int idx = activeEntry[layer];
+                if (idx < 0) continue;
+                ActionEntry e = actionList[idx];
+                if (e.type == EActionType.hold && e.input == EActionInput.detect && DetectReleased(e.detect, c))
+                    ReturnAction(layer);
+            }
+        }
+        detectBuffer.Clear();
+    }
+
     // 명세 06 a32·a33. 목록 순서로 보므로 한 프레임에 여럿이면 뒤쪽 항목이 이긴다
     private void UpdateActions(float dt, GameInputReceiver input)
     {
@@ -437,17 +634,16 @@ public class GameInputMotion : MonoBehaviour
             {
                 if (actionLayer[i] < 0) continue;
                 ActionEntry e = actionList[i];
-                bool down = e.input == EActionInput.key ? input.GetKeyDown(e.code) : input.GetButtonDown(e.code);
-                if (down) StartAction(i);
+                if (IsDown(e.input, e.code, input)) StartAction(i);
             }
             for (int i = 0; i < setKeyList.Length; i++)
             {
                 if (!setKeyValid[i]) continue;
                 SetKeyEntry e = setKeyList[i];
-                bool down = e.input == EActionInput.key ? input.GetKeyDown(e.code) : input.GetButtonDown(e.code);
-                if (down) pendingSet = e.set;
+                if (IsDown(e.input, e.code, input)) pendingSet = e.set;
             }
         }
+        ApplyDetectChanges();
 
         for (int layer = 0; layer < activeEntry.Length; layer++)
         {
@@ -458,7 +654,9 @@ public class GameInputMotion : MonoBehaviour
                 bool finished;
                 if (e.type == EActionType.hold)
                 {
-                    bool held = input && (e.input == EActionInput.key ? input.GetKey(e.code) : input.GetButton(e.code));
+                    // detect hold의 끝은 ApplyDetectChanges가 정한다
+                    bool held = e.input == EActionInput.detect
+                        || input && (e.input == EActionInput.key ? input.GetKey(e.code) : input.GetButton(e.code));
                     finished = !held;
                 }
                 else
