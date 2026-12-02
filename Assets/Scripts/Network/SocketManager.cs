@@ -29,6 +29,7 @@ public class SocketManager : SingletonMonoBehaviour<SocketManager>
 
     // 보정 대상 캐릭터. 캐릭터가 켜질 때 등록하고 꺼질 때 해제한다(3.6k)
     public static ICalibration Calibration { get; set; }
+    public static GameInputMotion GameMotion { get; set; } // game 캐릭터가 있을 때만. 명세 01 §3.6p
 
     private ClientWebSocket client;
     private CancellationTokenSource lifeCts;
@@ -539,6 +540,16 @@ public class SocketManager : SingletonMonoBehaviour<SocketManager>
                 if (BodyReceiver.Instance)
                     BodyReceiver.Instance.StatsEnabled = (bool)value;
                 return EConfigResult.Handled; // 저장하지 않음(3.6l과 같이 config.json을 쓰지 않음)
+            case "action_keys":
+                if (!TryParseActions(value, out GameInputMotion.ActionEntry[] actions))
+                    return EConfigResult.Invalid;
+                if (!GameMotion)
+                {
+                    Report("warn", $"[설정] 게임 캐릭터가 없어 {key}를 처리하지 못함");
+                    return EConfigResult.Handled;
+                }
+                GameMotion.SetActions(actions);
+                return EConfigResult.Handled; // 저장하지 않음(3.6l)
             case "recenter":
                 string target = AsString(value);
                 if (target != "body" && target != "head" && target != "root")
@@ -565,6 +576,45 @@ public class SocketManager : SingletonMonoBehaviour<SocketManager>
         return false;
     }
 
+    // 3.6p: 항목 하나라도 틀리면 목록 전체를 적용하지 않는다
+    private static bool TryParseActions(JToken value, out GameInputMotion.ActionEntry[] actions)
+    {
+        actions = null;
+        if (value is not JArray array)
+            return false;
+
+        var list = new GameInputMotion.ActionEntry[array.Count];
+        for (int i = 0; i < list.Length; i++)
+        {
+            if (array[i] is not JObject item)
+                return false;
+            JToken code = item["code"];
+            if (code == null || code.Type != JTokenType.Integer)
+                return false;
+            string input = AsString(item["input"]);
+            string type = AsString(item["type"]);
+            string layer = AsString(item["layer"]);
+            string state = AsString(item["state"]);
+            if (layer == null || state == null)
+                return false;
+
+            int c = (int)code;
+            GameInputMotion.ActionEntry e = default;
+            if (input == "key" && c >= 0 && c <= 255) e.input = GameInputMotion.EActionInput.key;
+            else if (input == "mouse" && c >= 1 && c <= 5) e.input = GameInputMotion.EActionInput.mouse;
+            else return false;
+            if (type == "once") e.type = GameInputMotion.EActionType.once;
+            else if (type == "hold") e.type = GameInputMotion.EActionType.hold;
+            else return false;
+            e.code = c;
+            e.layer = layer;
+            e.state = state;
+            list[i] = e;
+        }
+        actions = list;
+        return true;
+    }
+
     // 0 초과 60 이하
     private static bool TryGetSeconds(JToken value, out float seconds)
     {
@@ -587,6 +637,22 @@ public class SocketManager : SingletonMonoBehaviour<SocketManager>
         {
             data["root_locked"] = Calibration.RootLocked;
             data["away"] = Calibration.Away;
+        }
+        if (GameMotion)
+        {
+            var actions = new JArray();
+            foreach (GameInputMotion.ActionEntry e in GameMotion.Actions)
+            {
+                actions.Add(new JObject
+                {
+                    ["input"] = e.input.ToString(),
+                    ["code"] = e.code,
+                    ["layer"] = e.layer,
+                    ["state"] = e.state,
+                    ["type"] = e.type.ToString(),
+                });
+            }
+            data["action_keys"] = actions;
         }
         Send("config.get", data);
     }

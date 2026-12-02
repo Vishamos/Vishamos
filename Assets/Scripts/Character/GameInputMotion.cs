@@ -37,6 +37,23 @@ public class GameInputMotion : MonoBehaviour
         new AimBone { bone = HumanBodyBones.Neck, ratio = 0.4f },
     };
 
+    [Header("동작 (a32∼a34)")]
+    [SerializeField] [Min(0f)] private float actionFade = 0.15f; // 전환·레이어 가중치 변화 시간(초)
+    [SerializeField] private ActionEntry[] actions = new ActionEntry[0]; // 컨트롤러가 action_keys를 보내면 그것으로 바뀐다
+
+    public enum EActionInput { key, mouse }
+    public enum EActionType { once, hold }
+
+    [System.Serializable]
+    public struct ActionEntry
+    {
+        public EActionInput input;
+        public int code; // key 0∼255, mouse 1∼5
+        public string layer;
+        public string state;
+        public EActionType type;
+    }
+
     [System.Serializable]
     private struct AimBone
     {
@@ -52,6 +69,27 @@ public class GameInputMotion : MonoBehaviour
     private float direction;
     private float aimX;
     private float aimY;
+
+    private ActionEntry[] actionList;
+    private int[] actionLayer; // 항목별 레이어 번호. -1이면 이름이 없어 쓰지 않는 항목
+    private int[] actionHash;
+    private int[] activeEntry; // 레이어별 진행 중인 항목. -1이면 없음
+    private int[] returnHash;  // 레이어별 되돌아갈 상태
+    private float[] weightTarget;
+    private bool[] weightDriven;
+
+    public ActionEntry[] Actions => actionList ?? actions;
+
+    private void OnEnable()
+    {
+        SocketManager.GameMotion = this;
+    }
+
+    private void OnDisable()
+    {
+        if (SocketManager.GameMotion == this)
+            SocketManager.GameMotion = null;
+    }
 
     private void Start()
     {
@@ -73,6 +111,58 @@ public class GameInputMotion : MonoBehaviour
         }
         WarnMissing(hasDirection, "Direction");
         WarnMissing(hasSpeed, "Speed");
+
+        int layers = animator.layerCount;
+        activeEntry = new int[layers];
+        returnHash = new int[layers];
+        weightTarget = new float[layers];
+        weightDriven = new bool[layers];
+        for (int i = 0; i < layers; i++)
+            activeEntry[i] = -1;
+        actionList ??= actions;
+        ResolveActions();
+    }
+
+    // 명세 06 a34: 받은 목록으로 바꾼다. 진행 중인 동작은 되돌린다
+    public void SetActions(ActionEntry[] list)
+    {
+        actionList = list;
+        ResolveActions();
+    }
+
+    // 명세 06 a28: Controller에 없는 레이어·상태 이름은 항목마다 경고하고 그 항목만 쓰지 않는다
+    private void ResolveActions()
+    {
+        if (activeEntry == null) return;
+
+        for (int layer = 0; layer < activeEntry.Length; layer++)
+            if (activeEntry[layer] >= 0) ReturnAction(layer);
+
+        actionLayer = new int[actionList.Length];
+        actionHash = new int[actionList.Length];
+        for (int i = 0; i < actionList.Length; i++)
+        {
+            ActionEntry e = actionList[i];
+            int layer = string.IsNullOrEmpty(e.layer) ? -1 : animator.GetLayerIndex(e.layer);
+            int hash = 0;
+            if (layer >= 0 && !string.IsNullOrEmpty(e.state))
+            {
+                hash = Animator.StringToHash(e.state);
+                if (!animator.HasState(layer, hash))
+                {
+                    hash = Animator.StringToHash(e.layer + "." + e.state);
+                    if (!animator.HasState(layer, hash)) layer = -1;
+                }
+            }
+            else
+            {
+                layer = -1;
+            }
+            if (layer < 0)
+                Debug.LogWarning($"[모션] 동작 '{e.layer}/{e.state}': Controller에 없는 레이어·상태 이름이라 이 항목은 쓰지 않습니다. 이름을 확인하세요.");
+            actionLayer[i] = layer;
+            actionHash[i] = hash;
+        }
     }
 
     private static void WarnMissing(bool exists, string name)
@@ -119,7 +209,88 @@ public class GameInputMotion : MonoBehaviour
 
         if (hasDirection) animator.SetFloat(DirectionHash, direction);
         if (hasSpeed) animator.SetFloat(SpeedHash, speed);
+        UpdateActions(dt, input);
         ApplyAim();
+    }
+
+    // 명세 06 a32·a33. 목록 순서로 보므로 한 프레임에 여럿이면 뒤쪽 항목이 이긴다
+    private void UpdateActions(float dt, GameInputReceiver input)
+    {
+        if (activeEntry == null) return;
+
+        if (input)
+        {
+            for (int i = 0; i < actionList.Length; i++)
+            {
+                if (actionLayer[i] < 0) continue;
+                ActionEntry e = actionList[i];
+                bool down = e.input == EActionInput.key ? input.GetKeyDown(e.code) : input.GetButtonDown(e.code);
+                if (down) StartAction(i);
+            }
+        }
+
+        for (int layer = 0; layer < activeEntry.Length; layer++)
+        {
+            int idx = activeEntry[layer];
+            if (idx >= 0)
+            {
+                ActionEntry e = actionList[idx];
+                bool finished;
+                if (e.type == EActionType.hold)
+                {
+                    bool held = input && (e.input == EActionInput.key ? input.GetKey(e.code) : input.GetButton(e.code));
+                    finished = !held;
+                }
+                else
+                {
+                    finished = !animator.IsInTransition(layer) && IsStateEnded(layer, actionHash[idx]);
+                }
+                if (finished) ReturnAction(layer);
+            }
+
+            if (weightDriven[layer])
+            {
+                float step = actionFade > 0f ? dt / actionFade : 1f;
+                float w = Mathf.MoveTowards(animator.GetLayerWeight(layer), weightTarget[layer], step);
+                animator.SetLayerWeight(layer, w);
+                if (w == weightTarget[layer]) weightDriven[layer] = false;
+            }
+        }
+    }
+
+    private bool IsStateEnded(int layer, int hash)
+    {
+        AnimatorStateInfo info = animator.GetCurrentAnimatorStateInfo(layer);
+        return (info.shortNameHash == hash || info.fullPathHash == hash) && info.normalizedTime >= 1f;
+    }
+
+    private void StartAction(int idx)
+    {
+        int layer = actionLayer[idx];
+        if (activeEntry[layer] < 0)
+        {
+            AnimatorStateInfo info = animator.IsInTransition(layer)
+                ? animator.GetNextAnimatorStateInfo(layer) : animator.GetCurrentAnimatorStateInfo(layer);
+            returnHash[layer] = info.fullPathHash;
+        }
+        activeEntry[layer] = idx;
+        animator.CrossFadeInFixedTime(actionHash[idx], actionFade, layer);
+        if (layer != 0)
+        {
+            weightTarget[layer] = 1f;
+            weightDriven[layer] = true;
+        }
+    }
+
+    private void ReturnAction(int layer)
+    {
+        animator.CrossFadeInFixedTime(returnHash[layer], actionFade, layer);
+        activeEntry[layer] = -1;
+        if (layer != 0)
+        {
+            weightTarget[layer] = 0f;
+            weightDriven[layer] = true;
+        }
     }
 
     // Animator 결과 위에 얹는다. 위쪽 뼈부터 차례로 돌려 아래 뼈가 위 뼈의 회전을 이어받는다.
