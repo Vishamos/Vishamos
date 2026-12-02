@@ -12,8 +12,8 @@ public class FaceRecorder : MonoBehaviour
 
     [SerializeField] private bool recording;
 
-    [Header("확인용 (인스펙터에만 표시)")]
-    [SerializeField] private int viewSamples;
+    // 확인용: 인스펙터 Debug 모드에서 본다(매 프레임 바뀌어 일반 인스펙터를 다시 그리게 하므로 숨김)
+    private int viewSamples;
 
     private StreamWriter writer;
     private string basePath;

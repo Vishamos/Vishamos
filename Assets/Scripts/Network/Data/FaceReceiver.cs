@@ -44,13 +44,13 @@ public class FaceReceiver : SingletonMonoBehaviour<FaceReceiver>
     private const int PositionOffset = 238;
     private const float SignalTimeout = 1f;
 
-    [Header("확인용 (인스펙터에만 표시)")]
-    [SerializeField] private bool viewTracking;
-    [SerializeField] private Vector3 viewHeadEuler;
-    [SerializeField] private Vector3 viewHeadPosition;
-    [SerializeField] private float viewJawOpen;
-    [SerializeField] private float viewEyeBlinkLeft;
-    [SerializeField] private float viewEyeBlinkRight;
+    // 확인용: 인스펙터 Debug 모드에서 본다(매 프레임 바뀌어 일반 인스펙터를 다시 그리게 하므로 숨김)
+    private bool viewTracking;
+    private Vector3 viewHeadEuler;
+    private Vector3 viewHeadPosition;
+    private float viewJawOpen;
+    private float viewEyeBlinkLeft;
+    private float viewEyeBlinkRight;
 
     public FaceFrame Frame { get; } = new FaceFrame();
     public int FrameId { get; private set; }

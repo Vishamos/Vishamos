@@ -6,8 +6,8 @@ public class EyeGaze : MonoBehaviour
     [SerializeField] [Range(0f, 0.2f)] private float smoothTime = 0.05f;
     [SerializeField] [Range(0f, 1f)] private float blinkHoldThreshold = 0.5f;
 
-    [Header("확인용 (인스펙터에만 표시)")]
-    [SerializeField] private Vector2 viewGaze;
+    // 확인용: 인스펙터 Debug 모드에서 본다(매 프레임 바뀌어 일반 인스펙터를 다시 그리게 하므로 숨김)
+    private Vector2 viewGaze;
 
     private EyeGazeDriver[] drivers;
     private Vector2 gazeLast;   // 마지막으로 추적한 시선 (감는 동안은 갱신하지 않음)
