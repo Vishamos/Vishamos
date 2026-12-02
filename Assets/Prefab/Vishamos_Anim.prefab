@@ -8,6 +8,14 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 0}
     m_Modifications:
+    - target: {fileID: 1145935738554836639, guid: fc665f553e1c1ed439ed40b2312dac10, type: 3}
+      propertyPath: characterMode
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 1145935738554836639, guid: fc665f553e1c1ed439ed40b2312dac10, type: 3}
+      propertyPath: gameHeadFaceWeight
+      value: 0.6
+      objectReference: {fileID: 0}
     - target: {fileID: 4756916845269254186, guid: fc665f553e1c1ed439ed40b2312dac10, type: 3}
       propertyPath: m_Name
       value: Vishamos_Anim
@@ -59,5 +67,45 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 4756916845269254186, guid: fc665f553e1c1ed439ed40b2312dac10, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 612327941336807429}
   m_SourcePrefab: {fileID: 100100000, guid: fc665f553e1c1ed439ed40b2312dac10, type: 3}
+--- !u!1 &3289572880203606175 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 4756916845269254186, guid: fc665f553e1c1ed439ed40b2312dac10, type: 3}
+  m_PrefabInstance: {fileID: 8044871158447990965}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &612327941336807429
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3289572880203606175}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: df791067556e7cf41aba163a56d1a3ad, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GameInputMotion
+  keyForward: 87
+  keyLeft: 65
+  keyBack: 83
+  keyRight: 68
+  moveSmoothTime: 0.15
+  aimSensitivity: 0.002
+  aimInvertX: 0
+  aimInvertY: 0
+  aimReturnTime: 3
+  aimMaxYaw: 60
+  aimMaxPitch: 30
+  aimBones:
+  - bone: 7
+    ratio: 0.2
+  - bone: 8
+    ratio: 0.2
+  - bone: 54
+    ratio: 0.2
+  - bone: 9
+    ratio: 0.4
