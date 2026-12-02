@@ -58,6 +58,7 @@ public class HumanoidCharacter : MonoBehaviour, ICalibration
     [Header("머리 (Face)")]
     [SerializeField] private bool applyHead = true;
     [SerializeField] [Range(0f, 1f)] private float neckWeight = 0.4f; // 나머지는 Head
+    [SerializeField] [Range(0f, 1f)] private float gameHeadFaceWeight = 1f; // game 캐릭터만. 0이면 에임만 따름(명세 06 a39-1)
     [SerializeField] private Key headRecenterKey = Key.F8;
     [SerializeField] [Min(0f)] private float headHoldTime = 0.5f;          // 끊긴 뒤 마지막 각도를 유지하는 시간(초)
     [SerializeField] [Min(0.01f)] private float headReturnDuration = 0.5f; // 정면으로 돌아가는 데 걸리는 시간(초)
@@ -819,7 +820,8 @@ public class HumanoidCharacter : MonoBehaviour, ICalibration
         float weight = (1f - Mathf.SmoothStep(0f, 1f, headReturnWeight)) * faceWeightLimit * (1f - awayBlend);
         if (neckBone && characterMode == ECharacterMode.tracking) // game은 목을 에임이 맡는다(명세 06 a39)
             BlendBone(neckBone, ref neckTrackLocal, neckRestLocal, true, space * (Quaternion.Slerp(Quaternion.identity, headLast, neckWeight) * neckRestRot), weight);
-        BlendBone(headBone, ref headTrackLocal, headRestLocal, true, space * (headLast * headRestRot), weight);
+        float headWeight = characterMode == ECharacterMode.game ? weight * gameHeadFaceWeight : weight;
+        BlendBone(headBone, ref headTrackLocal, headRestLocal, true, space * (headLast * headRestRot), headWeight);
     }
 
     // 트래킹 자세(부모 기준)를 스무딩해 따로 보관하고, 이번 프레임 Animator 자세와 w로 섞어 넣는다(명세 06 a7·a18).
