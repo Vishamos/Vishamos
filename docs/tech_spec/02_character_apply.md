@@ -94,3 +94,4 @@
 | m9 몸 정면 보정 | 구현·사용자 확인(2026-11-30, 기울임 해결) | `d0e39c0` |
 | m24 보정 키 | 구현 | `a08f7f8` |
 | m25 놓침 복귀 통합(`LostFade`, Face 공용 `FaceLostFade`) | 구현(컴파일 확인, 실행 미확인) | `37e6771` |
+| m26 역할별 컴포넌트(`HumanoidBody`·`HumanoidHead`·`HumanoidRoot`·`HumanoidAway`) | 구현(컴파일 확인, 실행 미확인) | `1237e9d`, 뼈 캐시 `TrackedBone` `68f3fed`·`14d80c5`, 리뷰 수정 `05084ad` |
