@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEditor;
 using UnityEngine;
 
@@ -8,6 +9,9 @@ public class FaceExpressionMappingDrawer : PropertyDrawer
     private static readonly string[] CommonFields = { "kind", "sources", "inMin", "inMax" };
     private static readonly string[] BlendShapeFields = { "renderer", "target", "maxWeight" };
     private static readonly string[] BoneFields = { "bone", "target", "rotation", "position", "scale" };
+
+    // 메시별 블렌드셰이프 이름. 인스펙터를 그릴 때마다 이름을 새로 꺼내지 않게 한다
+    private static readonly Dictionary<Mesh, (string[] Names, GUIContent[] Options)> ShapeCache = new();
 
     private static float Line => EditorGUIUtility.singleLineHeight;
     private static float Space => EditorGUIUtility.standardVerticalSpacing;
@@ -85,19 +89,16 @@ public class FaceExpressionMappingDrawer : PropertyDrawer
             return Field(rect, target);
 
         string current = target.stringValue;
-        int count = mesh.blendShapeCount;
-        int index = -1;
-        for (int i = 0; i < count && index < 0; i++)
+        var (names, shapeOptions) = Shapes(mesh);
+        int index = System.Array.IndexOf(names, current);
+        GUIContent[] options = shapeOptions;
+        if (index < 0)
         {
-            if (mesh.GetBlendShapeName(i) == current)
-                index = i;
+            options = new GUIContent[names.Length + 1];
+            options[0] = new GUIContent(current.Length == 0 ? "(비어 있음)" : $"{current} (목록에 없음)");
+            System.Array.Copy(shapeOptions, 0, options, 1, shapeOptions.Length);
         }
         int offset = index < 0 ? 1 : 0;
-        var options = new GUIContent[count + offset];
-        if (offset == 1)
-            options[0] = new GUIContent(current.Length == 0 ? "(비어 있음)" : $"{current} (목록에 없음)");
-        for (int i = 0; i < count; i++)
-            options[i + offset] = new GUIContent(mesh.GetBlendShapeName(i));
 
         rect = Next(rect, Line);
         var label = new GUIContent(target.displayName);
@@ -105,9 +106,26 @@ public class FaceExpressionMappingDrawer : PropertyDrawer
         int selected = index < 0 ? 0 : index;
         int chosen = EditorGUI.Popup(rect, label, selected, options);
         if (chosen != selected && chosen >= offset)
-            target.stringValue = mesh.GetBlendShapeName(chosen - offset);
+            target.stringValue = names[chosen - offset];
         EditorGUI.EndProperty();
         return rect;
+    }
+
+    private static (string[] Names, GUIContent[] Options) Shapes(Mesh mesh)
+    {
+        int count = mesh.blendShapeCount;
+        if (ShapeCache.TryGetValue(mesh, out var cached) && cached.Names.Length == count)
+            return cached;
+        var names = new string[count];
+        var options = new GUIContent[count];
+        for (int i = 0; i < count; i++)
+        {
+            names[i] = mesh.GetBlendShapeName(i);
+            options[i] = new GUIContent(names[i]);
+        }
+        cached = (names, options);
+        ShapeCache[mesh] = cached;
+        return cached;
     }
 
     private static Rect PoseRecord(Rect rect, SerializedProperty map)
