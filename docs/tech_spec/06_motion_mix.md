@@ -104,5 +104,5 @@
 | a8 시작 자세(Animator 자세에서 출발) | 구현(컴파일 확인, 실행 미확인) | `02ba2d4` |
 | a8 수신 끊김 = 놓침(Body·Face) | 구현(컴파일 확인, 실행 미확인). 판정 `IsBodyLost`·`IsFaceLost`를 자리비움과 공유 | `e310e24` |
 | a9∼a11 이동·에임 값 | 구현(컴파일 확인, 실행 미확인). 별도 컴포넌트 `GameInputMotion`. 에임은 아직 Animator 파라미터 `AimX`·`AimY`로 넣음(a10·a30과 다름). a9 Direction 유지 기준 크기 0.001 | `4c3d237`, `9fd9ffa` |
-| a14∼a16·a28·a38 자리비움(판정·`away`·CrossFade `awayState`·`awayFade`, game은 끔) | 구현(컴파일 확인, 실행·컨트롤러 연동 미확인). Base 상태를 기억해 `CrossFadeInFixedTime`으로 오가고 트래킹 가중치도 같은 시간에 오감 | `cfc3913`, Char-18 커밋 |
+| a14∼a16·a28·a38 자리비움(판정·`away`·CrossFade `awayState`·`awayFade`, game은 끔) | 구현. tracking 자동 자리비움 `afk`↔Idle 전환·로그 실행 확인(2026-12-02 사용자). 컨트롤러 `away`·game 캐릭터는 미확인. Base 상태를 기억해 `CrossFadeInFixedTime`으로 오가고 트래킹 가중치도 같은 시간에 오감 | `cfc3913`, `81d6fd0` |
 | a4∼a6·a29 `characterMode`(tracking/game), 옛 상체 모드·Stance·Lower/Upper 가중치·`upper_mode`·`stance_keys` 삭제 | 구현(컴파일 확인, 실행 미확인). `game`은 Body 트래킹 계산을 건너뛰고 머리만 적용 | Char-17 커밋 |
