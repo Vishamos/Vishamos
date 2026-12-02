@@ -5,7 +5,7 @@
 - qa: Char-17∼21 구조 검토 통과
 - 마지막 완료: Char-22 `214d9f2`, Char-29 `2e4d877`, Net-9 `2fd18af`
 - 대기: 없음
-- 다음: VishasController-#4에 형식 변경 댓글(detect.state·detect 입력·move_keys·character 구현됨), Vishamos-#10 닫기. 척추 앞뒤 숙임(02 m22 밖)은 사용자가 화면에서 필요하다 할 때만. 보류: Char-23·2(아래 항목), 구성별 SO 묶음(06 a40)
+- 다음: push(`c666773`·`d4584bc`, #4 댓글이 `d4584bc`를 참조). Vishamos-#10은 `확인필요`로 둠(컨트롤러가 닫음). 척추 앞뒤 숙임(02 m22 밖)은 사용자가 화면에서 필요하다 할 때만. 보류: Char-23·2(아래 항목), 구성별 SO 묶음(06 a40)
 
 ## 영역
 Net(연결), Data(수신 데이터), Char(캐릭터 적용, 테스트 구현), Doc(문서), Fix(명세 밖 버그), QA(검증 도구) / 다음 번호: Net-10, Data-7, Char-30, Doc-10, Fix-9, QA-2
@@ -19,4 +19,4 @@ Net(연결), Data(수신 데이터), Char(캐릭터 적용, 테스트 구현), D
 ## Fix. 명세 밖 버그
 
 ## 올린 이슈
-- VishasController-#4 Vishamos 컨트롤러 연동(설정 키, `recenter`, `away`, 댓글로 `character`·`action_keys`·`set_keys`·`outfit` 추가와 `upper_mode`·`stance_keys` 삭제) — 참조 `docs/protocol/README.md @5dcedbc`
+- VishasController-#4 Vishamos 컨트롤러 연동(설정 키, `recenter`, `away`, 댓글로 `character`·`action_keys`·`set_keys`·`outfit` 추가와 `upper_mode`·`stance_keys` 삭제) — 참조 `docs/protocol/README.md @d4584bc`(2026-12-02 댓글: `detect.state`·detect 입력·`move_keys`)
