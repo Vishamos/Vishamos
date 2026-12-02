@@ -52,7 +52,7 @@ Vishamos(버추얼 캐릭터, 시그니처 11)가 컨트롤러(VishasController,
 - 실행하지 못하면 log warn을 보낸다(§3). 성공은 따로 알리지 않는다.
 - 키 배치(어떤 단축키에 어떤 기능)는 컨트롤러 전역 단축키가 맡는다. Vishamos의 F7∼F10은 Vishamos 창에 포커스가 있을 때만 받는 예비 키다.
 
-### 2.2 화면 감지 입력 (`detect.state`, `"input":"detect"`) — 구현 전
+### 2.2 화면 감지 입력 (`detect.state`, `"input":"detect"`)
 - `detect.state`의 `data` 형식과 보내는 때는 VishasController 명세 08 §4.11, §5.5∼5.7, §6이 기준이다. Vishamos는 묶음마다 마지막 값을 보관만 하고, 답장·log는 보내지 않는다. 형식이 틀린 메시지는 버린다.
 - 묶음 값이 바뀌면 `"input":"detect"` 항목을 키처럼 본다.
   - 값이 항목의 `value`로 바뀐 순간 = 누름. `from`이 있으면 직전 값이 `from`일 때만.
