@@ -1,6 +1,6 @@
 using UnityEngine;
 
-// 트래킹으로 돌리는 뼈 하나의 기본 자세와 스무딩한 트래킹 자세. HumanoidCharacter.BlendBone이 섞는다(명세 06 a7·a18).
+// 트래킹으로 돌리는 뼈 하나의 기본 자세와 스무딩한 트래킹 자세. Blend가 섞는다(명세 06 a7·a18).
 public struct TrackedBone
 {
     public Transform Transform;   // 없는 뼈는 null

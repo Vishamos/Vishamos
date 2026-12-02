@@ -41,20 +41,23 @@ public class HumanoidCharacter : MonoBehaviour, ICalibration
         set => faceWeightLimit = Mathf.Clamp01(value);
     }
 
-    private void Start()
+    private void Awake()
     {
         animator = GetComponent<Animator>();
+        root = FindPart<HumanoidRoot>("루트 위치");
+        body = FindPart<HumanoidBody>(root ? "몸(팔·척추·손), 루트 필터, 몸 정면 보정" : "몸(팔·척추·손)");
+        head = FindPart<HumanoidHead>("머리(Face)");
+        away = FindPart<HumanoidAway>("자리비움");
+    }
+
+    private void Start()
+    {
         if (!animator.isHuman)
         {
             Debug.LogError("[Humanoid] Animator 아바타가 Humanoid가 아닙니다. FBX 임포트 설정에서 Rig를 Humanoid로 바꾸세요.");
             enabled = false;
             return;
         }
-
-        body = FindPart<HumanoidBody>("몸(팔·척추·손)");
-        head = FindPart<HumanoidHead>("머리(Face)");
-        root = FindPart<HumanoidRoot>("루트 위치");
-        away = FindPart<HumanoidAway>("자리비움");
 
         // 기본 자세를 이 오브젝트 기준으로 저장한다. 오브젝트를 옮기거나 돌려도 그대로 맞는다.
         // Start는 첫 Animator 평가 전에 불리므로 Controller가 있어도 기준은 모델 기본 자세(T자세)다(명세 06 a19).
@@ -128,29 +131,48 @@ public class HumanoidCharacter : MonoBehaviour, ICalibration
 
     public void Recenter()
     {
-        if (root)
-            root.Recenter();
+        if (!root)
+        {
+            ReportUnused("루트 위치 기준 저장을");
+            return;
+        }
+        root.Recenter();
     }
 
     public void RecenterHead()
     {
-        if (head)
-            head.RecenterHead();
+        if (!head)
+        {
+            ReportUnused("머리 정면 보정을");
+            return;
+        }
+        head.RecenterHead();
     }
 
     public void RecenterBody()
     {
-        if (body)
-            body.RecenterBody();
+        if (!body)
+        {
+            ReportUnused("몸 정면 보정을");
+            return;
+        }
+        body.RecenterBody();
     }
+
+    private static void ReportUnused(string feature) =>
+        SocketManager.Report("warn", $"[설정] 이 캐릭터는 {feature} 쓰지 않음");
 
     bool ICalibration.RootLocked
     {
         get => !root || root.Locked;
         set
         {
-            if (root)
-                root.Locked = value;
+            if (!root)
+            {
+                ReportUnused("루트 고정을");
+                return;
+            }
+            root.Locked = value;
         }
     }
 

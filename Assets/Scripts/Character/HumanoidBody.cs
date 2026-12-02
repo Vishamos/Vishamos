@@ -88,7 +88,7 @@ public class HumanoidBody : MonoBehaviour
     {
         public TrackedBone Hand;
         public Quaternion HandRestFrameInv; // 기본 자세 손 좌표계의 역회전
-        public FingerBone[] Fingers;        // 엄지·검지·중지·약지·새끼 × 뿌리·중간·끝. 없는 뼈는 Bone == null
+        public FingerBone[] Fingers;        // 엄지·검지·중지·약지·새끼 × 뿌리·중간·끝. 없는 뼈는 Bone.Transform == null
         public LostFade Fade = new(1f);     // 시작은 Animator 자세(명세 06 a8)
     }
 
