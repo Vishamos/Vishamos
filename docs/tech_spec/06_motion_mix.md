@@ -120,5 +120,5 @@
 | a28·a32∼a34 동작 목록(`actions`·`actionFade`, once·hold, 레이어 가중치, 이름 확인) | 구현(컴파일 확인, 실행 미확인). 레이어마다 따로 기억·되돌림. 새 목록을 받으면 진행 중 동작은 즉시 되돌림. 이름 경고는 연결 뒤 받은 목록이면 컨트롤러 log warn도(01 3.6d). once 끝남은 정규화 시간 1 또는 동작 상태를 벗어남(전환 중·시작 프레임 제외) | `de8ee11`, `49aa26c`, `9390319` |
 | a35·a36 구성 교체(`animSets`·`setKeys`, 런타임 Override Controller `ApplyOverrides`) | 구현(컴파일 확인, 실행 미확인). 진행 중 동작이 끝난 뒤 적용, 같은 번호는 무시. 없는 번호는 항목마다 경고. Override Controller가 기본 Controller를 base로 하는지는 검사하지 않음 | `49aa26c` |
 | a14∼a16·a28·a38 자리비움(판정·`away`·CrossFade `awayState`·`awayFade`, game은 끔) | 구현. tracking 자동 자리비움 `afk`↔Idle 전환·로그 실행 확인(2026-12-02 사용자). 컨트롤러 `away`·game 캐릭터는 미확인. Base 상태를 기억해 `CrossFadeInFixedTime`으로 오가고 트래킹 가중치도 같은 시간에 오감 | `cfc3913`, `81d6fd0` |
-| a41∼a42-3 감지 입력(`detect`), a43 이동 키(`move_keys`) | 미구현 | |
+| a41∼a42-3 감지 입력(`detect`), a43 이동 키(`move_keys`) | 구현(컴파일 확인, 실행 미확인). `GameInputMotion` LateUpdate가 `DetectState` 큐를 비우는 유일한 곳(OnEnable에서 한 번 비움). 한 변화에서 눌림을 뗌보다 먼저 봄, 같은 프레임이면 detect가 키보다 뒤(이김). 인스펙터 `detect`(`valueIsNull`·`useFrom`·`fromIsNull`), 이동 키 필드는 `moveKeys`로 바뀜. 새 캐릭터 첫 변화의 `Previous`는 실제 직전 값이라 `from` 항목이 a42-2의 "모두 null 시작"과 다를 수 있음 | `2e4d877` |
 | a4∼a6·a29 `characterMode`(tracking/game), 옛 상체 모드·Stance·Lower/Upper 가중치·`upper_mode`·`stance_keys` 삭제 | 구현(컴파일 확인, 실행 미확인). `game`은 Body 트래킹 계산을 건너뛰고 머리만 적용 | `156f571` |

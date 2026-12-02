@@ -187,5 +187,5 @@
 | §3.6p `action_keys`·`set_keys`, §3.6d 동작 이름 경고 | 구현(컴파일 확인, 실행 미확인). 항목 하나라도 틀리면 전체 거부 `[설정] <키> 값이 잘못됨`. 캐릭터가 없으면 `[설정] 캐릭터가 없어 <키>를 처리하지 못함`, tracking 캐릭터면 `[설정] 게임 캐릭터가 없어 <키>를 처리하지 못함`. `config.get`에는 game 캐릭터가 있을 때만 넣음. 이름·구성 번호 경고는 연결 뒤 받은 목록이면 컨트롤러 warn도 | `de8ee11`, `49aa26c` |
 | §3.4i 수신을 프레임 수와 분리 | 완료. 2026-12-01 사용자 확인: 1시간 이상 실행해도 기본 지연 외 지연 증가 없음. 수신은 `Task.Run` 백그라운드, 바이너리는 송신원별 최신 버퍼(lock), 텍스트는 `ConcurrentQueue`, `Update`에서 꺼냄. 연결 상태 확인은 꺼낼 때, 연결이 끝나면 남은 데이터를 비움. `OnChangeFrameID`는 프레임당 최대 1회 | `efcfc5d` |
 | §3.6r 메시지 종류 처리기(`RegisterMessageHandler`, `obs.input.*`는 `GameInputReceiver`), §3.6s `detect.state` 수신(`DetectState` 정적: `GetValue`, `TryDequeueChange`, 큐 256 초과 시 오래된 것 버림) | 구현(컴파일 확인, 실행 미확인). 송신원이 다르거나 형식이 틀리면 송신원마다 처음 한 번 경고 | `2fd18af` |
-| §3.6p `detect` 입력·`move_keys` | 미구현(Char-29) | |
+| §3.6p `detect` 입력·`move_keys` | 구현(컴파일 확인, 실행 미확인). `from`은 키가 있을 때만 판정·`config.get`에 냄 | `2e4d877` |
 | §3.6r 설정 키 처리기 등록(`SocketManager.RegisterConfigKey`, 기능 쪽 `[RuntimeInitializeOnLoadMethod]` 정적 등록, `ICalibration` 삭제) | 구현(컴파일 확인, 실행 미확인). `config.get` 답의 키 순서는 앞 두 키 외에 바뀔 수 있음(JSON이라 의미 없음으로 봄) | `f5997fa` |
