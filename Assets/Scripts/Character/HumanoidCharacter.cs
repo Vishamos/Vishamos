@@ -264,7 +264,8 @@ public class HumanoidCharacter : MonoBehaviour, ICalibration
             {
                 if (away)
                 {
-                    awayReturnState = animator.GetCurrentAnimatorStateInfo(0).fullPathHash;
+                    awayReturnState = (animator.IsInTransition(0)
+                        ? animator.GetNextAnimatorStateInfo(0) : animator.GetCurrentAnimatorStateInfo(0)).fullPathHash; // 명세 06 a14∼a16
                     animator.CrossFadeInFixedTime(awayState, awayFade, 0);
                 }
                 else

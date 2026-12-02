@@ -88,6 +88,7 @@ public class GameInputMotion : MonoBehaviour
     private int[] actionHash;
     private int[] activeEntry; // 레이어별 진행 중인 항목. -1이면 없음
     private int[] returnHash;  // 레이어별 되돌아갈 상태
+    private int[] startFrame;  // 레이어별 동작 시작 프레임(전환이 시작되기 전 프레임은 끝남 판정에서 제외)
     private float[] weightTarget;
     private bool[] weightDriven;
 
@@ -142,6 +143,7 @@ public class GameInputMotion : MonoBehaviour
         int layers = animator.layerCount;
         activeEntry = new int[layers];
         returnHash = new int[layers];
+        startFrame = new int[layers];
         weightTarget = new float[layers];
         weightDriven = new bool[layers];
         for (int i = 0; i < layers; i++)
@@ -347,8 +349,11 @@ public class GameInputMotion : MonoBehaviour
 
     private bool IsStateEnded(int layer, int hash)
     {
+        if (animator.IsInTransition(layer) || Time.frameCount <= startFrame[layer])
+            return false;
         AnimatorStateInfo info = animator.GetCurrentAnimatorStateInfo(layer);
-        return (info.shortNameHash == hash || info.fullPathHash == hash) && info.normalizedTime >= 1f;
+        bool inAction = info.shortNameHash == hash || info.fullPathHash == hash;
+        return !inAction || info.normalizedTime >= 1f; // 동작 상태에서 나갔어도 끝남(명세 06 a33)
     }
 
     private void StartAction(int idx)
@@ -361,6 +366,7 @@ public class GameInputMotion : MonoBehaviour
             returnHash[layer] = info.fullPathHash;
         }
         activeEntry[layer] = idx;
+        startFrame[layer] = Time.frameCount;
         animator.CrossFadeInFixedTime(actionHash[idx], actionFade, layer);
         if (layer != 0)
         {

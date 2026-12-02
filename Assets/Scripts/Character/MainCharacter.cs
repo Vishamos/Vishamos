@@ -17,7 +17,7 @@ public class MainCharacter : MonoBehaviour
     [SerializeField] [Range(0.0f, 10f)] private float beta = 0f;
 
     [Header("디버그 기즈모 (에디터 전용)")]
-    [SerializeField] private bool drawGizmos = true;
+    [SerializeField] private bool drawGizmos = false;
     [SerializeField] private float bodyGizmoRadius = 0.03f;
     [SerializeField] private float handGizmoRadius = 0.008f;
 

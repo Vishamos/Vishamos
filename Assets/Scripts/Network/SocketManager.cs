@@ -390,13 +390,13 @@ public class SocketManager : SingletonMonoBehaviour<SocketManager>
                 break;
             case "config.get":
             case "config.set":
-                if (State == EState.Connected && msg["from"]?.Type == JTokenType.Integer && (int)msg["from"] == ControllerSignature)
+                if (State == EState.Connected && TryGetLong(msg["from"], out long fromC) && fromC == ControllerSignature)
                     HandleConfig(type, data);
                 break;
             case "obs.input.key":
             case "obs.input.mouse":
             case "obs.input.wheel":
-                if (State == EState.Connected && msg["from"]?.Type == JTokenType.Integer && (int)msg["from"] == GameInputReceiver.From)
+                if (State == EState.Connected && TryGetLong(msg["from"], out long fromG) && fromG == GameInputReceiver.From)
                     HandleInput(type, data);
                 else if (State == EState.Connected && loggedUnknownFrom.Add(GameInputReceiver.From))
                     Debug.LogWarning($"[Synapse] 버린 메시지: {type} from {msg["from"]}");
@@ -446,19 +446,27 @@ public class SocketManager : SingletonMonoBehaviour<SocketManager>
     private static bool TryGetInt(JObject data, string key, out int value)
     {
         value = 0;
-        JToken t = data?[key];
-        if (t == null || t.Type != JTokenType.Integer)
-            return false;
-        long v = (long)t;
-        if (v < int.MinValue || v > int.MaxValue)
+        if (!TryGetLong(data?[key], out long v) || v < int.MinValue || v > int.MaxValue)
             return false;
         value = (int)v;
         return true;
     }
 
+    // 정수 토큰을 예외 없이 읽는다. long 범위를 넘으면(BigInteger·ulong) false
+    private static bool TryGetLong(JToken t, out long value)
+    {
+        value = 0;
+        if (t is JValue jv && t.Type == JTokenType.Integer && (jv.Value is long || jv.Value is int))
+        {
+            value = Convert.ToInt64(jv.Value);
+            return true;
+        }
+        return false;
+    }
+
     private void HandleServerError(JObject data)
     {
-        int code = data?["code"]?.Type == JTokenType.Integer ? (int)data["code"] : 0;
+        int code = TryGetInt(data, "code", out int errCode) ? errCode : 0;
         string message = AsString(data?["message"]);
 
         if (code == 404)
@@ -639,8 +647,7 @@ public class SocketManager : SingletonMonoBehaviour<SocketManager>
                 return false;
             if (!TryParseInput(item, out GameInputMotion.EActionInput inputKind, out int c))
                 return false;
-            JToken set = item["set"];
-            if (set == null || set.Type != JTokenType.Integer || (long)set < 0 || (long)set > int.MaxValue)
+            if (!TryGetLong(item["set"], out long set) || set < 0 || set > int.MaxValue)
                 return false;
             list[i] = new GameInputMotion.SetKeyEntry { input = inputKind, code = c, set = (int)set };
         }
@@ -653,10 +660,9 @@ public class SocketManager : SingletonMonoBehaviour<SocketManager>
     {
         input = default;
         code = 0;
-        JToken token = item["code"];
-        if (token == null || token.Type != JTokenType.Integer || (long)token < 0 || (long)token > 255)
+        if (!TryGetLong(item["code"], out long raw) || raw < 0 || raw > 255)
             return false;
-        code = (int)token;
+        code = (int)raw;
         string kind = AsString(item["input"]);
         if (kind == "key")
             input = GameInputMotion.EActionInput.key;
