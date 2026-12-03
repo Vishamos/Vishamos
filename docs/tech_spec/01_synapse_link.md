@@ -1,6 +1,6 @@
 # 01. Synapse 연결과 컨트롤러 연동
 
-- 작성: 2026-11-22 (갱신: 2026-11-24 Synapse 참조 판 맞춤, 2026-11-26 Synapse 참조 판 맞춤, 2026-11-30 Synapse `c424b9e` §3a·§5b 반영, 3.2d·3.2f·3.6 컨트롤러 연동, 2026-12-01 §4를 07로 분리, 2026-12-03 Synapse 참조 판 `ca67815`로 맞춤, 2026-12-03 3.6t `game`·3.6d 이름 경고 삭제)
+- 작성: 2026-11-22 (갱신: 2026-11-24 Synapse 참조 판 맞춤, 2026-11-26 Synapse 참조 판 맞춤, 2026-11-30 Synapse `c424b9e` §3a·§5b 반영, 3.2d·3.2f·3.6 컨트롤러 연동, 2026-12-01 §4를 07로 분리, 2026-12-03 Synapse 참조 판 `ca67815`로 맞춤, 2026-12-03 3.6t `game`·3.6d 이름 경고 삭제, 3.6u 캐릭터 목록 요청)
 - 상태: **승인** (2026-12-03 일괄 승인)
 - 근거: 노션 `VishaSTD / Vishamos` 2026-11-22 판(1단계 범위 절)
 - 참조한 외부 규약 (옮겨 적지 않고 절 번호로 참조한다)
@@ -136,6 +136,7 @@
 | 3.6r | 설정 키 처리 구조(코드): `SocketManager`는 접속·수신·메시지 종류별 분기와 `config.get`·`config.set`의 공통 처리(3.6a∼3.6c·3.6l, 결과 `log`, 답 송신)만 한다. 키별 처리(값 검사·해석·적용·`config.get` 답에 넣을 현재 값)는 그 기능 쪽이 키 이름으로 등록한 처리기가 한다(예: `action_keys`·`set_keys`·`away`는 각 기능 컴포넌트, `reconnect_sec`·`register_timeout_sec`는 `SocketManager` 자신). 새 키를 더할 때 `SocketManager`를 고치지 않아도 되는 것이 완료 기준이다(다음 키: `move_keys` 06 a43, `character`·`outfit` 08). `config.get`·`config.set`이 아닌 41의 메시지 종류(`detect.state`, 3.6s)도 같은 방식으로 그 기능이 `type` 이름으로 처리기를 등록하고, `SocketManager`는 `data`를 넘기기만 한다. 게임컴 입력(`obs.input.key`·`obs.input.mouse`·`obs.input.wheel`, 07 §4.5)도 같은 등록으로 옮겨 JSON 해석을 `GameInputReceiveManager`가 맡는다(07 4.5a∼4.5m 동작은 그대로). `SocketManager`에 남는 종류는 Synapse 자체 메시지(`client.registered`·`error`)와 `config.get`·`config.set`뿐이다. 송신원(`from`)·연결 상태 확인은 등록할 때 정한 송신원으로 `SocketManager`가 공통으로 한다 컨트롤러에 보이는 동작(키 이름, 값 형식, 결과 `log` 문구·레벨, `config.get` 답 내용, `config.json` 저장 여부)은 바꾸지 않는다 | 확정(대화) | 2026-12-02 사용자 "SocketManager 분리 진행". 메시지 종류 등록은 AI 제안(2026-12-02 승인). `obs.input.*` 이전은 2026-12-02 사용자 "Net-9에 정리 함께" |
 | 3.6s | 화면 감지 결과 `detect.state`(41 → 11): `data` 형식과 보내는 때는 `Vishamos/VishasController:docs/tech_spec/08_screen_detect.md` §4.11, §5.5∼5.7, §6 @1114720가 기준이다(Synapse 규약 `Vishamos/VishaSynapse:docs/protocol/README.md` §5f @ca67815에는 `type`·방향만 있고 `data`는 컨트롤러 명세를 따름, VishaSynapse-#20). Vishamos는 묶음(`group`)마다 마지막 값을 보관하고, 값이 바뀌면 06 a42대로 감지 입력으로 쓴다. 캐릭터 모드와 관계없이 보관만은 하고, 쓰는 것은 게임 캐릭터의 목록(06 a41)뿐이다. `data`가 객체가 아니거나 `group`이 1자 이상 문자열이 아니거나 `value`가 문자열·`null`이 아니면 그 메시지를 버리고 Unity 로그에 처음 한 번만 경고한다(07 4.5m와 같은 방식). 답장은 보내지 않고, 컨트롤러 `log`로도 보내지 않는다(자주 오는 상태 값이라 3.6d 대상 아님). 묶음 이름·값을 로그에 남기지 않는다 | AI 제안 | 2026-12-02 승인. 받는 형식은 Vishamos-#10. 모르는 `group`·`value` 무시는 06 a42-3 |
 | 3.6t | 게임 지정: `config.set`의 `game` 키 = 게임 id 문자열(1자 이상, 컨트롤러 preset이 정함) 또는 `null`(지정 없음). 게임 입력 목록 3종(3.6p)을 (캐릭터, 게임) 쌍마다 저장·불러오는 데 쓴다(08 c17). `config.get` 답에 있다(캐릭터와 관계없이). 저장하고 시작 값은 저장값, 없으면 `null`. 형식이 틀리면 3.6c `[설정] game 값이 잘못됨`. 같은 `config.set`에서는 `character` → `game` → 목록 순서로 처리한다(3.6r 처리기 구조에서도 메시지 안의 키 순서와 관계없이) | AI 제안 | 2026-12-03 승인("써 보면서 판단"), Vishamos-#13 |
+| 3.6u | 캐릭터 목록 요청: 41이 `characters.get`(`data` = `""`)을 보내면 Vishamos가 같은 `type`으로 명세 08 c18의 목록을 답한다. 요청을 받았을 때만 보내고 `config.get` 답에는 넣지 않는다. 처리 조건은 `config.get`과 같다(등록된 상태, 송신원 41, 3.6a). 읽기 전용이고 저장하지 않으며 `log`는 보내지 않는다 | 확정(대화) | 2026-12-03 "별도 요청 메시지", Vishamos-#14. 메시지 이름·처리 조건은 AI 제안(2026-12-03 승인) |
 
 ---
 
@@ -190,4 +191,5 @@
 | §3.6r 메시지 종류 처리기(`RegisterMessageHandler`, `obs.input.*`는 `GameInputReceiveManager`), §3.6s `detect.state` 수신(`DetectState` 정적: `GetValue`, `TryDequeueChange`, 큐 256 초과 시 오래된 것 버림) | 구현(컴파일 확인, 실행 미확인). 송신원이 다르거나 형식이 틀리면 송신원마다 처음 한 번 경고 | `2fd18af` |
 | §3.6p `detect` 입력·`move_keys` | 구현(컴파일 확인, 실행 미확인). `from`은 키가 있을 때만 판정·`config.get`에 냄 | `2e4d877` |
 | §3.6t `game`, §3.6d 이름 경고 삭제 | `game` 구현(컴파일 확인, 실행 미확인. `config.get`에 game 없으면 JSON `null`). 이름 경고 삭제는 Char-32 | `fe35dc6` |
+| §3.6u `characters.get` | 미구현(Char-34) | - |
 | §3.6r 설정 키 처리기 등록(`SocketManager.RegisterConfigKey`, 기능 쪽 `[RuntimeInitializeOnLoadMethod]` 정적 등록, `ICalibration` 삭제) | 구현(컴파일 확인, 실행 미확인). `config.get` 답의 키 순서는 앞 두 키 외에 바뀔 수 있음(JSON이라 의미 없음으로 봄) | `f5997fa` |

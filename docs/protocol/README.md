@@ -5,7 +5,7 @@ Vishamos(버추얼 캐릭터, 시그니처 11)가 컨트롤러(VishasController,
 - 기준: 기술 명세 [`docs/tech_spec/01_synapse_link.md`](../tech_spec/01_synapse_link.md) §3.1, §3.6. 이 문서는 컨트롤러가 지킬 부분만 옮긴 것이다. 둘이 다르면 명세가 맞고, 이 문서를 고친다.
 - 접속·등록·헤더 `[to, from]`·에러 규칙과 `config.get`·`config.set`·`log`의 `type`·`data` 형식은 VishaSynapse 프로토콜(`Vishamos/VishaSynapse`의 `docs/protocol/README.md`) §5b를 따른다. 이 문서는 Vishamos가 쓰는 키와 동작이다.
 - 상태: 구현됨(2026-11-30), 컨트롤러 연동 실행 확인 전.
-- 갱신: 2026-11-30 (처음 작성, `body_stats` 추가), 2026-12-01 (§2 `upper_mode`·`away`·`stance_keys`), 2026-12-01 (§2 `character`·`action_keys`·`set_keys` 추가, `upper_mode`·`stance_keys` 삭제), 2026-12-02 (§2 `outfit` 추가, warn에 동작 이름·구성 번호 없음, 대화 캐릭터 경고 추가), 2026-12-02 (§1 `detect.state`, §2 `move_keys`·`"input":"detect"`, §2.2 추가), 2026-12-03 (§2 `root_locked`·`character`·`outfit`·`action_keys`·`set_keys`·`move_keys`를 Vishamos가 저장), 2026-12-03 (§2 `game` 추가, 게임 입력 목록을 캐릭터·게임별로 저장, 없는 동작 이름 warn 삭제)
+- 갱신: 2026-11-30 (처음 작성, `body_stats` 추가), 2026-12-01 (§2 `upper_mode`·`away`·`stance_keys`), 2026-12-01 (§2 `character`·`action_keys`·`set_keys` 추가, `upper_mode`·`stance_keys` 삭제), 2026-12-02 (§2 `outfit` 추가, warn에 동작 이름·구성 번호 없음, 대화 캐릭터 경고 추가), 2026-12-02 (§1 `detect.state`, §2 `move_keys`·`"input":"detect"`, §2.2 추가), 2026-12-03 (§2 `root_locked`·`character`·`outfit`·`action_keys`·`set_keys`·`move_keys`를 Vishamos가 저장), 2026-12-03 (§2 `game` 추가, 게임 입력 목록을 캐릭터·게임별로 저장, 없는 동작 이름 warn 삭제), 2026-12-03 (§1·§2.3 `characters.get` 추가)
 
 ---
 
@@ -16,9 +16,11 @@ Vishamos(버추얼 캐릭터, 시그니처 11)가 컨트롤러(VishasController,
 | 11 → 41 | `config.get` | §2 키 중 읽을 수 있는 것 전체 (예: `{"reconnect_sec":3,"register_timeout_sec":10,"root_locked":true}`) |
 | 41 → 11 | `config.set` | 바꿀 키만. 처리 뒤 Vishamos가 `config.get` 답과 같은 형식으로 현재 값을 보낸다 |
 | 11 → 41 | `log` | `{"level": "error"\|"warn"\|"info", "message": "<로그 줄>", "time": <Unix ms>}` (§3) |
+| 41 → 11 | `characters.get` | `""` |
+| 11 → 41 | `characters.get` | 캐릭터 목록(§2.3). 요청을 받았을 때만 보낸다 |
 | 41 → 11 | `detect.state` | `{"group": "<묶음 이름>", "value": "<보낼 값>"\|null}` (§2.2). 답장 없음 |
 
-- Vishamos는 Synapse에 등록된 상태(연결성공)에서, `from`이 41이고 `type`이 `config.get`·`config.set`·`detect.state`인 JSON만 처리한다. 다른 메시지는 무시한다.
+- Vishamos는 Synapse에 등록된 상태(연결성공)에서, `from`이 41이고 `type`이 `config.get`·`config.set`·`characters.get`·`detect.state`인 JSON만 처리한다. 다른 메시지는 무시한다.
 - 모르는 키는 무시한다. **서버 주소·포트와 정면 보정 값은 키에 없다**(읽기·쓰기 모두 불가). 서버 주소를 바꾸려면 Vishamos PC의 `%LOCALAPPDATA%/VishaSTD/vishamos/config.json`을 직접 고친다.
 
 ## 2. 키
@@ -64,6 +66,21 @@ Vishamos(버추얼 캐릭터, 시그니처 11)가 컨트롤러(VishasController,
 - 감지 멈춤도 `null`이므로, `null`로 바뀔 때 재생하는 `once`는 게임 장면을 나갈 때도 한 번 재생될 수 있다. `from`으로 좁힌다(예: 스킬 활성 표시가 사라지면 사용 동작: `"value":null,"from":"Ready","type":"once"`).
 - 모든 묶음은 `null`에서 시작한다. Vishamos의 Synapse 연결이 끊기거나 캐릭터를 바꾸면 `null`로 돌아간다. 컨트롤러가 다시 접속하면 현재 값을 다시 보내면 된다.
 - 같은 기능에 키와 감지를 함께 걸어도 된다. 나중에 들어온 쪽을 따른다.
+
+### 2.3 캐릭터 목록 (`characters.get`)
+컨트롤러가 `character`·`outfit`·`action_keys`·`set_keys`에 넣을 값을 고르기 위한 읽기 전용 목록이다. 저장하지 않고 바꿀 수 없다. 실행 중에는 바뀌지 않으므로 연결마다 한 번 받으면 된다.
+```json
+{"characters":[
+  {"id":"talk","mode":"tracking","outfits":[],"sets":[]},
+  {"id":"fighter","mode":"game","outfits":[],
+   "sets":[
+     {"set":0,"name":"Anim_Base","actions":[{"layer":"Base Layer","state":"Idle"},{"layer":"Action","state":"Punch"}]},
+     {"set":1,"name":"Anim_Sword","actions":[]}]}]}
+```
+- `characters`: Vishamos 캐릭터 목록 순서. `id`는 `character` 값, `mode`는 `tracking`(대화) / `game`(게임).
+- `outfits`: `outfit`에 넣을 수 있는 id. 의상 기능이 생기기 전까지 빈 배열.
+- `sets`: `set_keys`의 `set` 값(`set`)과 표시 이름(`name`, Animator Controller 에셋 이름). `actions`는 그 구성에서 `action_keys`의 `layer`·`state`로 쓸 수 있는 이름. `tracking` 캐릭터는 빈 배열.
+- 구성이 비어 있으면 `name`은 `""`, `actions`는 빈 배열이다(번호는 유지).
 
 ## 3. 로그
 | `level` | 보내는 것 |
