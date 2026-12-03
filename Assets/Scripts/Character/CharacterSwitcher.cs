@@ -1,7 +1,7 @@
 using Newtonsoft.Json.Linq;
 using UnityEngine;
 
-// 컨트롤러 키 character로 화면의 캐릭터를 다른 프리셋으로 바꾸고, 캐릭터 설정을 저장한다. 명세 08 c1·c3∼c5·c7·c10∼c17, 01 §3.6n·3.6t.
+// 컨트롤러 키 character로 화면의 캐릭터를 다른 프리셋으로 바꾸고, 캐릭터 설정을 저장한다. 명세 08 c1·c3∼c5·c7·c10∼c19, 01 §3.6n·3.6t·3.6u.
 // 배치: 씬에 하나. 방송 화면에 아무것도 띄우지 않는다(안전 규칙 1).
 public class CharacterSwitcher : MonoBehaviour
 {
@@ -198,6 +198,50 @@ public class CharacterSwitcher : MonoBehaviour
             FileIOManager.SetPresetKey(instance.currentPreset.Id, instance.game, key, value);
     }
 
+    // 명세 08 c18·c18-1: 유효한 프리셋만, presets 순서. 동작 이름은 MotionProfile에 모아 둔 것(c19)
+    private JObject BuildCharacterList()
+    {
+        var characters = new JArray();
+        foreach (CharacterPreset preset in presets)
+        {
+            if (!preset || !preset.IsValid)
+                continue;
+            MotionProfile profile = preset.Motion;
+            var sets = new JArray();
+            if (profile.Mode == ECharacterMode.game)
+            {
+                int count = 1 + profile.AnimSets.Length;
+                MotionProfile.SetActionNames[] collected = profile.CollectedSets;
+                if (collected.Length != count)
+                    Debug.LogWarning($"[캐릭터] {preset.Id} 동작 이름 목록이 구성과 맞지 않음");
+                for (int i = 0; i < count; i++)
+                {
+                    RuntimeAnimatorController controller = i == 0 ? profile.Controller : profile.AnimSets[i - 1];
+                    var actions = new JArray();
+                    if (i < collected.Length && collected.Length == count)
+                    {
+                        foreach (MotionProfile.ActionName n in collected[i].names)
+                            actions.Add(new JObject { ["layer"] = n.layer, ["state"] = n.state });
+                    }
+                    sets.Add(new JObject
+                    {
+                        ["set"] = i,
+                        ["name"] = controller ? controller.name : "",
+                        ["actions"] = actions,
+                    });
+                }
+            }
+            characters.Add(new JObject
+            {
+                ["id"] = preset.Id,
+                ["mode"] = profile.Mode == ECharacterMode.game ? "game" : "tracking",
+                ["outfits"] = new JArray(),
+                ["sets"] = sets,
+            });
+        }
+        return new JObject { ["characters"] = characters };
+    }
+
     // 게임이 바뀌면 지금 캐릭터에 (프리셋, 새 게임)의 저장값을 넣는다(c17)
     private void SetGame(string id)
     {
@@ -212,6 +256,18 @@ public class CharacterSwitcher : MonoBehaviour
         motion.SetActions(actions);
         motion.SetSetKeys(setKeys);
         motion.SetMoveKeys(moveKeys);
+    }
+
+    // 명세 01 §3.6u: 41의 characters.get에만 같은 type으로 답한다
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+    private static void RegisterMessageHandlers()
+    {
+        SocketManager.RegisterMessageHandler("characters.get", 41, _ =>
+        {
+            if (instance)
+                SocketManager.SendToController("characters.get", instance.BuildCharacterList());
+            return true;
+        });
     }
 
     // 명세 01 §3.6n·3.6r. 바뀐 id는 저장한다(c13). 같은 config.set 안에서 먼저 처리한다(08 c5)

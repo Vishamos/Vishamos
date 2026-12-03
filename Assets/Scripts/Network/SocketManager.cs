@@ -416,6 +416,13 @@ public class SocketManager : SingletonMonoBehaviour<SocketManager>
         messageHandlers[type] = (from, handler);
     }
 
+    // 41에게 보내는 답. 연결됨 상태가 아니면 보내지 않는다(명세 01 3.6u)
+    public static void SendToController(string type, JObject data)
+    {
+        if (Instance && Instance.State == EState.Connected)
+            Instance.Send(type, data);
+    }
+
     // 연결됨 상태와 송신원 확인은 공통으로 한다(4.5, 3.6a)
     private void DispatchMessage(string type, JToken from, JObject data, (int from, Func<JObject, bool> handler) registered)
     {

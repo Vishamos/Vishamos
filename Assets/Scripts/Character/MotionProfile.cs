@@ -23,10 +23,28 @@ public class MotionProfile : ScriptableObject
         right = new[] { 68 },   // D
     };
 
+    // 명세 08 c19: 에디터가 구성(0 = 기본 Controller, 1+ = animSets)마다 모아 둔 (레이어, 상태) 이름. 빌드에서는 Controller를 읽을 수 없어 저장해 둔다
+    [System.Serializable]
+    public class ActionName
+    {
+        public string layer;
+        public string state;
+    }
+
+    [System.Serializable]
+    public class SetActionNames
+    {
+        public ActionName[] names = new ActionName[0];
+    }
+
+    [HideInInspector]
+    [SerializeField] private SetActionNames[] collectedSets = new SetActionNames[0];
+
     public ECharacterMode Mode => mode;
     public RuntimeAnimatorController Controller => controller;
     public RuntimeAnimatorController[] AnimSets => animSets;
     public GameInputMotion.ActionEntry[] Actions => actions;
     public GameInputMotion.SetKeyEntry[] SetKeys => setKeys;
     public GameInputMotion.MoveKeyMap MoveKeys => moveKeys;
+    public SetActionNames[] CollectedSets => collectedSets;
 }
