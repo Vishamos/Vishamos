@@ -191,5 +191,5 @@
 | §3.6r 메시지 종류 처리기(`RegisterMessageHandler`, `obs.input.*`는 `GameInputReceiveManager`), §3.6s `detect.state` 수신(`DetectState` 정적: `GetValue`, `TryDequeueChange`, 큐 256 초과 시 오래된 것 버림) | 구현(컴파일 확인, 실행 미확인). 송신원이 다르거나 형식이 틀리면 송신원마다 처음 한 번 경고 | `2fd18af` |
 | §3.6p `detect` 입력·`move_keys` | 구현(컴파일 확인, 실행 미확인). `from`은 키가 있을 때만 판정·`config.get`에 냄 | `2e4d877` |
 | §3.6t `game`, §3.6d 이름 경고 삭제 | `game` 구현(컴파일 확인, 실행 미확인. `config.get`에 game 없으면 JSON `null`). 이름 경고 삭제는 Char-32 | `fe35dc6` |
-| §3.6u `characters.get` | 미구현(Char-34) | - |
+| §3.6u `characters.get` | 구현(컴파일 확인, 실행 미확인). 답 송신은 `SocketManager.SendToController` | `fc698f6` |
 | §3.6r 설정 키 처리기 등록(`SocketManager.RegisterConfigKey`, 기능 쪽 `[RuntimeInitializeOnLoadMethod]` 정적 등록, `ICalibration` 삭제) | 구현(컴파일 확인, 실행 미확인). `config.get` 답의 키 순서는 앞 두 키 외에 바뀔 수 있음(JSON이라 의미 없음으로 봄) | `f5997fa` |

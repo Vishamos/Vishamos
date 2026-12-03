@@ -58,4 +58,4 @@
 | c4·c12∼c16 저장(`LastCharacter`·`RootLocked`·`Characters`, F10 포함) | 구현(컴파일 확인, 실행 미확인). `FileIOManager`가 모르는 키를 보존하며 다시 씀(`Outfits`는 읽지 않고 보존) | `2ea3f34` |
 | c6 의상 | 미구현(Char-23 보류) | - |
 | c17 게임별 키 목록(`game`, `CharacterGames`·`LastGame`) | 구현(컴파일 확인, 실행 미확인). 처리 순서는 `RegisterConfigKey`의 `order`(character 0, game 1, 나머지 2) | `fe35dc6` |
-| c18∼c19 캐릭터 목록(`characters.get`, 동작 이름 자동 모으기) | 미구현(Char-34) | - |
+| c18∼c19 캐릭터 목록(`characters.get`, 동작 이름 자동 모으기) | 구현(컴파일 확인, 실행 미확인). `MotionProfileCollector`(Editor)가 플레이 진입·빌드 직전에 모음 | `fc698f6` |
