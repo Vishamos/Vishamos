@@ -23,11 +23,17 @@ public class FaceLostFade : MonoBehaviour
     // 없으면 경고 한 줄 뒤 루트에 기본값으로 만든다(방송 화면에는 표시하지 않음)
     public static FaceLostFade Find(Component owner)
     {
+        // 캐릭터 루트(HumanoidCharacter, 명세 03 2a) 위의 씬 오브젝트는 찾지도 붙이지도 않는다
+        HumanoidCharacter character = owner.GetComponentInParent<HumanoidCharacter>(true);
+        Transform root = character ? character.transform : owner.transform;
         FaceLostFade found = owner.GetComponentInParent<FaceLostFade>(true);
+        if (found && (found.transform == root || found.transform.IsChildOf(root)))
+            return found;
+        found = root.GetComponent<FaceLostFade>();
         if (found)
             return found;
         Debug.LogWarning("[FaceLostFade] 캐릭터 루트에 FaceLostFade가 없어 기본값(0.5초·0.5초)으로 만듭니다. 루트에 컴포넌트를 붙이세요.");
-        return owner.transform.root.gameObject.AddComponent<FaceLostFade>();
+        return root.gameObject.AddComponent<FaceLostFade>();
     }
 
     private void Refresh()
