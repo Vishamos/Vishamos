@@ -17,8 +17,52 @@ MonoBehaviour:
   animSets:
   - {fileID: 22100000, guid: ab369519f2355ac4c82e04202aea0188, type: 2}
   - {fileID: 22100000, guid: d6cb4e3fd3f0c194788c7d6a1e2bcbc0, type: 2}
-  actions: []
-  setKeys: []
+  actions:
+  - input: 1
+    code: 1
+    detect:
+      group: 
+      value: 
+      valueIsNull: 0
+      useFrom: 0
+      from: 
+      fromIsNull: 0
+    layer: Action
+    state: Once1
+    type: 0
+  - input: 1
+    code: 2
+    detect:
+      group: 
+      value: 
+      valueIsNull: 0
+      useFrom: 0
+      from: 
+      fromIsNull: 0
+    layer: Action
+    state: Hold1
+    type: 1
+  setKeys:
+  - input: 0
+    code: 49
+    detect:
+      group: 
+      value: 
+      valueIsNull: 0
+      useFrom: 0
+      from: 
+      fromIsNull: 0
+    set: 0
+  - input: 0
+    code: 50
+    detect:
+      group: 
+      value: 
+      valueIsNull: 0
+      useFrom: 0
+      from: 
+      fromIsNull: 0
+    set: 1
   moveKeys:
     forward: 57000000
     back: 53000000
