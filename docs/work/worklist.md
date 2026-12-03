@@ -4,9 +4,9 @@
 - 진행 중: 없음
 - 마지막 완료: Fix-9 싱글톤 이름 Manager(2026-12-03, 에디터에서 프리팹·씬 Missing 확인 대기). Char-30 `b2a9559`, Char-31 `2ea3f34`, 보안 점검 낮음 2건 수정 `133dd96`. #12 준비 ①∼⑤ 반영(사용자), MotionProfile 인스펙터 표시·툴팁 `4379f4b`·`fa6f9b5`(명세 밖 편의), 게임 프로필 actions·setKeys 채움 `120914c`(사용자)
 - 참고: `Anim_Sword`·`Anim_Rifle`은 구성 교체 확인용 임시 세팅(2026-12-03 사용자). 모션 세팅은 사용자가 이어서 함
-- 대기(사용자 에디터): `Vishamos.prefab` 루트에 `FaceLostFade` 붙이기(`GameInputMotion`은 붙임). 그 뒤 커밋 안 한 `Vishamos.prefab`·`CharacterSwitcher.prefab`·`Vishamos_Default_Anim.asset`을 커밋(사용자가 "나중에"로 미룸. `Assets/Imports` 서브모듈 변경은 제외)
+- 대기(사용자 에디터): Fix-9 뒤 에디터를 열어 `FileIO.prefab`·`Vishamos.prefab`·`MainScene.unity`에 Missing (Mono Script)이 없는지, 콘솔 오류가 없는지 확인. 에디터가 다시 저장한 `m_EditorClassIdentifier` 변경은 커밋
 - 대기: Vishamos-#12 S2∼S4(프리셋 전환·설정 저장·설정 키)는 컨트롤러 UI가 생긴 뒤. S1·S5∼S8·준비는 qa 통과(2026-12-03 댓글), S8 Silhouette/Normal 비교 결과는 사용자 미기재
-- 다음: 위 커밋 뒤 push 전 보안 점검과 push. 척추 앞뒤 숙임(02 m22 밖)은 사용자가 화면에서 필요하다 할 때만. 보류: Char-23·2(아래 항목), 구성별 동작 목록(06 a40)
+- 다음: 위 확인 뒤 push(Fix-9 커밋 `51c5d02`·`938ed28` 등). 척추 앞뒤 숙임(02 m22 밖)은 사용자가 화면에서 필요하다 할 때만. 보류: Char-23·2(아래 항목), 구성별 동작 목록(06 a40)
 
 ## 영역
 Net(연결), Data(수신 데이터), Char(캐릭터 적용, 테스트 구현), Doc(문서), Fix(명세 밖 버그), QA(검증 도구) / 다음 번호: Net-10, Data-7, Char-32, Doc-10, Fix-10, QA-2
