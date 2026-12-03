@@ -7,8 +7,10 @@ public class CharacterSwitcher : MonoBehaviour
 {
     private delegate bool TryParse<T>(JToken value, out T result);
 
+    [Tooltip("컨트롤러가 고를 수 있는 캐릭터. id·model·motion이 빈 프리셋은 목록에서 빠진다(characters.get에도 안 나옴)")]
     [SerializeField] private CharacterPreset[] presets = new CharacterPreset[0];
-    [SerializeField] private string startCharacter; // 저장된 마지막 id가 없거나 목록에 없을 때 쓴다. 비면 목록 첫 항목
+    [Tooltip("처음 띄울 캐릭터의 프리셋 id(컨트롤러 character 값과 같은 문자열). 저장된 마지막 캐릭터가 있으면 그것이 먼저. 비면 목록 첫 항목")]
+    [SerializeField] private string startCharacter;
     [SerializeField] private Transform spawnPoint; // 캐릭터를 만들 부모이자 위치·회전. 비우면 이 오브젝트
 
     private static CharacterSwitcher instance;
