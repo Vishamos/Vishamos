@@ -35,6 +35,12 @@ public class MotionProfile : ScriptableObject
     [Tooltip("손이 어깨와 가까울 때 팔꿈치 굽힘 각도(0 = 곧은 팔)")]
     [SerializeField] [Range(0f, 180f)] private float defaultElbowAngle = 90f;
 
+    [Header("책상 아래 팔 (명세 02 m36). 모든 tracking 캐릭터. 0이면 끔")]
+    [Tooltip("손목이 어깨보다 이 비율 × personArmLength 넘게 아래면 그 팔 전체를 놓침으로 본다")]
+    [SerializeField] [Min(0f)] private float deskDrop = 0.6f;
+    [Tooltip("놓친 뒤 손목이 이 비율보다 위로 올라오면 다시 잡는다")]
+    [SerializeField] [Min(0f)] private float deskRecover = 0.5f;
+
     // 명세 08 c19: 에디터가 구성(0 = 기본 Controller, 1+ = animSets)마다 모아 둔 (레이어, 상태) 이름. 빌드에서는 Controller를 읽을 수 없어 저장해 둔다
     [System.Serializable]
     public class ActionName
@@ -64,4 +70,6 @@ public class MotionProfile : ScriptableObject
     public float NearReach => nearReach;
     public float FarReach => farReach;
     public float DefaultElbowAngle => defaultElbowAngle;
+    public float DeskDrop => deskDrop;
+    public float DeskRecover => deskRecover;
 }

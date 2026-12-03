@@ -5,7 +5,7 @@ using UnityEditor;
 public class MotionProfileEditor : Editor
 {
     private static readonly string[] GameFields = { "animSets", "actions", "setKeys", "moveKeys" };
-    private static readonly string[] TrackingFields = { "armIK", "personArmLength", "nearReach", "farReach", "defaultElbowAngle" };
+    private static readonly string[] TrackingFields = { "armIK", "personArmLength", "nearReach", "farReach", "defaultElbowAngle", "deskDrop", "deskRecover" };
 
     public override void OnInspectorGUI()
     {

@@ -307,6 +307,7 @@ public class HumanoidBody : MonoBehaviour
         private readonly Quaternion handRestFrameInv; // 기본 자세 손 좌표계의 역회전
         private readonly FingerBone[] fingers = new FingerBone[15]; // 엄지·검지·중지·약지·새끼 × 뿌리·중간·끝. 없는 뼈는 Bone.Transform == null
         private LostFade handFade = new(1f); // 시작은 Animator 자세(명세 06 a8)
+        private bool deskDown; // 명세 02 m36a 책상 아래 판정(기준선 두 개)
 
         // 아래팔 트위스트본(명세 02 m17). 손 회전은 트위스트본의 부모(아래팔) 기준으로 잰다
         private readonly Transform twist;     // 없으면 null
@@ -426,6 +427,7 @@ public class HumanoidBody : MonoBehaviour
         // 부모 → 자식 순서. Blend가 부모의 현재 회전을 기준으로 넣으므로 이 순서를 바꾸지 않는다.
         public void Apply(Quaternion space, bool bodyLost)
         {
+            bodyLost |= DeskLost(bodyLost); // 명세 02 m36: 팔 전체를 놓침으로
             ApplyBone(ref upper, space, bodyLost);
             ApplyBone(ref lower, space, bodyLost);
             ApplyArmIK(space, bodyLost); // 손은 월드 회전 목표라 IK로 바뀐 아래팔 위에서도 FK가 정한 회전이 유지된다(명세 02 m33)
@@ -437,6 +439,29 @@ public class HumanoidBody : MonoBehaviour
 
             ApplyHand(handVisible, handDelta, space, handWeight);
             ApplyFingers(handVisible, handDelta, space, handWeight);
+        }
+
+        // 명세 02 m36a·m36b
+        private bool DeskLost(bool bodyLost)
+        {
+            MotionProfile profile = body.motion;
+            if (!profile || profile.DeskDrop <= 0f || bodyLost)
+                return deskDown = false;
+
+            int shoulderPart = upper.From;
+            int elbowPart = lower.From;
+            if (!body.bodyVisible[shoulderPart])
+                return deskDown;
+
+            Vector3 shoulderPos = body.bodyPos[shoulderPart];
+            if (body.bodyVisible[wrist])
+            {
+                float drop = (body.bodyFrontInv * (shoulderPos - body.bodyPos[wrist])).y / profile.PersonArmLength;
+                deskDown = drop > (deskDown ? profile.DeskRecover : profile.DeskDrop);
+                return deskDown;
+            }
+
+            return deskDown || (body.bodyVisible[elbowPart] && (body.bodyFrontInv * (body.bodyPos[elbowPart] - shoulderPos)).y < 0f);
         }
 
         private void ApplyBone(ref ArmBone arm, Quaternion space, bool bodyLost)
