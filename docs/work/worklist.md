@@ -1,7 +1,7 @@
 # 작업 목록
 
 ## 현재 진행 (갱신: 2026-12-03)
-- 진행 중: 없음
+- 진행 중: Char-32 구성별 Controller 교체 (Developer)
 - 마지막 완료: 명세 06 a28·a35·a36·a44, 08 c17, 01 3.6t, 규약 §2 `game` (구성별 Controller, 게임별 키 저장 Vishamos-#13)
 - 참고: `Anim_Sword`·`Anim_Rifle`은 구성 교체 확인용 임시 세팅. 새 방식은 Override도 그대로 받으니 바꿀 필요 없음
 - 대기: Vishamos-#12 S2∼S4는 컨트롤러 UI가 생긴 뒤. S8 Silhouette/Normal 비교 결과는 사용자 미기재
