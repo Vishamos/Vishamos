@@ -41,7 +41,7 @@ public class GameInputMotion : MonoBehaviour
     // 아래 네 값은 MotionProfile·저장값을 매니저가 켜기 전에 넣는다(명세 08 c11). 인스펙터 항목이 아니다
     private MoveKeyMap moveKeys;
     private ActionEntry[] actions = new ActionEntry[0];
-    private AnimatorOverrideController[] animSets = new AnimatorOverrideController[0]; // 구성 번호 1 이상 = 목록 순서. 0은 기본 Controller
+    private RuntimeAnimatorController[] animSets = new RuntimeAnimatorController[0]; // 구성 번호 1 이상 = 목록 순서. 0은 기본 Controller
     private SetKeyEntry[] setKeys = new SetKeyEntry[0];
 
     public enum EActionInput { key, mouse, detect }
@@ -140,16 +140,16 @@ public class GameInputMotion : MonoBehaviour
 
     private SetKeyEntry[] setKeyList;
     private bool[] setKeyValid;
-    private AnimatorOverrideController runtimeController; // Animator에 계속 붙여 두고 클립 대응만 바꾼다(a36)
-    private readonly List<KeyValuePair<AnimationClip, AnimationClip>> overrideBuffer = new List<KeyValuePair<AnimationClip, AnimationClip>>();
+    private RuntimeAnimatorController defaultController; // 구성 0. 캐릭터를 만들 때 Animator에 들어간 Controller(a35)
+    private readonly HashSet<int> nameWarnedSets = new HashSet<int>(); // 없는 동작 이름 로그를 이미 남긴 구성(a28)
     private int currentSet;
-    private int pendingSet = -1; // 동작이 끝나기를 기다리는 교체
+    private int pendingSet = -1; // 이번 프레임에 눌린 구성 키
 
     private MoveKeyMap? moveKeyList; // 받은 move_keys. null이면 인스펙터 값
     private readonly List<DetectState.Change> detectBuffer = new List<DetectState.Change>();
     private readonly HashSet<string> seenDetectGroups = new HashSet<string>(); // 이 캐릭터가 변화를 본 묶음. 처음 본 변화의 Previous는 null로 본다(a42-2)
 
-    public void Configure(AnimatorOverrideController[] animSets, ActionEntry[] actions, SetKeyEntry[] setKeys, MoveKeyMap moveKeys)
+    public void Configure(RuntimeAnimatorController[] animSets, ActionEntry[] actions, SetKeyEntry[] setKeys, MoveKeyMap moveKeys)
     {
         this.animSets = animSets;
         this.actions = actions;
@@ -434,12 +434,19 @@ public class GameInputMotion : MonoBehaviour
             return;
         }
 
-        if (animSets.Length > 0)
-        {
-            runtimeController = new AnimatorOverrideController(animator.runtimeAnimatorController);
-            animator.runtimeAnimatorController = runtimeController;
-        }
+        defaultController = animator.runtimeAnimatorController;
+        InitControllerState();
+        actionList ??= actions;
+        ResolveActions();
+        setKeyList ??= setKeys;
+        ResolveSetKeys();
+    }
 
+    // 지금 Controller 기준으로 파라미터와 레이어별 동작 상태를 새로 잡는다. 진행 중이던 동작은 되돌림 없이 버린다(명세 06 a36-1)
+    private void InitControllerState()
+    {
+        hasDirection = false;
+        hasSpeed = false;
         foreach (AnimatorControllerParameter p in animator.parameters)
         {
             if (p.type != AnimatorControllerParameterType.Float) continue;
@@ -457,10 +464,6 @@ public class GameInputMotion : MonoBehaviour
         weightDriven = new bool[layers];
         for (int i = 0; i < layers; i++)
             activeEntry[i] = -1;
-        actionList ??= actions;
-        ResolveActions();
-        setKeyList ??= setKeys;
-        ResolveSetKeys();
     }
 
     // 명세 06 a36: 받은 목록으로 바꾼다
@@ -485,32 +488,29 @@ public class GameInputMotion : MonoBehaviour
         }
     }
 
+    // 명세 06 a36·a36-1: Controller를 바로 바꾼다. 진행 중 동작은 되돌림 없이 취소하고 동작 레이어 가중치는 0
     private void ApplySet(int set)
     {
         if (set == currentSet) return;
-        if (set == 0)
-        {
-            runtimeController.GetOverrides(overrideBuffer);
-            for (int i = 0; i < overrideBuffer.Count; i++)
-                overrideBuffer[i] = new KeyValuePair<AnimationClip, AnimationClip>(overrideBuffer[i].Key, null);
-        }
-        else
-        {
-            animSets[set - 1].GetOverrides(overrideBuffer);
-        }
-        runtimeController.ApplyOverrides(overrideBuffer);
+        animator.runtimeAnimatorController = set == 0 ? defaultController : animSets[set - 1];
         Debug.Log($"[모션] 구성 {currentSet} → {set}"); // 명세 06 a20: 컨트롤러 log로는 보내지 않음
         currentSet = set;
+        pendingSet = -1;
+        InitControllerState();
+        ResolveActions();
+        for (int i = 0; i < actionLayer.Length; i++)
+            if (actionLayer[i] > 0) animator.SetLayerWeight(actionLayer[i], 0f);
     }
 
     // 명세 06 a34: 받은 목록으로 바꾼다. 진행 중인 동작은 되돌린다
     public void SetActions(ActionEntry[] list)
     {
         actionList = list;
+        nameWarnedSets.Clear(); // 새 목록이면 구성마다 다시 한 번 알린다
         ResolveActions();
     }
 
-    // 명세 06 a28: Controller에 없는 레이어·상태 이름은 항목마다 경고하고 그 항목만 쓰지 않는다
+    // 명세 06 a28: 지금 Controller에 없는 레이어·상태 이름은 그 항목만 조용히 쓰지 않는다
     private void ResolveActions()
     {
         if (activeEntry == null) return;
@@ -520,6 +520,7 @@ public class GameInputMotion : MonoBehaviour
 
         actionLayer = new int[actionList.Length];
         actionHash = new int[actionList.Length];
+        var missing = new List<string>();
         for (int i = 0; i < actionList.Length; i++)
         {
             ActionEntry e = actionList[i];
@@ -539,10 +540,13 @@ public class GameInputMotion : MonoBehaviour
                 layer = -1;
             }
             if (layer < 0)
-                SocketManager.Report("warn", $"[모션] 동작 '{e.layer}/{e.state}': Controller에 없는 레이어·상태 이름이라 이 항목은 쓰지 않습니다. 이름을 확인하세요.");
+                missing.Add($"{e.layer}.{e.state}");
             actionLayer[i] = layer;
             actionHash[i] = hash;
         }
+        // 일부 구성에만 있는 이름은 정상이라 Unity 로그 한 줄만, 구성마다 처음 한 번(컨트롤러 log로 보내지 않음)
+        if (missing.Count > 0 && nameWarnedSets.Add(currentSet))
+            Debug.LogWarning($"[모션] 구성 {currentSet}에 없는 동작 {missing.Count}개: {string.Join(", ", missing)}");
     }
 
     private static void WarnMissing(bool exists, string name)
@@ -719,11 +723,10 @@ public class GameInputMotion : MonoBehaviour
 
     private void ApplyPendingSet()
     {
-        if (pendingSet < 0 || !runtimeController && pendingSet > 0) { pendingSet = -1; return; }
-        for (int layer = 0; layer < activeEntry.Length; layer++)
-            if (activeEntry[layer] >= 0) return; // 동작이 끝나고 되돌아간 뒤 바꾼다(a36)
-        ApplySet(pendingSet);
+        if (pendingSet < 0) return;
+        int set = pendingSet;
         pendingSet = -1;
+        ApplySet(set);
     }
 
     private bool IsStateEnded(int layer, int hash)

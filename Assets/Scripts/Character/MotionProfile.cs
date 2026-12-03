@@ -8,8 +8,8 @@ public class MotionProfile : ScriptableObject
     [SerializeField] private ECharacterMode mode = ECharacterMode.tracking;
     [Tooltip("기본 Animator Controller. 비우면 모델 프리팹의 것을 쓴다")]
     [SerializeField] private RuntimeAnimatorController controller;
-    [Tooltip("구성(맨손·검·총)마다 클립을 바꿔 끼우는 Override Controller. 구성 1 = 첫 항목. 구성 0은 기본 Controller")]
-    [SerializeField] private AnimatorOverrideController[] animSets = new AnimatorOverrideController[0];
+    [Tooltip("구성(맨손·검·총)마다 통째로 바꿔 끼우는 Animator Controller(일반 또는 Override). 구성 1 = 첫 항목. 구성 0은 기본 Controller")]
+    [SerializeField] private RuntimeAnimatorController[] animSets = new RuntimeAnimatorController[0];
     [Tooltip("입력을 받으면 Animator 상태를 재생하는 동작 목록. 컨트롤러가 action_keys를 보내면 그 목록이 대신 쓰이고 저장된다")]
     [SerializeField] private GameInputMotion.ActionEntry[] actions = new GameInputMotion.ActionEntry[0];
     [Tooltip("입력을 받으면 구성을 바꾸는 목록. 컨트롤러가 set_keys를 보내면 그 목록이 대신 쓰이고 저장된다")]
@@ -25,7 +25,7 @@ public class MotionProfile : ScriptableObject
 
     public ECharacterMode Mode => mode;
     public RuntimeAnimatorController Controller => controller;
-    public AnimatorOverrideController[] AnimSets => animSets;
+    public RuntimeAnimatorController[] AnimSets => animSets;
     public GameInputMotion.ActionEntry[] Actions => actions;
     public GameInputMotion.SetKeyEntry[] SetKeys => setKeys;
     public GameInputMotion.MoveKeyMap MoveKeys => moveKeys;
