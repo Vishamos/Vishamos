@@ -1,7 +1,7 @@
 # 03. 사람형 모델 사양 (기술적 제약)
 
 - 작성: 2026-11-24 (갱신: 2026-11-25 기술적 제약만 남김, 모델링 권장 항목 삭제)
-- 상태: **초안** (사용자 승인 전)
+- 상태: **승인** (2026-12-03 일괄 승인)
 - 근거: 노션 `[Vishamos-Character]`(Humanoid FBX 외부 불러오기), 대화 결정 2026-11-24("사람형은 Humanoid + 블렌드셰이프 구조"), 2026-11-25(범위: 연결에 필요한 것만)
 - 범위: 코드(`HumanoidCharacter`, `FaceExpression`)가 동작하려면 모델이 지켜야 하는 것만 적는다. 디자인·모델링 방식은 적지 않는다. 연결 방법 전체는 `04_model_main.md`.
 - 번호는 다른 문서에서 참조하므로 지운 항목 번호를 다시 쓰지 않는다.
@@ -17,7 +17,7 @@
 | 1a | FBX 임포트 Rig를 **Humanoid**로 매핑할 수 있어야 한다. 필수 뼈: Hips, Spine, Head, 양쪽 UpperArm·LowerArm·Hand, UpperLeg·LowerLeg·Foot. | 확정(사용자 답변) | Unity Humanoid 필수 뼈. Humanoid가 아니면 `HumanoidCharacter`가 동작하지 않음 |
 | 1b | 선택 뼈 Chest·UpperChest·Neck·Shoulder·손가락은 있으면 쓰고 없으면 그 부분만 건너뛴다. Neck이 있으면 머리 회전을 Neck 0.4 / Head 나머지로 나누고, 없으면 Head가 전부 받는다. | 확정 | `HumanoidCharacter` 동작 |
 | 1c | 코드는 **시작할 때의 자세를 기본 자세로 저장**하고 그 차이로 뼈를 돌린다. 어떤 기본 자세도 동작하며, 팔·손 비틀림은 기본 자세의 것을 물려받는다. | 확정 | `HumanoidCharacter` 동작 |
-| 1d | Unity에서 캐릭터 앞쪽이 **+Z**, 위가 +Y, 단위 미터. 루트 이동만 미터 단위라 크기가 사람과 크게 다르면 `rootScale`로 맞춘다. | 해석 | 코드는 캐릭터가 +Z를 보는 기준(배치할 때 루트를 y 180°). 팔·손은 점 사이 방향만 써서 크기와 무관 |
+| 1d | Unity에서 캐릭터 앞쪽이 **+Z**, 위가 +Y, 단위 미터. 루트 이동만 미터 단위라 크기가 사람과 크게 다르면 `rootScale`로 맞춘다. | 해석 | 2026-12-03 일괄 승인. 코드는 캐릭터가 +Z를 보는 기준(배치할 때 루트를 y 180°). 팔·손은 점 사이 방향만 써서 크기와 무관 |
 | 1e | 뼈 이름은 자유(Humanoid 매핑으로 연결). 매핑되지 않는 추가 뼈는 있어도 된다. | 확정(사용자 답변) | Unity Humanoid는 추가 뼈 허용 |
 
 ## 2. 프리팹 구성
@@ -26,7 +26,7 @@
 |---|---|---|---|
 | 2a | 루트(Animator가 있는 오브젝트)에 `HumanoidCharacter`, `FaceExpression`을 붙인다. | 확정(사용자 답변) | 현재 `InfectedUnitychan` 구성 |
 | 2b | Animator Controller는 명세 06 a3·a4대로 넣는다(Apply Root Motion 끔). 표정·자세를 덮어쓰는 스크립트(Unity-chan의 `FaceUpdate`, `AutoBlink` 등)는 붙이지 않는다. | 확정 | 코드가 매 프레임 뼈 회전·블렌드셰이프를 직접 넣음. 있으면 덮어써짐 |
-| 2c | 흔들림 플러그인을 쓰면 실행 순서를 `HumanoidCharacter` → 흔들림 순으로 둔다(Script Execution Order). | AI 제안 | 반대면 한 프레임 전 자세 기준으로 흔들려 늦게 따라오거나 떨림 |
+| 2c | 흔들림 플러그인을 쓰면 실행 순서를 `HumanoidCharacter` → 흔들림 순으로 둔다(Script Execution Order). | AI 제안 | 2026-12-03 일괄 승인. 반대면 한 프레임 전 자세 기준으로 흔들려 늦게 따라오거나 떨림 |
 
 ## 3. 블렌드셰이프
 
