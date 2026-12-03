@@ -4,11 +4,17 @@ using UnityEngine;
 [CreateAssetMenu(fileName = "MotionProfile", menuName = "Vishamos/Motion Profile")]
 public class MotionProfile : ScriptableObject
 {
-    [SerializeField] private ECharacterMode mode = ECharacterMode.tracking; // 대화 캐릭터 tracking, 게임 캐릭터 game
-    [SerializeField] private RuntimeAnimatorController controller; // 기본 Animator Controller. 비우면 모델 프리팹의 것을 쓴다
-    [SerializeField] private AnimatorOverrideController[] animSets = new AnimatorOverrideController[0]; // 구성 번호 1 이상 = 목록 순서. 0은 기본 Controller
-    [SerializeField] private GameInputMotion.ActionEntry[] actions = new GameInputMotion.ActionEntry[0]; // action_keys를 받은 적이 없을 때 쓰는 기본 목록
+    [Tooltip("tracking = 대화 캐릭터(Face·Body 트래킹), game = 게임 캐릭터(게임컴 입력으로 걷기·에임·동작)")]
+    [SerializeField] private ECharacterMode mode = ECharacterMode.tracking;
+    [Tooltip("기본 Animator Controller. 비우면 모델 프리팹의 것을 쓴다")]
+    [SerializeField] private RuntimeAnimatorController controller;
+    [Tooltip("구성(맨손·검·총)마다 클립을 바꿔 끼우는 Override Controller. 구성 1 = 첫 항목. 구성 0은 기본 Controller")]
+    [SerializeField] private AnimatorOverrideController[] animSets = new AnimatorOverrideController[0];
+    [Tooltip("입력을 받으면 Animator 상태를 재생하는 동작 목록. 컨트롤러가 action_keys를 보내면 그 목록이 대신 쓰이고 저장된다")]
+    [SerializeField] private GameInputMotion.ActionEntry[] actions = new GameInputMotion.ActionEntry[0];
+    [Tooltip("입력을 받으면 구성을 바꾸는 목록. 컨트롤러가 set_keys를 보내면 그 목록이 대신 쓰이고 저장된다")]
     [SerializeField] private GameInputMotion.SetKeyEntry[] setKeys = new GameInputMotion.SetKeyEntry[0];
+    [Tooltip("방향별 걷기 키. 컨트롤러가 move_keys를 보내면 그 값이 대신 쓰이고 저장된다")]
     [SerializeField] private GameInputMotion.MoveKeyMap moveKeys = new GameInputMotion.MoveKeyMap
     {
         forward = new[] { 87 }, // W

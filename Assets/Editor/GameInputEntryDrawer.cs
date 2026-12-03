@@ -40,7 +40,7 @@ public class GameInputEntryDrawer : PropertyDrawer
             {
                 rect = new Rect(rect.x, rect.yMax + Space, rect.width, EditorGUI.GetPropertyHeight(p, true));
                 if (p.name == "code")
-                    EditorGUI.PropertyField(rect, p, new GUIContent(CodeLabel(property, p.intValue)), true);
+                    EditorGUI.PropertyField(rect, p, new GUIContent(CodeLabel(property, p.intValue), p.tooltip), true);
                 else
                     EditorGUI.PropertyField(rect, p, true);
             }

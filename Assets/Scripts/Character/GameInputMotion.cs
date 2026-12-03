@@ -51,11 +51,17 @@ public class GameInputMotion : MonoBehaviour
     [System.Serializable]
     public struct DetectInput
     {
+        [Tooltip("감지 묶음 이름. 컨트롤러 preset의 감지 항목 이름과 같게(예: Equip)")]
         public string group;
+        [Tooltip("묶음 값이 이 값으로 바뀐 순간이 '눌림', 다른 값으로 바뀐 순간이 '뗌'(예: EquipSword)")]
         public string value;
+        [Tooltip("켜면 '감지 없음(null)'으로 바뀐 순간을 눌림으로 본다. 이때 value는 쓰지 않는다")]
         public bool valueIsNull;
-        public bool useFrom; // false면 직전 값을 보지 않음
+        [Tooltip("켜면 직전 값이 from일 때만 눌림으로 본다. 끄면 직전 값을 보지 않는다")]
+        public bool useFrom;
+        [Tooltip("눌림으로 볼 직전 값(예: Ready)")]
         public string from;
+        [Tooltip("켜면 직전 값이 '감지 없음(null)'일 때만 눌림으로 본다")]
         public bool fromIsNull;
 
         public string Value => valueIsNull ? null : value;
@@ -65,31 +71,47 @@ public class GameInputMotion : MonoBehaviour
     [System.Serializable]
     public struct MoveKeyMap
     {
+        [Tooltip(MoveTip)]
         public int[] forward;
+        [Tooltip(MoveTip)]
         public int[] back;
+        [Tooltip(MoveTip)]
         public int[] left;
+        [Tooltip(MoveTip)]
         public int[] right;
     }
 
     [System.Serializable]
     public struct ActionEntry
     {
+        [Tooltip(InputTip)]
         public EActionInput input;
-        public int code; // key 0∼255, mouse 1∼5. detect는 쓰지 않음
-        public DetectInput detect; // input이 detect일 때만
+        [Tooltip(CodeTip)]
+        public int code;
+        public DetectInput detect;
+        [Tooltip("동작 상태가 있는 Animator 레이어 이름(예: Base Layer, Action). Base가 아닌 레이어는 동작 중에만 가중치를 1로 올린다")]
         public string layer;
+        [Tooltip("그 레이어에서 재생할 상태 이름(예: Once1). 하위 상태 머신 안이면 Sub.Once1처럼 경로로")]
         public string state;
+        [Tooltip("once = 한 번 재생하고 끝나면 원래 상태로. hold = 누르는 동안 유지하고 떼면 원래 상태로")]
         public EActionType type;
     }
 
     [System.Serializable]
     public struct SetKeyEntry
     {
+        [Tooltip(InputTip)]
         public EActionInput input;
-        public int code; // key 0∼255, mouse 1∼5. detect는 쓰지 않음
-        public DetectInput detect; // input이 detect일 때만
-        public int set;  // 0 이상
+        [Tooltip(CodeTip)]
+        public int code;
+        public DetectInput detect;
+        [Tooltip("바꿀 구성 번호. 0 = 기본 Controller(맨손), 1 이상 = MotionProfile animSets 순서(1이 첫 항목)")]
+        public int set;
     }
+
+    private const string InputTip = "key = 게임컴 키보드, mouse = 게임컴 마우스 버튼, detect = 컨트롤러 화면 감지 값";
+    private const string CodeTip = "key: Windows 가상 키 코드(예: W 87, 1 49, Space 32). mouse: 1 왼쪽, 2 오른쪽, 3 가운데, 4·5 옆 버튼";
+    private const string MoveTip = "이 방향으로 걷는 키의 Windows 가상 키 코드 목록(예: W 87, ↑ 38). 비우면 이 방향은 쓰지 않는다";
 
     [System.Serializable]
     private struct AimBone
