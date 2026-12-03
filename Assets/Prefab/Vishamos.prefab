@@ -18,6 +18,7 @@ GameObject:
   - component: {fileID: 572427678092981063}
   - component: {fileID: 5925640083396142078}
   - component: {fileID: 4617308662615322528}
+  - component: {fileID: 7094957966643432329}
   m_Layer: 0
   m_Name: Vishamos
   m_TagString: Untagged
@@ -76,7 +77,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::HumanoidCharacter
   poseSmoothTime: 0.05
-  characterMode: 0
 --- !u!114 &751090505610393644
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -169,7 +169,23 @@ MonoBehaviour:
   applyHead: 1
   neckWeight: 0.4
   gameHeadFaceWeight: 1
-  headRecenterKey: 101
+  headRecenterAction:
+    m_Name: Recenter Head
+    m_Type: 1
+    m_ExpectedControlType: 
+    m_Id: 6459dcd1-97f2-45f3-bfd1-200516fad3a0
+    m_Processors: 
+    m_Interactions: 
+    m_SingletonActionBindings:
+    - m_Name: 
+      m_Id: 9ac43a9b-1933-4a74-931e-84f2a50209e1
+      m_Path: <Keyboard>/f8
+      m_Interactions: 
+      m_Processors: 
+      m_Groups: 
+      m_Action: Recenter Head
+      m_Flags: 0
+    m_Flags: 0
 --- !u!114 &572427678092981063
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -182,11 +198,42 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 057c0040955b8524f87f050191967cab, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::HumanoidRoot
-  rootTarget: {fileID: 0}
+  rootTarget: {fileID: 938249436160101331}
   rootScale: {x: 1, y: 1, z: 1}
-  recenterKey: 102
-  lockRoot: 1
-  lockRootKey: 103
+  recenterAction:
+    m_Name: Recenter Root
+    m_Type: 1
+    m_ExpectedControlType: 
+    m_Id: c1e5585e-6092-4443-bd0b-8b7da6f24930
+    m_Processors: 
+    m_Interactions: 
+    m_SingletonActionBindings:
+    - m_Name: 
+      m_Id: 41903bcf-63bc-4ada-bb9e-41497b9bc5d3
+      m_Path: <Keyboard>/f9
+      m_Interactions: 
+      m_Processors: 
+      m_Groups: 
+      m_Action: Recenter Root
+      m_Flags: 0
+    m_Flags: 0
+  lockRootAction:
+    m_Name: Lock Root
+    m_Type: 1
+    m_ExpectedControlType: 
+    m_Id: b6e7c91e-8c2d-47db-9a0e-f139ee9cbe6d
+    m_Processors: 
+    m_Interactions: 
+    m_SingletonActionBindings:
+    - m_Name: 
+      m_Id: 5191eb77-de89-4112-8f53-d9fd81b43b07
+      m_Path: <Keyboard>/f10
+      m_Interactions: 
+      m_Processors: 
+      m_Groups: 
+      m_Action: Lock Root
+      m_Flags: 0
+    m_Flags: 0
   rootDeadZone: 0.1
   rootSmoothTime: 0.3
 --- !u!114 &5925640083396142078
@@ -222,7 +269,23 @@ MonoBehaviour:
   minCutoff: 1
   beta: 0
   visibleThreshold: 0.65
-  bodyRecenterKey: 100
+  bodyRecenterAction:
+    m_Name: Recenter Body
+    m_Type: 1
+    m_ExpectedControlType: 
+    m_Id: 637875b2-426d-4e86-a8ee-30588634ad80
+    m_Processors: 
+    m_Interactions: 
+    m_SingletonActionBindings:
+    - m_Name: 
+      m_Id: a1c5189b-42d5-4e28-b788-1880360ff436
+      m_Path: <Keyboard>/f7
+      m_Interactions: 
+      m_Processors: 
+      m_Groups: 
+      m_Action: Recenter Body
+      m_Flags: 0
+    m_Flags: 0
   armDownDelay: 0.5
   armDownDuration: 0.5
   chestWeight: 1
@@ -233,6 +296,38 @@ MonoBehaviour:
   handBeta: 0
   applyHands: 1
   applyFingers: 1
+  leftTwistBone: {fileID: 2655489035074735171}
+  rightTwistBone: {fileID: 2579610363046231551}
+  twistRatio: 0.5
+--- !u!114 &7094957966643432329
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4756916845269254186}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: df791067556e7cf41aba163a56d1a3ad, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GameInputMotion
+  moveSmoothTime: 0.15
+  aimSensitivity: 0.002
+  aimInvertX: 0
+  aimInvertY: 0
+  aimReturnTime: 1
+  aimMaxYaw: 60
+  aimMaxPitch: 30
+  aimBones:
+  - bone: 7
+    ratio: 0.2
+  - bone: 8
+    ratio: 0.2
+  - bone: 54
+    ratio: 0.2
+  - bone: 9
+    ratio: 0.4
+  actionFade: 0.15
 --- !u!1001 &8520591467375115430
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -297,6 +392,9 @@ PrefabInstance:
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
     m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 8da50d1392f03e94796db05e21631002, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1759503090278694856}
     - targetCorrespondingSourceObject: {fileID: 9128687957997169595, guid: 8da50d1392f03e94796db05e21631002, type: 3}
       insertIndex: -1
       addedObject: {fileID: 2272643902789556104}
@@ -322,6 +420,21 @@ MonoBehaviour:
   materialIndex: 0
   propertyName: _BaseMap
   maxOffset: {x: 0.5, y: 0.5}
+--- !u!4 &938249436160101331 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 8879528566716807029, guid: 8da50d1392f03e94796db05e21631002, type: 3}
+  m_PrefabInstance: {fileID: 8520591467375115430}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &2579610363046231551 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 6193475600910860633, guid: 8da50d1392f03e94796db05e21631002, type: 3}
+  m_PrefabInstance: {fileID: 8520591467375115430}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &2655489035074735171 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 5973191471221518565, guid: 8da50d1392f03e94796db05e21631002, type: 3}
+  m_PrefabInstance: {fileID: 8520591467375115430}
+  m_PrefabAsset: {fileID: 0}
 --- !u!137 &5249224509677284555 stripped
 SkinnedMeshRenderer:
   m_CorrespondingSourceObject: {fileID: -4690563698735411091, guid: 8da50d1392f03e94796db05e21631002, type: 3}
@@ -342,3 +455,22 @@ SkinnedMeshRenderer:
   m_CorrespondingSourceObject: {fileID: -9114889020240603615, guid: 8da50d1392f03e94796db05e21631002, type: 3}
   m_PrefabInstance: {fileID: 8520591467375115430}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &8862610290115805687 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: 8da50d1392f03e94796db05e21631002, type: 3}
+  m_PrefabInstance: {fileID: 8520591467375115430}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &1759503090278694856
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8862610290115805687}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3d8bf2777d466f6488594c2629eb8765, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::FaceLostFade
+  holdTime: 0.5
+  returnDuration: 0.5
