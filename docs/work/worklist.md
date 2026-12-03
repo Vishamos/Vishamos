@@ -5,7 +5,7 @@
 - 마지막 완료: Char-33 `game` 키·(캐릭터, 게임)별 키 목록 저장 `fe35dc6`(컴파일 확인, 실행 미확인). 명세 06 a33 레이어별 명시·a45 자세 보류 `e403617`
 - 참고: 구성은 구성마다 Animator Controller 따로(Char-32) 유지. 자세(앉기·줌)는 a45 보류, 지금은 선 자세만
 - 대기: Char-32·Char-33 실행 확인은 컨트롤러가 `game`·키 목록을 보낼 수 있게 된 뒤(VishasController-#4에 12-03 규약 변경 댓글 올림). Vishamos-#12 S2∼S4도 컨트롤러 UI 뒤. S8 Silhouette/Normal 비교 결과는 사용자 미기재
-- 다음: push 뒤 Vishamos-#13에 `fe35dc6` 완료 댓글(작업중 → 확인필요). 남은 작업은 모두 보류(Char-23·Char-2, 06 a44·a45)
+- 다음: 컨트롤러 작업 대기(Vishamos-#13은 `fe35dc6` 완료 댓글 달고 확인필요). 남은 작업은 모두 보류(Char-23·Char-2, 06 a44·a45)
 
 ## 영역
 Net(연결), Data(수신 데이터), Char(캐릭터 적용, 테스트 구현), Doc(문서), Fix(명세 밖 버그), QA(검증 도구) / 다음 번호: Net-10, Data-7, Char-34, Doc-10, Fix-10, QA-2
