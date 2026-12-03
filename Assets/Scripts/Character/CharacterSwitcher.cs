@@ -114,7 +114,11 @@ public class CharacterSwitcher : MonoBehaviour
 
         GameInputMotion motion = obj.GetComponent<GameInputMotion>();
         if (!motion)
+        {
+            if (profile.Mode == ECharacterMode.game)
+                Debug.LogWarning($"[캐릭터] {preset.Id}: 게임 모션 구성인데 모델 루트에 GameInputMotion이 없어 이동·동작·구성 입력을 받지 않습니다.");
             return;
+        }
         if (profile.Mode != ECharacterMode.game)
         {
             motion.enabled = false; // 대화 캐릭터는 게임 입력을 쓰지 않는다(명세 06 a6)

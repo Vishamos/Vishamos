@@ -4,6 +4,7 @@
 - 진행 중: 없음
 - 마지막 완료: Char-30 `b2a9559`, Char-31 `2ea3f34`, 보안 점검 낮음 2건 수정 `133dd96`. #12 준비 ①∼⑤ 반영(사용자), MotionProfile 인스펙터 표시·툴팁 `4379f4b`·`fa6f9b5`(명세 밖 편의), 게임 프로필 actions·setKeys 채움 `120914c`(사용자)
 - 참고: `Anim_Sword`·`Anim_Rifle`은 구성 교체 확인용 임시 세팅(2026-12-03 사용자). 모션 세팅은 사용자가 이어서 함
+- 대기(사용자 에디터): `Vishamos.prefab` 루트에 `GameInputMotion`·`FaceLostFade` 붙이기. `95c5163`에서 `Vishamos_Anim.prefab`을 지울 때 `GameInputMotion`이 빠져 게임 입력·detect가 동작하지 않았음(설정값은 `git show 95c5163^:Assets/Prefab/Vishamos_Anim.prefab`). 없으면 경고 로그가 나오게 함, FaceLostFade 자동 추가는 캐릭터 루트로 고침 `de36193`
 - 대기: 사용자 확인 Vishamos-#12(에디터 설정과 누적 확인, `docs/qa/char_preset_switch.md`)
 - 다음: #12 결과를 qa가 판정(Char-30·31 포함). 척추 앞뒤 숙임(02 m22 밖)은 사용자가 화면에서 필요하다 할 때만. 보류: Char-23·2(아래 항목), 구성별 동작 목록(06 a40)
 
