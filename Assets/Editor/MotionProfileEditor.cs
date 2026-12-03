@@ -5,6 +5,7 @@ using UnityEditor;
 public class MotionProfileEditor : Editor
 {
     private static readonly string[] GameFields = { "animSets", "actions", "setKeys", "moveKeys" };
+    private static readonly string[] TrackingFields = { "armIK", "personArmLength", "nearReach", "farReach", "defaultElbowAngle" };
 
     public override void OnInspectorGUI()
     {
@@ -20,6 +21,8 @@ public class MotionProfileEditor : Editor
         else
         {
             EditorGUILayout.HelpBox("tracking 캐릭터는 구성·동작·이동 키를 쓰지 않습니다. game으로 바꾸면 보입니다.", MessageType.None);
+            foreach (string name in TrackingFields)
+                EditorGUILayout.PropertyField(serializedObject.FindProperty(name));
         }
         serializedObject.ApplyModifiedProperties();
     }
