@@ -65,6 +65,13 @@ public class SocketManager : SingletonMonoBehaviour<SocketManager>
 
     // 3.6d: Unity 로그와 같은 문장을 컨트롤러에도 보낸다. level은 error·warn·info
     // controllerMessage가 있으면 컨트롤러 log에는 그 문장을 보낸다(3.6m: 예외 문장·긴 서버 메시지 제외)
+    // 명세 01 3.6c: Unity 로그에만 붙이는 받은 값(한 줄 JSON, 앞 200자)
+    private static string ShortValue(JToken value)
+    {
+        string s = value.ToString(Newtonsoft.Json.Formatting.None);
+        return s.Length <= 200 ? s : s.Substring(0, 200) + "…";
+    }
+
     public static void Report(string level, string message, string controllerMessage = null)
     {
         switch (level)
@@ -535,7 +542,7 @@ public class SocketManager : SingletonMonoBehaviour<SocketManager>
                             applied = true;
                             break;
                         case EConfigResult.Invalid:
-                            Report("warn", $"[설정] {p.Name} 값이 잘못됨");
+                            Report("warn", $"[설정] {p.Name} 값이 잘못됨: {ShortValue(p.Value)}", $"[설정] {p.Name} 값이 잘못됨");
                             break;
                     }
                 }
