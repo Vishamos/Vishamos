@@ -2,10 +2,10 @@
 
 ## 현재 진행 (갱신: 2026-12-03)
 - 진행 중: 없음
-- 마지막 완료: Char-34 `characters.get`·동작 이름 자동 모으기 `fc698f6`(컴파일 확인, 실행 미확인)
+- 마지막 완료: 교체 로그에 생성·프레임 시간(`357c4d3`). 송출컴 측정으로 교체마다 다시 만드는 방식 유지(명세 08 c3), 동적 로딩 캐시 방향은 c8 보류에 기록(`e3d644b`)
 - 참고: 구성은 구성마다 Animator Controller 따로(Char-32) 유지. 자세(앉기·줌)는 a45 보류, 지금은 선 자세만
-- 대기: Char-32∼34 실행 확인은 컨트롤러가 `game`·키 목록을 보낼 수 있게 된 뒤(VishasController-#4에 12-03 규약 변경 댓글 올림). Vishamos-#12 S2∼S4도 컨트롤러 UI 뒤. S8 Silhouette/Normal 비교 결과는 사용자 미기재
-- 다음: push 뒤 Vishamos-#14에 `fc698f6` 완료 댓글(규약 §2.3). 첫 플레이 뒤 생기는 MotionProfile `.asset` 변경(`collectedSets`) 커밋. 그 뒤 컨트롤러 작업 대기. 남은 작업은 모두 보류(Char-23·Char-2, 06 a44·a45)
+- 대기: Char-32∼34 실행 확인은 컨트롤러가 `game`·키 목록을 보낼 수 있게 된 뒤(VishasController-#4, 12-03 댓글에 답 없음). Vishamos-#12 S2∼S4 사용자 확인
+- 다음: 개발 작업 없음. 남은 작업은 모두 보류(Char-23·Char-2, 06 a44·a45, 08 c8)
 
 ## 영역
 Net(연결), Data(수신 데이터), Char(캐릭터 적용, 테스트 구현), Doc(문서), Fix(명세 밖 버그), QA(검증 도구) / 다음 번호: Net-10, Data-7, Char-35, Doc-10, Fix-10, QA-2
