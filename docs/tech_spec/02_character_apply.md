@@ -125,4 +125,4 @@
 | m27 체인 정리(`SpineChain`·`ArmChain`, `HumanoidBody` 중첩 클래스) | 구현·사용자 확인(2026-12-02). 왼팔·왼손 → 오른팔·오른손 순서(결과 같음), `ApplyHands`는 `ApplyArms`에 합침 | `f6c7ce7` |
 | m17 아래팔 트위스트본(`leftTwistBone`·`rightTwistBone`·`twistRatio`, `ApplyTwist`) | 구현(컴파일 확인, 실행 미확인). 기본 자세 대비 손 회전을 나눔, ±180° 근처는 튈 수 있음 | `6327eb0` |
 | m28∼m35 팔 IK(테스트, `ArmChain.ApplyArmIK`) | 구현. 실행 확인(2026-12-04): 몸 파고듦 줄어듦, 지터는 m35로 보완(실행 미확인). 명세 밖 가정: 팔꿈치 점만 안 보이면 t=0(기본 각), 가중치는 뼈별 Slerp(FK→IK), 폴이 축과 겹치면 캐릭터 아래 방향 | `4a44340`, 프로필 연결 `54f32c4` |
-| m36 책상 아래 팔(`ArmChain.DeskLost`, `deskDrop`·`deskRecover`) | 구현(컴파일 확인, 실행 미확인) | 이 커밋 |
+| m36 책상 아래 팔(`ArmChain.DeskLost`, `deskDrop`·`deskRecover`) | 구현·사용자 확인(2026-12-04: 받침 아래 손은 idle, 키보드·마우스 자세 유지, 크게 움직이면 다시 잡음) | `30651e5` |

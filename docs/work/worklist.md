@@ -2,9 +2,9 @@
 
 ## 현재 진행 (갱신: 2026-12-04)
 - 진행 중: 없음
-- 마지막 완료: Char-36 책상 아래 팔(명세 02 m36)
+- 마지막 완료: Char-36 `30651e5`(사용자 확인)
 - 대기: Char-32∼34 실행 확인은 컨트롤러 `game`·키 목록 뒤(VishasController-#4 답 없음). Vishamos-#12 S2∼S4 사용자 확인
-- 다음: 책상 아래 팔 동작 확인(plan_review 0-15) → Char-37 → Char-38
+- 다음: Char-37 → Char-38
 - 미커밋: 사용자가 바꾼 `CharacterSwitcher.prefab`(startCharacter 수정 추정, 사용자 확인 전)
 
 ## 영역
