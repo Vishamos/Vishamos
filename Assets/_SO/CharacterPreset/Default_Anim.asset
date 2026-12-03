@@ -12,6 +12,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3ff190cb1ac41bc45b036dab23a3ff4a, type: 3}
   m_Name: Default_Anim
   m_EditorClassIdentifier: Assembly-CSharp::CharacterPreset
-  id: 1
+  id: default_anim
   model: {fileID: 4756916845269254186, guid: fc665f553e1c1ed439ed40b2312dac10, type: 3}
   motion: {fileID: 11400000, guid: 7be47ff2541a3dd4fb1fd78129c15ff0, type: 2}

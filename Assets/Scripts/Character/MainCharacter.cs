@@ -37,13 +37,7 @@ public class MainCharacter : MonoBehaviour
 
     private void Start()
     {
-        if (MainManager.Instance.MainCharacter)
-        {
-            Destroy(gameObject);
-            return;
-        }
 
-        MainManager.Instance.MainCharacter = this;
         BodyReceiveManager.Instance.OnChangeFrameID += OnChangeBodyFrameID;
     }
 

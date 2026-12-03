@@ -11,7 +11,6 @@ GameObject:
   - component: {fileID: 4756916845269687306}
   - component: {fileID: 4756916845276689068}
   - component: {fileID: 1145935738554836639}
-  - component: {fileID: 751090505610393644}
   - component: {fileID: 3579055259225950236}
   - component: {fileID: 278711991263978244}
   - component: {fileID: 4314048593135631599}
@@ -77,18 +76,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::HumanoidCharacter
   poseSmoothTime: 0.05
---- !u!114 &751090505610393644
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4756916845269254186}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 665afaf25c3130a48bbf3e135239b81c, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::FaceReceiver
 --- !u!114 &3579055259225950236
 MonoBehaviour:
   m_ObjectHideFlags: 0

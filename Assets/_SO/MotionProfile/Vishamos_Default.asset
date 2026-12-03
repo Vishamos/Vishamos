@@ -22,3 +22,9 @@ MonoBehaviour:
     back: 53000000
     left: 41000000
     right: 44000000
+  collectedSets:
+  - names:
+    - layer: Base Layer
+      state: Idle
+    - layer: Base Layer
+      state: afk
