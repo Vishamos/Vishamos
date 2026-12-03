@@ -19,7 +19,7 @@ GameObject:
   - component: {fileID: 5925640083396142078}
   - component: {fileID: 4617308662615322528}
   m_Layer: 0
-  m_Name: Vishamos_Track
+  m_Name: Vishamos
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0

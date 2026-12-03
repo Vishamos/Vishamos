@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a989467e9e3693342ba117a8cc7604ae, type: 3}
+  m_Name: Vishamos_Default_Anim
+  m_EditorClassIdentifier: Assembly-CSharp::MotionProfile
+  mode: 1
+  controller: {fileID: 9100000, guid: 2c16e03490744db46a07cbafb899652a, type: 2}
+  animSets:
+  - {fileID: 22100000, guid: ab369519f2355ac4c82e04202aea0188, type: 2}
+  - {fileID: 22100000, guid: d6cb4e3fd3f0c194788c7d6a1e2bcbc0, type: 2}
+  actions: []
+  setKeys: []
+  moveKeys:
+    forward: 57000000
+    back: 53000000
+    left: 41000000
+    right: 44000000
