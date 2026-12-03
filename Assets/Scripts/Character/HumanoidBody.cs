@@ -285,6 +285,8 @@ public class HumanoidBody : MonoBehaviour
             public LostFade Fade;    // Return 0 = 트래킹 자세, 1 = Animator 자세
             public int From, To;     // EBodyParts 번호. 트래킹 방향 = 점[To] − 점[From]
             public float Weight;     // 이번 프레임 트래킹 가중치(팔 IK 반영 비율, 명세 02 m34)
+            public Quaternion IkLocal; // 스무딩한 IK 자세, 부모 기준(명세 02 m35)
+            public bool IkValid;       // false면 다음 IK는 그 프레임 FK 회전에서 출발
         }
 
         // 손가락 마디 하나 = 뼈 하나
@@ -464,15 +466,23 @@ public class HumanoidBody : MonoBehaviour
         // 명세 02 m28∼m34: FK로 놓은 팔을 화면 평면 위치 기준 투본 IK로 다시 맞춘다. 깊이 데이터는 쓰지 않는다
         private void ApplyArmIK(Quaternion space, bool bodyLost)
         {
+            if (TryApplyArmIK(space, bodyLost))
+                return;
+            upper.IkValid = false;
+            lower.IkValid = false;
+        }
+
+        private bool TryApplyArmIK(Quaternion space, bool bodyLost)
+        {
             MotionProfile profile = body.motion;
             if (!profile || !profile.ArmIK || bodyLost || !wristBone || !upper.Bone.Transform || !lower.Bone.Transform)
-                return;
+                return false;
             int shoulderPart = upper.From;
             int elbowPart = lower.From;
             if (!body.bodyVisible[shoulderPart] || !body.bodyVisible[wrist] || profile.PersonArmLength <= 0f) // m29
-                return;
+                return false;
             if (upper.Weight <= 0f && lower.Weight <= 0f)
-                return;
+                return false;
 
             Transform up = upper.Bone.Transform;
             Transform low = lower.Bone.Transform;
@@ -482,7 +492,7 @@ public class HumanoidBody : MonoBehaviour
             float l2 = (wristBone.position - e).magnitude;
             float len = l1 + l2;
             if (l1 < 1e-4f || l2 < 1e-4f)
-                return;
+                return false;
 
             // m29: 사람 어깨→손목의 x·y를 캐릭터 팔 길이로 옮긴 화면 평면 위치
             Vector3 person = body.bodyFrontInv * (body.bodyPos[wrist] - body.bodyPos[shoulderPart]);
@@ -513,7 +523,7 @@ public class HumanoidBody : MonoBehaviour
             // m32: 팔꿈치 위치 = 목표 방향 축 위의 점 + 폴 방향 높이
             float dist = offset.magnitude;
             if (dist < 1e-4f)
-                return;
+                return false;
             Vector3 axis = offset / dist;
             float a = Mathf.Clamp((l1 * l1 - l2 * l2 + dist * dist) / (2f * dist), -l1, l1);
             float h = Mathf.Sqrt(Mathf.Max(l1 * l1 - a * a, 0f));
@@ -521,15 +531,28 @@ public class HumanoidBody : MonoBehaviour
             perp = perp.sqrMagnitude < 1e-8f ? space * Vector3.down : perp.normalized;
             Vector3 elbow = s + axis * a + perp * h;
 
-            // m34: IK 결과는 뼈별 트래킹 가중치만큼 반영
+            // m34·m35: IK 결과를 poseLerp로 따라간 뒤 뼈별 트래킹 가중치만큼 반영
             Quaternion fkUp = up.localRotation;
             up.rotation = Quaternion.FromToRotation(e - s, elbow - s) * up.rotation;
-            up.localRotation = Quaternion.Slerp(fkUp, up.localRotation, upper.Weight);
+            up.localRotation = Quaternion.Slerp(fkUp, SmoothIk(ref upper, fkUp, up.localRotation), upper.Weight);
 
             Vector3 e2 = low.position;
             Quaternion fkLow = low.localRotation;
             low.rotation = Quaternion.FromToRotation(wristBone.position - e2, target - e2) * low.rotation;
-            low.localRotation = Quaternion.Slerp(fkLow, low.localRotation, lower.Weight);
+            low.localRotation = Quaternion.Slerp(fkLow, SmoothIk(ref lower, fkLow, low.localRotation), lower.Weight);
+            return true;
+        }
+
+        private Quaternion SmoothIk(ref ArmBone arm, Quaternion fkLocal, Quaternion ikLocal)
+        {
+            if (!arm.IkValid)
+            {
+                arm.IkLocal = fkLocal;
+                arm.IkValid = true;
+            }
+            float lerp = body.owner.PoseLerp;
+            arm.IkLocal = lerp >= 1f ? ikLocal : Quaternion.Slerp(arm.IkLocal, ikLocal, lerp);
+            return arm.IkLocal;
         }
 
         // 손 회전(기본 자세 → 트래킹). 안 보이거나 손 뼈가 없으면 identity
