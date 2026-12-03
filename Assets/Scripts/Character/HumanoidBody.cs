@@ -505,7 +505,9 @@ public class HumanoidBody : MonoBehaviour
             float angle = profile.DefaultElbowAngle;
             if (body.bodyVisible[elbowPart])
             {
-                float u = Mathf.InverseLerp(profile.NearReach, profile.FarReach, r / len);
+                    float outward = Mathf.Max(shoulderPart == (int)EBodyParts.right_shoulder ? rx : -rx, 0f); // m30c
+                float reach = Mathf.Sqrt(outward * outward + ry * ry);
+                float u = Mathf.InverseLerp(profile.NearReach, profile.FarReach, reach / len);
                 float t = u * u * (3f - 2f * u);
                 float dataAngle = Vector3.Angle(body.bodyPos[elbowPart] - body.bodyPos[shoulderPart], body.bodyPos[wrist] - body.bodyPos[elbowPart]);
                 angle = Mathf.Lerp(angle, dataAngle, t);
