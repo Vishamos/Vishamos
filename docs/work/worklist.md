@@ -18,7 +18,7 @@ Net(연결), Data(수신 데이터), Char(캐릭터 적용, 테스트 구현), D
 - [ ] Char-2 [P1] 표정 입 마무리: uLipSync 마이크 세팅·입 블렌딩 결정 — 기획: 없음(사용자 요청) / 이슈: Vishamos-#6 (보류: 녹음 데이터·입모양 블렌드셰이프 준비 뒤, 04 §1b-11)
 
 ## Fix. 명세 밖 버그
-- [ ] Fix-9 [P2] 싱글톤 이름을 `Manager`로 끝나게 바꾸기(coding-rule 명명): `FileIO`, `BodyReceiver`, `FaceReceiver`, `GameInputReceiver` → 예: `FileIOManager`, `BodyManager`, `FaceManager`, `GameInputManager`. `.cs`와 `.meta`를 함께 옮겨 GUID 유지(에디터가 열려 있으면 사용자가 에디터에서 이름 변경), 코드·문서(`ARCHITECTURE.md`, 명세 구현 현황, 프로토콜 README) 참조 갱신 — 기획: 없음(2026-12-03 사용자 요청, `Vishamos.prefab`에 `GameInputReceiver`를 붙여 캐릭터가 삭제된 일)
+- [ ] Fix-9 [P2] 싱글톤 이름을 `Manager`로 끝나게 바꾸기(coding-rule 명명): `FileIO`, `BodyReceiver`, `FaceReceiver`, `GameInputReceiver` → 예: `FileIOManager`, `BodyManager`, `FaceManager`, `GameInputManager`. `.cs`와 `.meta`를 함께 옮겨 GUID 유지(에디터가 열려 있으면 사용자가 에디터에서 이름 변경), 코드·문서(`ARCHITECTURE.md`, 명세 구현 현황, 프로토콜 README) 참조 갱신. 함께: `HumanoidCharacter.cs` `poseSmoothTime` 주석과 `BodyReceiver` 4.1c 주석의 "초당 30번"을 명세 02 m19·Body 60회 기준으로 고치기 — 기획: 없음(2026-12-03 사용자 요청, `Vishamos.prefab`에 `GameInputReceiver`를 붙여 캐릭터가 삭제된 일)
 
 ## 올린 이슈
 - VishasController-#4 Vishamos 컨트롤러 연동(설정 키, `recenter`, `away`, 댓글로 `character`·`action_keys`·`set_keys`·`outfit` 추가와 `upper_mode`·`stance_keys` 삭제) — 참조 `docs/protocol/README.md @6785e02`(2026-12-02 댓글: `detect.state`·detect 입력·`move_keys`, 2026-12-03 댓글: 캐릭터 설정 저장)
