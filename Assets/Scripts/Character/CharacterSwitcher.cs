@@ -1,3 +1,4 @@
+using System.Collections;
 using Newtonsoft.Json.Linq;
 using UnityEngine;
 
@@ -169,6 +170,7 @@ public class CharacterSwitcher : MonoBehaviour
             return true;
 
         string oldId = currentPreset ? currentPreset.Id : null;
+        long start = System.Diagnostics.Stopwatch.GetTimestamp();
         if (currentObject)
         {
             // 비활성화로 OnDisable(Current 해제)을 지금 일으킨 뒤 없앤다. Destroy는 프레임 끝이라 새 캐릭터와 겹치지 않게 한다
@@ -176,10 +178,21 @@ public class CharacterSwitcher : MonoBehaviour
             Destroy(currentObject);
         }
         Spawn(presets[index]);
+        float spawnMs = (System.Diagnostics.Stopwatch.GetTimestamp() - start) * 1000f / System.Diagnostics.Stopwatch.Frequency;
         FileIOManager.SetLastCharacter(id);
         changed = true;
-        Debug.Log($"[캐릭터] {oldId} → {id}");
+        StartCoroutine(LogSwitch(oldId, id, spawnMs));
         return true;
+    }
+
+    // 교체 프레임(Destroy 포함)과 다음 프레임(새 캐릭터 Start 포함)의 길이를 함께 남긴다(c7)
+    private IEnumerator LogSwitch(string oldId, string newId, float spawnMs)
+    {
+        yield return null;
+        float switchFrame = Time.unscaledDeltaTime * 1000f;
+        yield return null;
+        float nextFrame = Time.unscaledDeltaTime * 1000f;
+        Debug.Log($"[캐릭터] {oldId} → {newId} (생성 {spawnMs:F1}ms, 프레임 {switchFrame:F1}·{nextFrame:F1}ms)");
     }
 
     // 명세 08 c13·c14. 값만 바꾸고 파일은 config.set 처리 뒤 SocketManager가 쓴다. save는 F10처럼 config.set 밖에서 바뀔 때
