@@ -221,7 +221,7 @@ public class FaceExpression : MonoBehaviour
 
     private void LateUpdate()
     {
-        FaceReceiver face = FaceReceiver.Instance;
+        FaceReceiveManager face = FaceReceiveManager.Instance;
         if (slots == null || !face || face.State == EReceiveState.None)
             return;
 

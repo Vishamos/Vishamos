@@ -7,15 +7,15 @@ Assets/Scripts/
   SingletonMonoBehaviour.cs   제네릭 싱글턴 기반 클래스 (Awake에서 Instance 지정)
   MicManager.cs               마이크 입력 → AudioSource 재생, 음량(dB)·피치 계산. 출력은 믹서 MasterVolume으로 끔
   Core/
-    FileIO.cs                 설정 파일(%LOCALAPPDATA%/VishaSTD/vishamos/config.json) 읽기, 없으면 기본값 생성
+    FileIOManager.cs                 설정 파일(%LOCALAPPDATA%/VishaSTD/vishamos/config.json) 읽기, 없으면 기본값 생성
     MainManager.cs            MainCharacter 하나를 등록해 두는 싱글턴
   Math/
     OneEuro.cs                One Euro 필터(OneEuro), 3축 묶음(EuroVector3). 네임스페이스 MyMath
   Network/
-    SocketManager.cs          VishaSynapse 접속·JSON 등록·재접속 3초·수신(64KB 이어 붙이기). from 31 → BodyReceiver
+    SocketManager.cs          VishaSynapse 접속·JSON 등록·재접속 3초·수신(64KB 이어 붙이기). from 31 → BodyReceiveManager
     SynapseProtocol.cs        JSON 메시지 구조체(to, from, type, data)
-    Data/GameInputReceiver.cs 게임컴 입력(from 121): rawcode별 키·버튼 상태와 이번 프레임 눌림·뗌, 휠, 마우스 속도(px/초). MainScene `Input` 오브젝트
-    Data/BodyReceiver.cs      Body v2 검증·해석·보관(BodyFrame), 항상 미러, FrameId 이벤트, 수신 상태. EBodyParts·EHandParts
+    Data/GameInputReceiveManager.cs 게임컴 입력(from 121): rawcode별 키·버튼 상태와 이번 프레임 눌림·뗌, 휠, 마우스 속도(px/초). MainScene `Input` 오브젝트
+    Data/BodyReceiveManager.cs      Body v2 검증·해석·보관(BodyFrame), 항상 미러, FrameId 이벤트, 수신 상태. EBodyParts·EHandParts
   Character/
     SimpleCharacter.cs        2D 스프라이트 캐릭터의 마이크 입 움직임
     MainCharacter.cs          [테스트] Body 점 필터 + 에디터 기즈모 표시(몸·손·루트). 빌드에는 안 나옴
@@ -25,13 +25,13 @@ Assets/Scripts/
     FaceLostFade.cs           캐릭터 루트의 Face 놓침 가중치(hold·duration 인스펙터, 프레임당 한 번 계산). 머리·표정·시선이 읽음
 ```
 
-- 데이터 흐름: `SocketManager` → `BodyReceiver.Receive` → `OnChangeFrameID` 이벤트 → 각 캐릭터가 필터 → `LateUpdate`에서 적용
+- 데이터 흐름: `SocketManager` → `BodyReceiveManager.Receive` → `OnChangeFrameID` 이벤트 → 각 캐릭터가 필터 → `LateUpdate`에서 적용
 - `BodyFrame`의 Left/Right는 **미러 후 캐릭터 기준**이다(명세 07 4.3i). 캐릭터는 +z를 바라보는 기준이라, 모델 루트를 y 180° 돌려 카메라를 보게 한다.
 - `MainCharacter`와 `HumanoidCharacter`는 서로 독립이고 필터를 각자 가진다. 손 필터는 둘 다 공용 `HandTrack`을 쓴다.
 - 캐릭터 적용(휴머노이드, 루트, 손)은 **명세 없이 진행한 테스트 구현**이다. 최종 캐릭터 명세는 `docs/tech_spec/02_character_apply.md`(재료 모음, worklist Doc-3).
 
 ## 씬·에셋
-- `Assets/Scenes/MainScene.unity`: Main Camera(배경 알파 0), 매니저(`Prefab/Core/FileIO.prefab` 안에 SocketManager·BodyReceiver·MainManager 등), 캐릭터 프리팹
+- `Assets/Scenes/MainScene.unity`: Main Camera(배경 알파 0), 매니저(`Prefab/Core/FileIOManager.prefab` 안에 SocketManager·BodyReceiver·MainManager 등), 캐릭터 프리팹
 - `Assets/Prefab/TestCaptureCharacter.prefab`: 기즈모 테스트용(옛 MainCharacter 프리팹, GUID 유지)
 - `Assets/Prefab/InfectedUnitychan.prefab`: Unity-chan + HumanoidCharacter 테스트
 - `Assets/Imports/`(비공개 서브모듈): 그림, 테스트용 Unity-chan(머티리얼은 URP로 교체)

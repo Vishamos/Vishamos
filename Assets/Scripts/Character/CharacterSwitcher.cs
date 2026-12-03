@@ -31,10 +31,10 @@ public class CharacterSwitcher : MonoBehaviour
 
     private void Start()
     {
-        rootLocked = FileIO.SavedRootLocked ?? true;
+        rootLocked = FileIOManager.SavedRootLocked ?? true;
 
         int index = -1;
-        string saved = FileIO.LastCharacter;
+        string saved = FileIOManager.LastCharacter;
         if (!string.IsNullOrEmpty(saved))
         {
             index = IndexOf(saved);
@@ -134,7 +134,7 @@ public class CharacterSwitcher : MonoBehaviour
     // 저장값이 없으면 기본값, 형식이 틀리면 그 키만 기본값(c16). 시작 때는 컨트롤러가 연결 전이라 Unity 로그만 쓴다
     private static T LoadSaved<T>(string presetId, string key, TryParse<T> parse, T fallback)
     {
-        JToken saved = FileIO.GetPresetKey(presetId, key);
+        JToken saved = FileIOManager.GetPresetKey(presetId, key);
         if (saved == null)
             return fallback;
         if (parse(saved, out T result))
@@ -161,7 +161,7 @@ public class CharacterSwitcher : MonoBehaviour
             Destroy(currentObject);
         }
         Spawn(presets[index]);
-        FileIO.SetLastCharacter(id);
+        FileIOManager.SetLastCharacter(id);
         changed = true;
         Debug.Log($"[캐릭터] {oldId} → {id}");
         return true;
@@ -173,16 +173,16 @@ public class CharacterSwitcher : MonoBehaviour
         if (!instance)
             return;
         instance.rootLocked = locked;
-        FileIO.SetRootLocked(locked);
+        FileIOManager.SetRootLocked(locked);
         if (save)
-            FileIO.SaveConfig();
+            FileIOManager.SaveConfig();
     }
 
     // 지금 프리셋의 받은 목록을 받은 형식 그대로 저장한다(c13). 파일은 config.set 처리 뒤 SocketManager가 쓴다
     public static void SavePresetKey(string key, JToken value)
     {
         if (instance && instance.currentPreset)
-            FileIO.SetPresetKey(instance.currentPreset.Id, key, value);
+            FileIOManager.SetPresetKey(instance.currentPreset.Id, key, value);
     }
 
     // 명세 01 §3.6n·3.6r. 바뀐 id는 저장한다(c13). 같은 config.set 안에서 먼저 처리한다(08 c5)

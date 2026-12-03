@@ -1,7 +1,7 @@
 using Newtonsoft.Json.Linq;
 using UnityEngine;
 
-// Body 프레임(BodyReceiver)과 Face 머리 회전을 휴머노이드 뼈에 적용하는 본체. MainCharacter와 독립.
+// Body 프레임(BodyReceiveManager)과 Face 머리 회전을 휴머노이드 뼈에 적용하는 본체. MainCharacter와 독립.
 // 역할별 컴포넌트(HumanoidBody·HumanoidHead·HumanoidRoot·HumanoidAway)를 같은 오브젝트에서 찾아 적용 순서대로 부른다(명세 02 m26).
 // Animator 자세 위에 트래킹을 가중치로 덮는다(명세 06 a1·a7).
 // 배치: Humanoid 모델 루트에 붙이고 y 180° 돌린다. Animator Controller는 명세 06 a3·a4(m18).
@@ -12,7 +12,7 @@ public class HumanoidCharacter : MonoBehaviour
     public static HumanoidCharacter Current { get; private set; }
 
     [Header("보간")]
-    // 데이터는 초당 약 30번이라 그대로 넣으면 화면이 60fps여도 30Hz 계단으로 보인다.
+    // Body는 초당 약 60번 오지만 도착 간격이 고르지 않고 점이 떨린다(명세 02 m19).
     // 매 화면 프레임 뼈 회전을 목표 쪽으로 이 시간 상수(초)로 따라가게 한다. 0이면 끔. 지연이 대략 이만큼 늘어난다
     [SerializeField] [Range(0f, 0.2f)] private float poseSmoothTime = 0.05f;
 
@@ -74,13 +74,13 @@ public class HumanoidCharacter : MonoBehaviour
         if (away)
             away.Init(animator, characterMode);
 
-        if (!BodyReceiver.Instance)
+        if (!BodyReceiveManager.Instance)
         {
             Debug.LogError("[Humanoid] 씬에 BodyReceiver가 없습니다.");
             enabled = false;
             return;
         }
-        BodyReceiver.Instance.OnChangeFrameID += OnBodyFrame;
+        BodyReceiveManager.Instance.OnChangeFrameID += OnBodyFrame;
     }
 
     private T FindPart<T>(string feature) where T : Component
@@ -93,20 +93,20 @@ public class HumanoidCharacter : MonoBehaviour
 
     private void OnDestroy()
     {
-        if (BodyReceiver.Instance)
-            BodyReceiver.Instance.OnChangeFrameID -= OnBodyFrame;
+        if (BodyReceiveManager.Instance)
+            BodyReceiveManager.Instance.OnChangeFrameID -= OnBodyFrame;
     }
 
     // 명세 06 a8·a14: 수신이 Receiving이 아니거나 몸·얼굴을 놓친 프레임이면 놓침. 수신이 끊기면 bodyVisible이 갱신되지 않으므로 여기서 거른다
     public static bool IsBodyLost()
     {
-        BodyReceiver body = BodyReceiver.Instance;
+        BodyReceiveManager body = BodyReceiveManager.Instance;
         return !body || body.State != EReceiveState.Receiving || !body.Frame.BodyDetected;
     }
 
     public static bool IsFaceLost()
     {
-        FaceReceiver face = FaceReceiver.Instance;
+        FaceReceiveManager face = FaceReceiveManager.Instance;
         return !face || face.State != EReceiveState.Receiving || !face.Frame.Tracking;
     }
 
@@ -120,7 +120,7 @@ public class HumanoidCharacter : MonoBehaviour
     // 프레임을 받을 때마다 필터만 갱신한다. 뼈·위치 적용은 LateUpdate.
     private void OnBodyFrame(int frameId)
     {
-        BodyReceiver receiver = BodyReceiver.Instance;
+        BodyReceiveManager receiver = BodyReceiveManager.Instance;
         BodyFrame frame = receiver.Frame;
 
         bool restarted = receiver.RestartCount != lastRestart; // 트래커 재시작

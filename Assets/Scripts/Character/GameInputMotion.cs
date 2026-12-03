@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using Newtonsoft.Json.Linq;
 using UnityEngine;
 
-// 게임 입력(GameInputReceiver)을 Animator 파라미터 Direction·Speed로 넣고, 에임은 뼈를 직접 돌린다. 명세 06 a9∼a13·a30.
+// 게임 입력(GameInputReceiveManager)을 Animator 파라미터 Direction·Speed로 넣고, 에임은 뼈를 직접 돌린다. 명세 06 a9∼a13·a30.
 // 모드와 관계없이 매 프레임 넣고, 효과는 레이어 가중치가 정한다. HumanoidCharacter와 독립.
 // 배치: Animator가 있는 캐릭터 루트에 붙인다. 키 코드·속도 값은 로그·화면에 내보내지 않는다(명세 07 4.5l).
 // HumanoidCharacter(0)의 머리 Face보다 먼저 에임을 걸기 위해 앞선 순서로 둔다(명세 06 a30)
@@ -569,7 +569,7 @@ public class GameInputMotion : MonoBehaviour
         if (!animator || !animator.runtimeAnimatorController) return;
 
         float dt = Time.deltaTime;
-        GameInputReceiver input = GameInputReceiver.Instance;
+        GameInputReceiveManager input = GameInputReceiveManager.Instance;
 
         Vector2 target = Vector2.zero;
         Vector2 velocity = Vector2.zero;
@@ -607,7 +607,7 @@ public class GameInputMotion : MonoBehaviour
         ApplyAim();
     }
 
-    private static bool AnyKey(int[] keys, GameInputReceiver input)
+    private static bool AnyKey(int[] keys, GameInputReceiveManager input)
     {
         if (keys == null) return false;
         for (int i = 0; i < keys.Length; i++)
@@ -615,7 +615,7 @@ public class GameInputMotion : MonoBehaviour
         return false;
     }
 
-    private static bool IsDown(EActionInput kind, int code, GameInputReceiver input)
+    private static bool IsDown(EActionInput kind, int code, GameInputReceiveManager input)
     {
         if (kind == EActionInput.detect) return false;
         return kind == EActionInput.key ? input.GetKeyDown(code) : input.GetButtonDown(code);
@@ -663,7 +663,7 @@ public class GameInputMotion : MonoBehaviour
     }
 
     // 명세 06 a32·a33. 목록 순서로 보므로 한 프레임에 여럿이면 뒤쪽 항목이 이긴다
-    private void UpdateActions(float dt, GameInputReceiver input)
+    private void UpdateActions(float dt, GameInputReceiveManager input)
     {
         if (activeEntry == null) return;
 

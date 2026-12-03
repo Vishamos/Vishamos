@@ -2,7 +2,7 @@ using System;
 using MyMath;
 using UnityEngine;
 
-// Body 프레임(BodyReceiver)을 필터링해 보관하고, 에디터 기즈모로 점을 그린다.
+// Body 프레임(BodyReceiveManager)을 필터링해 보관하고, 에디터 기즈모로 점을 그린다.
 // 기즈모는 에디터 전용이라 빌드(방송 화면)에는 나오지 않는다(CLAUDE.md 안전 규칙 1).
 // Game 뷰에서 보려면 Game 뷰 툴바의 Gizmos 버튼을 켠다.
 public class MainCharacter : MonoBehaviour
@@ -44,17 +44,17 @@ public class MainCharacter : MonoBehaviour
         }
 
         MainManager.Instance.MainCharacter = this;
-        BodyReceiver.Instance.OnChangeFrameID += OnChangeBodyFrameID;
+        BodyReceiveManager.Instance.OnChangeFrameID += OnChangeBodyFrameID;
     }
 
     private void OnDestroy()
     {
-        BodyReceiver.Instance.OnChangeFrameID -= OnChangeBodyFrameID;
+        BodyReceiveManager.Instance.OnChangeFrameID -= OnChangeBodyFrameID;
     }
 
     private void OnChangeBodyFrameID(int value)
     {
-        var receiver = BodyReceiver.Instance;
+        var receiver = BodyReceiveManager.Instance;
         var frame = receiver.Frame;
 
         if (receiver.RestartCount != lastRestart) // 트래커 재시작: 전부 초기화

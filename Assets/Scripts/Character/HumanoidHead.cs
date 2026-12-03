@@ -43,14 +43,14 @@ public class HumanoidHead : MonoBehaviour
 
         neck = TrackedBone.Capture(animator.GetBoneTransform(HumanBodyBones.Neck), toLocal);
         head = TrackedBone.Capture(animator.GetBoneTransform(HumanBodyBones.Head), toLocal);
-        headFrontInv = Quaternion.Inverse(FileIO.GetFaceFront);
+        headFrontInv = Quaternion.Inverse(FileIOManager.GetFaceFront);
     }
 
     // 지금 머리 자세를 정면으로 저장한다. 모니터를 보며 누른다
     [ContextMenu("Recenter Head (머리 정면 저장)")]
     public void RecenterHead()
     {
-        FaceReceiver face = FaceReceiver.Instance;
+        FaceReceiveManager face = FaceReceiveManager.Instance;
         if (!face || face.State != EReceiveState.Receiving || !face.Frame.Tracking)
         {
             SocketManager.Report("warn", "[Humanoid] 얼굴을 추적 중일 때만 정면을 저장할 수 있습니다."); // 명세 01 §3.6j
@@ -58,14 +58,14 @@ public class HumanoidHead : MonoBehaviour
         }
         Quaternion front = face.Frame.HeadRotation;
         headFrontInv = Quaternion.Inverse(front);
-        FileIO.SaveFaceFront(front);
+        FileIOManager.SaveFaceFront(front);
         Debug.Log("[Humanoid] 머리 정면을 저장했습니다.");
     }
 
 
     public void Apply(Quaternion space)
     {
-        FaceReceiver face = FaceReceiver.Instance;
+        FaceReceiveManager face = FaceReceiveManager.Instance;
         if (!applyHead || !head.Transform || !face || face.State == EReceiveState.None)
             return;
 

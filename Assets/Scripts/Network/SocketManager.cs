@@ -87,7 +87,7 @@ public class SocketManager : SingletonMonoBehaviour<SocketManager>
 
     protected override void OnStart()
     {
-        if (!FileIO.HasServer)
+        if (!FileIOManager.HasServer)
             return; // FileIO가 에러 로그를 남김
 
         lifeCts = new CancellationTokenSource();
@@ -119,11 +119,11 @@ public class SocketManager : SingletonMonoBehaviour<SocketManager>
     private async Awaitable RunAsync(CancellationToken token)
     {
         // 3.2f: 주소를 만들 수 없으면 재시도하지 않는다
-        if (!Uri.TryCreate($"ws://{FileIO.GetServer}:{FileIO.GetPort}/", UriKind.Absolute, out Uri uri))
+        if (!Uri.TryCreate($"ws://{FileIOManager.GetServer}:{FileIOManager.GetPort}/", UriKind.Absolute, out Uri uri))
         {
             SetState(EState.Failed, "주소 형식 오류");
             Report("error", "[Synapse] 재접속을 멈춥니다: ServerHost·ServerPort로 주소를 만들 수 없습니다. " +
-                $"{FileIO.ConfigPathLabel}를 고치고 다시 실행하세요.");
+                $"{FileIOManager.ConfigPathLabel}를 고치고 다시 실행하세요.");
             return;
         }
 
@@ -154,7 +154,7 @@ public class SocketManager : SingletonMonoBehaviour<SocketManager>
                 }
 
                 SetState(EState.Registering);
-                connCts.CancelAfter(TimeSpan.FromSeconds(FileIO.GetRegisterTimeoutSeconds)); // 3.2d. 등록되면 해제
+                connCts.CancelAfter(TimeSpan.FromSeconds(FileIOManager.GetRegisterTimeoutSeconds)); // 3.2d. 등록되면 해제
                 await client.SendAsync(new ArraySegment<byte>(register), WebSocketMessageType.Text, true, connCts.Token);
                 ClientWebSocket ws = client;
                 CancellationToken connToken = connCts.Token;
@@ -202,12 +202,12 @@ public class SocketManager : SingletonMonoBehaviour<SocketManager>
                     hasUnknown = false;
                 }
                 overflowed = false;
-                if (BodyReceiver.Instance)
-                    BodyReceiver.Instance.OnDisconnected();
-                if (FaceReceiver.Instance)
-                    FaceReceiver.Instance.OnDisconnected();
-                if (GameInputReceiver.Instance)
-                    GameInputReceiver.Instance.OnDisconnected(); // 4.5j
+                if (BodyReceiveManager.Instance)
+                    BodyReceiveManager.Instance.OnDisconnected();
+                if (FaceReceiveManager.Instance)
+                    FaceReceiveManager.Instance.OnDisconnected();
+                if (GameInputReceiveManager.Instance)
+                    GameInputReceiveManager.Instance.OnDisconnected(); // 4.5j
                 DetectState.OnDisconnected(); // 06 a42-2
             }
 
@@ -221,7 +221,7 @@ public class SocketManager : SingletonMonoBehaviour<SocketManager>
 
             try
             {
-                await Awaitable.WaitForSecondsAsync(FileIO.GetReconnectSeconds, token);
+                await Awaitable.WaitForSecondsAsync(FileIOManager.GetReconnectSeconds, token);
             }
             catch (OperationCanceledException)
             {
@@ -275,14 +275,14 @@ public class SocketManager : SingletonMonoBehaviour<SocketManager>
         int from = buffer[1];
         if (from == 31)
         {
-            BodyReceiver body = BodyReceiver.Instance;
+            BodyReceiveManager body = BodyReceiveManager.Instance;
             if (body is not null) // Unity의 == 연산자를 피한다(수신 스레드)
                 body.RecordArrival(buffer, length); // 4.3j: 버린 프레임도 받은 시점에 센다
         }
 
-        if (from == GameInputReceiver.From && GameInputReceiver.IsMousePacket(buffer, length))
+        if (from == GameInputReceiveManager.From && GameInputReceiveManager.IsMousePacket(buffer, length))
         {
-            GameInputReceiver input = GameInputReceiver.Instance;
+            GameInputReceiveManager input = GameInputReceiveManager.Instance;
             if (input is not null)
                 input.StoreMouse(buffer, length); // 4.5f
             return;
@@ -313,8 +313,8 @@ public class SocketManager : SingletonMonoBehaviour<SocketManager>
 
     private void Update()
     {
-        if (GameInputReceiver.Instance)
-            GameInputReceiver.Instance.BeginFrame(); // 4.5c: 새 입력을 처리하기 전에 지난 프레임 표시를 지움
+        if (GameInputReceiveManager.Instance)
+            GameInputReceiveManager.Instance.BeginFrame(); // 4.5c: 새 입력을 처리하기 전에 지난 프레임 표시를 지움
         ProcessTexts();
 
         if (overflowed)
@@ -355,8 +355,8 @@ public class SocketManager : SingletonMonoBehaviour<SocketManager>
         if (State != EState.Connected) // 3.2c
             return;
 
-        if (GameInputReceiver.Instance)
-            GameInputReceiver.Instance.UpdateMouse();
+        if (GameInputReceiveManager.Instance)
+            GameInputReceiveManager.Instance.UpdateMouse();
         if (bodyLength > 0)
             HandleBinary(31, bodyWork, bodyLength);
         if (faceLength > 0)
@@ -496,16 +496,16 @@ public class SocketManager : SingletonMonoBehaviour<SocketManager>
         {
             if (!TryGetSeconds(value, out float seconds))
                 return EConfigResult.Invalid;
-            FileIO.SetReconnectSeconds(seconds);
+            FileIOManager.SetReconnectSeconds(seconds);
             return EConfigResult.Applied;
-        }, () => FileIO.GetReconnectSeconds);
+        }, () => FileIOManager.GetReconnectSeconds);
         RegisterConfigKey("register_timeout_sec", value =>
         {
             if (!TryGetSeconds(value, out float seconds))
                 return EConfigResult.Invalid;
-            FileIO.SetRegisterTimeoutSeconds(seconds);
+            FileIOManager.SetRegisterTimeoutSeconds(seconds);
             return EConfigResult.Applied;
-        }, () => FileIO.GetRegisterTimeoutSeconds);
+        }, () => FileIOManager.GetRegisterTimeoutSeconds);
     }
 
     // 3.6: 41의 config.get·config.set. 모르는 키(등록되지 않은 키)는 무시한다(3.6c)
@@ -536,7 +536,7 @@ public class SocketManager : SingletonMonoBehaviour<SocketManager>
                 }
             }
             if (applied)
-                FileIO.SaveConfig();
+                FileIOManager.SaveConfig();
         }
 
         SendConfig();
@@ -609,12 +609,12 @@ public class SocketManager : SingletonMonoBehaviour<SocketManager>
         {
             if (from == 31)
             {
-                if (BodyReceiver.Instance)
-                    BodyReceiver.Instance.Receive(data, length);
+                if (BodyReceiveManager.Instance)
+                    BodyReceiveManager.Instance.Receive(data, length);
             }
-            else if (FaceReceiver.Instance)
+            else if (FaceReceiveManager.Instance)
             {
-                FaceReceiver.Instance.Receive(data, length);
+                FaceReceiveManager.Instance.Receive(data, length);
             }
         }
         catch (Exception e)

@@ -91,7 +91,7 @@ public class HumanoidBody : MonoBehaviour
             EBodyParts.right_shoulder, EBodyParts.right_elbow, EBodyParts.right_wrist, rightTwistBone);
         spine = new SpineChain(this, animator, toLocal);
 
-        bodyFrontInv = Quaternion.Inverse(FileIO.GetBodyFront);
+        bodyFrontInv = Quaternion.Inverse(FileIOManager.GetBodyFront);
     }
 
     // 어깨선 방향(캐릭터 왼쪽 → 오른쪽)으로 상체 좌표계를 만든다.
@@ -145,7 +145,7 @@ public class HumanoidBody : MonoBehaviour
         }
         Quaternion front = ShoulderFrame(right);
         bodyFrontInv = Quaternion.Inverse(front);
-        FileIO.SaveBodyFront(front);
+        FileIOManager.SaveBodyFront(front);
         Debug.Log("[Humanoid] 몸 정면을 저장했습니다.");
     }
 

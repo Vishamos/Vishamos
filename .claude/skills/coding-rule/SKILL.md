@@ -37,4 +37,4 @@ description: Vishamos C#·Unity 코드 표준. 코드를 작성·수정·검토�
 ## 6. 의존성·설정
 - 패키지 추가는 사용자에게 요청한다(`Packages/manifest.json`을 직접 고치지 않음).
 - 의존성 점검 명령: 없음(Unity 패키지). security는 "의존성 점검 명령 없음"으로 보고하고, `manifest.json`의 git URL 패키지 목록만 적는다.
-- 서버 주소 등 PC별 값은 `FileIO`를 통해 `config.json`에서 읽는다. 코드에 기본 주소를 넣지 않는다.
+- 서버 주소 등 PC별 값은 `FileIOManager`를 통해 `config.json`에서 읽는다. 코드에 기본 주소를 넣지 않는다.

@@ -40,7 +40,7 @@ public class FaceLostFade : MonoBehaviour
     {
         if (lastFrame == Time.frameCount)
             return;
-        FaceReceiver face = FaceReceiver.Instance;
+        FaceReceiveManager face = FaceReceiveManager.Instance;
         if (!face || face.State == EReceiveState.None)
             return;
         lastFrame = Time.frameCount;

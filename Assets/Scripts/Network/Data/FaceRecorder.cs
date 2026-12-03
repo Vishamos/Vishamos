@@ -35,7 +35,7 @@ public class FaceRecorder : MonoBehaviour
         if (writer == null)
             return;
 
-        FaceReceiver receiver = FaceReceiver.Instance;
+        FaceReceiveManager receiver = FaceReceiveManager.Instance;
         if (!receiver || receiver.FrameId == lastFrameId || receiver.State != EReceiveState.Receiving)
             return;
 
@@ -81,7 +81,7 @@ public class FaceRecorder : MonoBehaviour
         Array.Clear(activeCount, 0, Count);
         viewSamples = 0;
         startTime = Time.realtimeSinceStartup;
-        lastFrameId = FaceReceiver.Instance ? FaceReceiver.Instance.FrameId : 0;
+        lastFrameId = FaceReceiveManager.Instance ? FaceReceiveManager.Instance.FrameId : 0;
         Debug.Log($"[FaceRecorder] 기록 시작: {basePath}.csv");
     }
 

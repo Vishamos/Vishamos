@@ -24,7 +24,7 @@ public class EyeGaze : MonoBehaviour
 
     private void LateUpdate()
     {
-        FaceReceiver face = FaceReceiver.Instance;
+        FaceReceiveManager face = FaceReceiveManager.Instance;
         if (!face || face.State == EReceiveState.None)
             return;
 
