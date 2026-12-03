@@ -10,7 +10,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: a989467e9e3693342ba117a8cc7604ae, type: 3}
-  m_Name: Vishamos_Default
+  m_Name: Vishamos_Default_Track
   m_EditorClassIdentifier: Assembly-CSharp::MotionProfile
   mode: 0
   controller: {fileID: 9100000, guid: 02b51217802a20146ba8c98c90fadcab, type: 2}
@@ -22,6 +22,13 @@ MonoBehaviour:
     back: 53000000
     left: 41000000
     right: 44000000
+  armIK: 1
+  personArmLength: 0.55
+  nearReach: 0.3
+  farReach: 0.8
+  defaultElbowAngle: 90
+  deskDrop: 0.6
+  deskRecover: 0.5
   collectedSets:
   - names:
     - layer: Base Layer

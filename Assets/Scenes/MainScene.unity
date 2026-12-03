@@ -515,6 +515,22 @@ PrefabInstance:
       propertyPath: spawnPoint
       value: 
       objectReference: {fileID: 263863598}
+    - target: {fileID: 1419873116797709506, guid: 43380a040f8f8974bb0224b72bd211db, type: 3}
+      propertyPath: startCharacter
+      value: default_track_IK
+      objectReference: {fileID: 0}
+    - target: {fileID: 1419873116797709506, guid: 43380a040f8f8974bb0224b72bd211db, type: 3}
+      propertyPath: presets.Array.size
+      value: 3
+      objectReference: {fileID: 0}
+    - target: {fileID: 1419873116797709506, guid: 43380a040f8f8974bb0224b72bd211db, type: 3}
+      propertyPath: 'presets.Array.data[1]'
+      value: 
+      objectReference: {fileID: 11400000, guid: 493e5dca39388844a90c68837edda290, type: 2}
+    - target: {fileID: 1419873116797709506, guid: 43380a040f8f8974bb0224b72bd211db, type: 3}
+      propertyPath: 'presets.Array.data[2]'
+      value: 
+      objectReference: {fileID: 11400000, guid: 7e0073bfa54c0a3448a3bb544ec23e0d, type: 2}
     - target: {fileID: 4800241476090294812, guid: 43380a040f8f8974bb0224b72bd211db, type: 3}
       propertyPath: m_LocalPosition.x
       value: 0
