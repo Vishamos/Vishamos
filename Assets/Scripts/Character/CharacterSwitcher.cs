@@ -113,6 +113,10 @@ public class CharacterSwitcher : MonoBehaviour
         if (character)
             character.SetMode(profile.Mode);
 
+        HumanoidBody body = obj.GetComponent<HumanoidBody>();
+        if (body)
+            body.SetMotionProfile(profile);
+
         HumanoidRoot root = obj.GetComponent<HumanoidRoot>();
         if (root)
             root.Configure(rootLocked);

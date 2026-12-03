@@ -52,6 +52,7 @@ public class HumanoidBody : MonoBehaviour
     private Quaternion bodyFrontInv = Quaternion.identity; // 몸·손·루트 방향에 곱한다
 
     private HumanoidCharacter owner;
+    private MotionProfile motion; // 팔 IK 값(명세 02 m34). 매 프레임 읽는다
 
     public bool UseFilter => useFilter;
     public bool UseRootFilter => useRootFilter;
@@ -74,6 +75,11 @@ public class HumanoidBody : MonoBehaviour
     private void OnDisable()
     {
         bodyRecenterAction.Disable();
+    }
+
+    public void SetMotionProfile(MotionProfile profile)
+    {
+        motion = profile;
     }
 
     public void Init(HumanoidCharacter owner, Animator animator, Quaternion toLocal)
@@ -278,6 +284,7 @@ public class HumanoidBody : MonoBehaviour
             public Vector3 RestDir;  // 기본 자세의 뼈 방향 (캐릭터 기준)
             public LostFade Fade;    // Return 0 = 트래킹 자세, 1 = Animator 자세
             public int From, To;     // EBodyParts 번호. 트래킹 방향 = 점[To] − 점[From]
+            public float Weight;     // 이번 프레임 트래킹 가중치(팔 IK 반영 비율, 명세 02 m34)
         }
 
         // 손가락 마디 하나 = 뼈 하나
@@ -291,6 +298,7 @@ public class HumanoidBody : MonoBehaviour
         private readonly HumanoidBody body;
         private readonly HandTrack track;
         private readonly int wrist; // EBodyParts 번호
+        private readonly Transform wristBone; // 팔 IK에서 손목 위치로 씀
 
         private ArmBone upper, lower;
         private TrackedBone hand;
@@ -312,6 +320,7 @@ public class HumanoidBody : MonoBehaviour
             this.body = body;
             this.track = track;
             this.wrist = (int)wrist;
+            wristBone = animator.GetBoneTransform(handId);
 
             Transform handForTwist = animator.GetBoneTransform(handId);
             if (twistBone && twistBone.parent && handForTwist)
@@ -417,6 +426,7 @@ public class HumanoidBody : MonoBehaviour
         {
             ApplyBone(ref upper, space, bodyLost);
             ApplyBone(ref lower, space, bodyLost);
+            ApplyArmIK(space, bodyLost); // 손은 월드 회전 목표라 IK로 바뀐 아래팔 위에서도 FK가 정한 회전이 유지된다(명세 02 m33)
 
             // 손목 점이 안 보이면 팔이 멈춰 있으므로 손도 함께 멈춘다(이슈 #2)
             bool handVisible = track.Visible && !bodyLost && body.bodyVisible[wrist];
@@ -447,7 +457,79 @@ public class HumanoidBody : MonoBehaviour
             }
 
             float weight = body.FadeWeight(ref arm.Fade, tracked);
+            arm.Weight = weight;
             body.Blend(ref arm.Bone, hasTarget, target, weight);
+        }
+
+        // 명세 02 m28∼m34: FK로 놓은 팔을 화면 평면 위치 기준 투본 IK로 다시 맞춘다. 깊이 데이터는 쓰지 않는다
+        private void ApplyArmIK(Quaternion space, bool bodyLost)
+        {
+            MotionProfile profile = body.motion;
+            if (!profile || !profile.ArmIK || bodyLost || !wristBone || !upper.Bone.Transform || !lower.Bone.Transform)
+                return;
+            int shoulderPart = upper.From;
+            int elbowPart = lower.From;
+            if (!body.bodyVisible[shoulderPart] || !body.bodyVisible[wrist] || profile.PersonArmLength <= 0f) // m29
+                return;
+            if (upper.Weight <= 0f && lower.Weight <= 0f)
+                return;
+
+            Transform up = upper.Bone.Transform;
+            Transform low = lower.Bone.Transform;
+            Vector3 s = up.position;
+            Vector3 e = low.position; // FK가 놓은 팔꿈치 = 폴(m32)
+            float l1 = (e - s).magnitude;
+            float l2 = (wristBone.position - e).magnitude;
+            float len = l1 + l2;
+            if (l1 < 1e-4f || l2 < 1e-4f)
+                return;
+
+            // m29: 사람 어깨→손목의 x·y를 캐릭터 팔 길이로 옮긴 화면 평면 위치
+            Vector3 person = body.bodyFrontInv * (body.bodyPos[wrist] - body.bodyPos[shoulderPart]);
+            float scale = len / profile.PersonArmLength;
+            float rx = person.x * scale;
+            float ry = person.y * scale;
+            float r = Mathf.Sqrt(rx * rx + ry * ry);
+
+            // m30·m30a: 어깨와 가까우면 기본 각도, 멀수록 데이터 팔꿈치 각도
+            float angle = profile.DefaultElbowAngle;
+            if (body.bodyVisible[elbowPart])
+            {
+                float u = Mathf.InverseLerp(profile.NearReach, profile.FarReach, r / len);
+                float t = u * u * (3f - 2f * u);
+                float dataAngle = Vector3.Angle(body.bodyPos[elbowPart] - body.bodyPos[shoulderPart], body.bodyPos[wrist] - body.bodyPos[elbowPart]);
+                angle = Mathf.Lerp(angle, dataAngle, t);
+            }
+
+            // m30b: 코사인 법칙으로 어깨→손목 거리 d, 앞뒤 = √(d² − r²)
+            float d2 = l1 * l1 + l2 * l2 + 2f * l1 * l2 * Mathf.Cos(angle * Mathf.Deg2Rad);
+            float forward = d2 > r * r ? Mathf.Sqrt(d2 - r * r) : 0f;
+            Vector3 offset = space * new Vector3(rx, ry, forward);
+            float maxLen = len * 0.98f; // m31
+            if (offset.sqrMagnitude > maxLen * maxLen)
+                offset = offset.normalized * maxLen;
+            Vector3 target = s + offset;
+
+            // m32: 팔꿈치 위치 = 목표 방향 축 위의 점 + 폴 방향 높이
+            float dist = offset.magnitude;
+            if (dist < 1e-4f)
+                return;
+            Vector3 axis = offset / dist;
+            float a = Mathf.Clamp((l1 * l1 - l2 * l2 + dist * dist) / (2f * dist), -l1, l1);
+            float h = Mathf.Sqrt(Mathf.Max(l1 * l1 - a * a, 0f));
+            Vector3 perp = (e - s) - axis * Vector3.Dot(e - s, axis);
+            perp = perp.sqrMagnitude < 1e-8f ? space * Vector3.down : perp.normalized;
+            Vector3 elbow = s + axis * a + perp * h;
+
+            // m34: IK 결과는 뼈별 트래킹 가중치만큼 반영
+            Quaternion fkUp = up.localRotation;
+            up.rotation = Quaternion.FromToRotation(e - s, elbow - s) * up.rotation;
+            up.localRotation = Quaternion.Slerp(fkUp, up.localRotation, upper.Weight);
+
+            Vector3 e2 = low.position;
+            Quaternion fkLow = low.localRotation;
+            low.rotation = Quaternion.FromToRotation(wristBone.position - e2, target - e2) * low.rotation;
+            low.localRotation = Quaternion.Slerp(fkLow, low.localRotation, lower.Weight);
         }
 
         // 손 회전(기본 자세 → 트래킹). 안 보이거나 손 뼈가 없으면 identity

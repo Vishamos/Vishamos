@@ -23,6 +23,18 @@ public class MotionProfile : ScriptableObject
         right = new[] { 68 },   // D
     };
 
+    [Header("팔 IK 테스트 (명세 02 m28∼m34). tracking 캐릭터만. 값은 매 프레임 읽으므로 플레이 중 조절 가능")]
+    [Tooltip("켜면 FK 뒤에 팔을 화면 평면 투본 IK로 다시 맞춘다")]
+    [SerializeField] private bool armIK = false;
+    [Tooltip("사람 팔 길이(어깨→손목, m). 사람 손 위치를 캐릭터 팔 길이로 옮기는 비율의 기준")]
+    [SerializeField] [Min(0.01f)] private float personArmLength = 0.55f;
+    [Tooltip("손이 어깨에서 이 비율(팔 길이 대비)보다 가까우면 defaultElbowAngle")]
+    [SerializeField] [Range(0f, 1f)] private float nearReach = 0.3f;
+    [Tooltip("손이 어깨에서 이 비율보다 멀면 데이터 팔꿈치 각도. 사이는 섞는다")]
+    [SerializeField] [Range(0f, 1f)] private float farReach = 0.8f;
+    [Tooltip("손이 어깨와 가까울 때 팔꿈치 굽힘 각도(0 = 곧은 팔)")]
+    [SerializeField] [Range(0f, 180f)] private float defaultElbowAngle = 90f;
+
     // 명세 08 c19: 에디터가 구성(0 = 기본 Controller, 1+ = animSets)마다 모아 둔 (레이어, 상태) 이름. 빌드에서는 Controller를 읽을 수 없어 저장해 둔다
     [System.Serializable]
     public class ActionName
@@ -47,4 +59,9 @@ public class MotionProfile : ScriptableObject
     public GameInputMotion.SetKeyEntry[] SetKeys => setKeys;
     public GameInputMotion.MoveKeyMap MoveKeys => moveKeys;
     public SetActionNames[] CollectedSets => collectedSets;
+    public bool ArmIK => armIK;
+    public float PersonArmLength => personArmLength;
+    public float NearReach => nearReach;
+    public float FarReach => farReach;
+    public float DefaultElbowAngle => defaultElbowAngle;
 }
