@@ -1,7 +1,7 @@
 using Newtonsoft.Json.Linq;
 using UnityEngine;
 
-// 컨트롤러 키 character로 화면의 캐릭터를 다른 프리셋으로 바꾸고, 캐릭터 설정을 저장한다. 명세 08 c1·c3∼c5·c7·c10∼c16, 01 §3.6n.
+// 컨트롤러 키 character로 화면의 캐릭터를 다른 프리셋으로 바꾸고, 캐릭터 설정을 저장한다. 명세 08 c1·c3∼c5·c7·c10∼c17, 01 §3.6n·3.6t.
 // 배치: 씬에 하나. 방송 화면에 아무것도 띄우지 않는다(안전 규칙 1).
 public class CharacterSwitcher : MonoBehaviour
 {
@@ -17,6 +17,7 @@ public class CharacterSwitcher : MonoBehaviour
     private GameObject currentObject;
     private CharacterPreset currentPreset;
     private bool rootLocked = true; // 전역 값(c14)
+    private string game; // 전역 값(c17). null이면 게임 지정 없음
 
     private void Awake()
     {
@@ -32,6 +33,7 @@ public class CharacterSwitcher : MonoBehaviour
     private void Start()
     {
         rootLocked = FileIOManager.SavedRootLocked ?? true;
+        game = FileIOManager.LastGame;
 
         int index = -1;
         string saved = FileIOManager.LastCharacter;
@@ -124,17 +126,28 @@ public class CharacterSwitcher : MonoBehaviour
             motion.enabled = false; // 대화 캐릭터는 게임 입력을 쓰지 않는다(명세 06 a6)
             return;
         }
-        motion.Configure(
-            profile.AnimSets,
-            LoadSaved<GameInputMotion.ActionEntry[]>(preset.Id, "action_keys", GameInputMotion.TryParseActions, profile.Actions),
-            LoadSaved<GameInputMotion.SetKeyEntry[]>(preset.Id, "set_keys", GameInputMotion.TryParseSetKeys, profile.SetKeys),
-            LoadSaved<GameInputMotion.MoveKeyMap>(preset.Id, "move_keys", GameInputMotion.TryParseMoveKeys, profile.MoveKeys));
+        LoadKeys(preset, out var actions, out var setKeys, out var moveKeys);
+        motion.Configure(profile.AnimSets, actions, setKeys, moveKeys);
     }
 
-    // 저장값이 없으면 기본값, 형식이 틀리면 그 키만 기본값(c16). 시작 때는 컨트롤러가 연결 전이라 Unity 로그만 쓴다
-    private static T LoadSaved<T>(string presetId, string key, TryParse<T> parse, T fallback)
+    // (프리셋, 지금 게임)의 키 목록 3종. 게임이 있는데 저장값이 없으면 빈 목록, 게임이 없으면 MotionProfile 기본(c17)
+    private void LoadKeys(CharacterPreset preset, out GameInputMotion.ActionEntry[] actions,
+        out GameInputMotion.SetKeyEntry[] setKeys, out GameInputMotion.MoveKeyMap moveKeys)
     {
-        JToken saved = FileIOManager.GetPresetKey(presetId, key);
+        MotionProfile profile = preset.Motion;
+        bool none = game != null;
+        actions = LoadSaved<GameInputMotion.ActionEntry[]>(preset.Id, "action_keys", GameInputMotion.TryParseActions,
+            none ? new GameInputMotion.ActionEntry[0] : profile.Actions);
+        setKeys = LoadSaved<GameInputMotion.SetKeyEntry[]>(preset.Id, "set_keys", GameInputMotion.TryParseSetKeys,
+            none ? new GameInputMotion.SetKeyEntry[0] : profile.SetKeys);
+        moveKeys = LoadSaved<GameInputMotion.MoveKeyMap>(preset.Id, "move_keys", GameInputMotion.TryParseMoveKeys,
+            none ? new GameInputMotion.MoveKeyMap { forward = new int[0], back = new int[0], left = new int[0], right = new int[0] } : profile.MoveKeys);
+    }
+
+    // 저장값이 없으면 기본값, 형식이 틀리면 그 키만 기본값(c16·c17). 시작 때는 컨트롤러가 연결 전이라 Unity 로그만 쓴다
+    private T LoadSaved<T>(string presetId, string key, TryParse<T> parse, T fallback)
+    {
+        JToken saved = FileIOManager.GetPresetKey(presetId, game, key);
         if (saved == null)
             return fallback;
         if (parse(saved, out T result))
@@ -182,7 +195,23 @@ public class CharacterSwitcher : MonoBehaviour
     public static void SavePresetKey(string key, JToken value)
     {
         if (instance && instance.currentPreset)
-            FileIOManager.SetPresetKey(instance.currentPreset.Id, key, value);
+            FileIOManager.SetPresetKey(instance.currentPreset.Id, instance.game, key, value);
+    }
+
+    // 게임이 바뀌면 지금 캐릭터에 (프리셋, 새 게임)의 저장값을 넣는다(c17)
+    private void SetGame(string id)
+    {
+        game = id;
+        FileIOManager.SetLastGame(id);
+        if (!currentObject || !currentPreset || currentPreset.Motion.Mode != ECharacterMode.game)
+            return;
+        GameInputMotion motion = currentObject.GetComponent<GameInputMotion>();
+        if (!motion)
+            return;
+        LoadKeys(currentPreset, out var actions, out var setKeys, out var moveKeys);
+        motion.SetActions(actions);
+        motion.SetSetKeys(setKeys);
+        motion.SetMoveKeys(moveKeys);
     }
 
     // 명세 01 §3.6n·3.6r. 바뀐 id는 저장한다(c13). 같은 config.set 안에서 먼저 처리한다(08 c5)
@@ -195,6 +224,17 @@ public class CharacterSwitcher : MonoBehaviour
             if (id == null || !instance || !instance.TrySwitch(id, out bool changed))
                 return SocketManager.EConfigResult.Invalid;
             return changed ? SocketManager.EConfigResult.Applied : SocketManager.EConfigResult.Handled;
-        }, () => instance && instance.currentPreset ? (JToken)instance.currentPreset.Id : null, first: true);
+        }, () => instance && instance.currentPreset ? (JToken)instance.currentPreset.Id : null, order: 0);
+        SocketManager.RegisterConfigKey("game", value =>
+        {
+            bool isNull = value.Type == JTokenType.Null;
+            string id = isNull ? null : SocketManager.AsString(value);
+            if (!instance || !isNull && string.IsNullOrEmpty(id))
+                return SocketManager.EConfigResult.Invalid;
+            if (instance.game == id)
+                return SocketManager.EConfigResult.Handled;
+            instance.SetGame(id);
+            return SocketManager.EConfigResult.Applied;
+        }, () => instance && instance.game != null ? (JToken)instance.game : JValue.CreateNull(), order: 1);
     }
 }

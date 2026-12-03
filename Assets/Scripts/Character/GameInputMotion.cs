@@ -502,6 +502,11 @@ public class GameInputMotion : MonoBehaviour
             if (actionLayer[i] > 0) animator.SetLayerWeight(actionLayer[i], 0f);
     }
 
+    public void SetMoveKeys(MoveKeyMap map)
+    {
+        moveKeyList = map;
+    }
+
     // 명세 06 a34: 받은 목록으로 바꾼다. 진행 중인 동작은 되돌린다
     public void SetActions(ActionEntry[] list)
     {

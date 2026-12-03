@@ -11,7 +11,7 @@ public class FileIOManager : SingletonMonoBehaviour<FileIOManager>
         "VishaSTD", "vishamos", "config.json");
     private static SynapseConfig cfg;
     private static JObject extra = new JObject(); // SynapseConfig에 없는 캐릭터 저장 키(명세 08 c15). JsonUtility가 딕셔너리를 못 다뤄 따로 둔다
-    private static readonly string[] ExtraKeys = { "LastCharacter", "RootLocked", "Characters", "Outfits" };
+    private static readonly string[] ExtraKeys = { "LastCharacter", "LastGame", "RootLocked", "Characters", "CharacterGames", "Outfits" };
     public static string GetServer => cfg?.ServerHost;
     public static int GetPort => cfg?.ServerPort ?? 4000;
     public static float GetReconnectSeconds => Mathf.Max(0.1f, cfg?.ReconnectSeconds ?? 3f);
@@ -76,18 +76,41 @@ public class FileIOManager : SingletonMonoBehaviour<FileIOManager>
 
     public static void SetRootLocked(bool locked) => extra["RootLocked"] = locked;
 
-    public static JToken GetPresetKey(string presetId, string key) =>
-        extra["Characters"] is JObject all && all[presetId] is JObject preset ? preset[key] : null;
+    public static string LastGame =>
+        extra["LastGame"] is JValue { Type: JTokenType.String } v ? (string)v : null;
 
-    public static void SetPresetKey(string presetId, string key, JToken value)
+    public static void SetLastGame(string game)
     {
-        if (extra["Characters"] is not JObject all)
-            extra["Characters"] = all = new JObject();
-        if (all[presetId] is not JObject preset)
-            all[presetId] = preset = new JObject();
+        if (game == null)
+            extra.Remove("LastGame");
+        else
+            extra["LastGame"] = game;
+    }
+
+    // game이 null이면 Characters(게임 지정 없음), 아니면 CharacterGames[프리셋][게임](명세 08 c15·c17)
+    public static JToken GetPresetKey(string presetId, string game, string key)
+    {
+        if (game == null)
+            return extra["Characters"] is JObject all && all[presetId] is JObject preset ? preset[key] : null;
+        return extra["CharacterGames"] is JObject games && games[presetId] is JObject byGame
+            && byGame[game] is JObject entry ? entry[key] : null;
+    }
+
+    public static void SetPresetKey(string presetId, string game, string key, JToken value)
+    {
+        JObject entry = EnsureObject(EnsureObject(extra, game == null ? "Characters" : "CharacterGames"), presetId);
+        if (game != null)
+            entry = EnsureObject(entry, game);
         if (value == null)
             return;
-        preset[key] = value.DeepClone();
+        entry[key] = value.DeepClone();
+    }
+
+    private static JObject EnsureObject(JObject parent, string name)
+    {
+        if (parent[name] is not JObject child)
+            parent[name] = child = new JObject();
+        return child;
     }
 
     // JsonUtility가 모르는 키(ExtraKeys)를 잃지 않도록 합쳐서 쓴다

@@ -54,4 +54,4 @@
 | c1·c3·c5·c7·c10·c11 프리셋 구조(`CharacterPreset`·`MotionProfile` 에셋, `CharacterSwitcher` `presets`·`spawnPoint`·`startCharacter`, 꺼 둔 임시 부모에 만들어 값 주입 뒤 `spawnPoint` 아래로 옮겨 켬) | 구현(컴파일 확인, 실행 미확인). 회전은 `spawnPoint` 회전 × 프리팹 루트 회전. 같은 id는 아무것도 안 함. `MotionProfile.controller`가 비면 프리팹 Controller. tracking 모드면 `GameInputMotion`을 끔 | `b2a9559` |
 | c4·c12∼c16 저장(`LastCharacter`·`RootLocked`·`Characters`, F10 포함) | 구현(컴파일 확인, 실행 미확인). `FileIOManager`가 모르는 키를 보존하며 다시 씀(`Outfits`는 읽지 않고 보존) | `2ea3f34` |
 | c6 의상 | 미구현(Char-23 보류) | - |
-| c17 게임별 키 목록(`game`, `CharacterGames`·`LastGame`) | 미구현(Char-33) | - |
+| c17 게임별 키 목록(`game`, `CharacterGames`·`LastGame`) | 구현(컴파일 확인, 실행 미확인). 처리 순서는 `RegisterConfigKey`의 `order`(character 0, game 1, 나머지 2) | 커밋 해시는 다음 갱신에서 |
