@@ -11,6 +11,7 @@ description: Vishamos C#·Unity 코드 표준. 코드를 작성·수정·검토�
 - 파일 하나에 주 클래스 하나, 파일 이름 = 클래스 이름. 네임스페이스는 쓰지 않는다(기존과 같게).
 - 중괄호는 다음 줄(Allman), 들여쓰기 4칸.
 - 명명: 클래스·메서드·프로퍼티 `PascalCase`, private 필드 `camelCase`(접두어 없음), 상수 `PascalCase`, enum은 `E` 접두어(`EFaceBlendShape`).
+- 싱글톤(`SingletonMonoBehaviour<T>`) 클래스 이름은 `Manager`로 끝낸다(예: `SocketManager`). 씬에 하나만 두는 객체임을 이름으로 드러내, 캐릭터 프리팹에 잘못 붙이는 일(중복이면 오브젝트째 삭제됨)을 막는다(2026-12-03 사용자).
 - 인스펙터 노출은 `[SerializeField] private`. public 필드를 쓰지 않는다.
 - 싱글턴 매니저는 `SingletonMonoBehaviour<T>`를 상속하고 `OnAwake`를 쓴다.
 
