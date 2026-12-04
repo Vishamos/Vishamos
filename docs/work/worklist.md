@@ -1,7 +1,7 @@
 # 작업 목록
 
 ## 현재 진행 (갱신: 2026-12-05)
-- 진행 중: Space 명세 09 → Space-1 나눔. 컨트롤러 이슈 댓글 뒤 developer에게 넘김. 그다음 Weapon 기획
+- 진행 중: Space-1 (Developer). push 전 security 점검(Main). push 뒤 VishasController-#4에 `a51a81b` 공간 키 댓글
 - 마지막 완료: Char-37 `f93fa23`, Char-38 `27d16e5`(실행 확인은 plan_review 0-15·0-16)
 - 대기: Char-32∼34 실행 확인은 컨트롤러 `game`·키 목록 뒤(VishasController-#4 답 없음). Vishamos-#12 S2∼S4 사용자 확인
 - 다음: Space-1(developer), weapon 기획(노션)을 명세로(design-work)
