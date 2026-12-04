@@ -1,10 +1,10 @@
 # 작업 목록
 
 ## 현재 진행 (갱신: 2026-12-05)
-- 진행 중: 없음. push 뒤 VishasController-#4에 공간 키 댓글(규약 `a51a81b`). Space-1 커밋은 push 전 security 점검 필요
+- 진행 중: 없음
 - 마지막 완료: Space-1(실행 확인은 plan_review 0-18)
 - 대기: Char-32∼34 실행 확인은 컨트롤러 `game`·키 목록 뒤(VishasController-#4 답 없음). Vishamos-#12 S2∼S4 사용자 확인
-- 다음: Space-1(developer), weapon 기획(노션)을 명세로(design-work)
+- 다음: weapon 기획(노션)을 명세로(design-work)
 
 ## 영역
 Net(연결), Data(수신 데이터), Char(캐릭터 적용, 테스트 구현), Space(공간), Doc(문서), Fix(명세 밖 버그), QA(검증 도구) / 다음 번호: Net-10, Data-7, Char-39, Space-2, Doc-10, Fix-10, QA-2
@@ -18,4 +18,4 @@ Net(연결), Data(수신 데이터), Char(캐릭터 적용, 테스트 구현), S
 ## Fix. 명세 밖 버그
 
 ## 올린 이슈
-- VishasController-#4 Vishamos 컨트롤러 연동(설정 키, `recenter`, `away`, 댓글로 `character`·`action_keys`·`set_keys`·`outfit` 추가와 `upper_mode`·`stance_keys` 삭제) — 참조 `docs/protocol/README.md @6785e02`(2026-12-02 댓글: `detect.state`·detect 입력·`move_keys`, 2026-12-03 댓글: 캐릭터 설정 저장)
+- VishasController-#4 Vishamos 컨트롤러 연동(설정 키, `recenter`, `away`, 댓글로 `character`·`action_keys`·`set_keys`·`outfit` 추가와 `upper_mode`·`stance_keys` 삭제) — 참조 `docs/protocol/README.md @6785e02`(2026-12-02 댓글: `detect.state`·detect 입력·`move_keys`, 2026-12-03 댓글: 캐릭터 설정 저장, 2026-12-05 댓글: 공간 키 `a51a81b`)
