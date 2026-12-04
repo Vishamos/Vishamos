@@ -1,7 +1,7 @@
 # 작업 목록
 
 ## 현재 진행 (갱신: 2026-12-05)
-- 진행 중: Space 명세 09 작성 — AI 제안 행(s2·s5·s8a·s9·s10a·s11·s15·s16) 승인과 s3(투명 해석) 확인 대기. 승인 뒤 작업 나누기, 컨트롤러 이슈. 그다음 Weapon 기획
+- 진행 중: Space 명세 09 승인 완료(씬 안 켜고 끄기, s10a·s17 보류). 다음: 작업 나누기, `docs/protocol/README.md`에 `space`·`space_pose`·`spaces.get` 반영, 컨트롤러 이슈. 그다음 Weapon 기획. MainScene 방 구성(사용자 작업)은 커밋 전
 - 마지막 완료: Char-37 `f93fa23`, Char-38 `27d16e5`(실행 확인은 plan_review 0-15·0-16)
 - 대기: Char-32∼34 실행 확인은 컨트롤러 `game`·키 목록 뒤(VishasController-#4 답 없음). Vishamos-#12 S2∼S4 사용자 확인
 - 다음: space·weapon 기획(노션)을 명세로(design-work)
