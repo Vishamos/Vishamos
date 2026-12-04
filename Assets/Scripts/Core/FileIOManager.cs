@@ -11,7 +11,7 @@ public class FileIOManager : SingletonMonoBehaviour<FileIOManager>
         "VishaSTD", "vishamos", "config.json");
     private static SynapseConfig cfg;
     private static JObject extra = new JObject(); // SynapseConfig에 없는 캐릭터 저장 키(명세 08 c15). JsonUtility가 딕셔너리를 못 다뤄 따로 둔다
-    private static readonly string[] ExtraKeys = { "LastCharacter", "LastGame", "RootLocked", "Characters", "CharacterGames", "Outfits" };
+    private static readonly string[] ExtraKeys = { "LastCharacter", "LastGame", "RootLocked", "Characters", "CharacterGames", "Outfits", "LastSpace", "Spaces" };
     public static string GetServer => cfg?.ServerHost;
     public static int GetPort => cfg?.ServerPort ?? 4000;
     public static float GetReconnectSeconds => Mathf.Max(0.1f, cfg?.ReconnectSeconds ?? 3f);
@@ -105,6 +105,18 @@ public class FileIOManager : SingletonMonoBehaviour<FileIOManager>
             return;
         entry[key] = value.DeepClone();
     }
+
+    // 공간 설정 저장(명세 09 s15). 값만 바꾸고 파일은 SaveConfig가 쓴다
+    public static string LastSpace =>
+        extra["LastSpace"] is JValue { Type: JTokenType.String } v ? (string)v : null;
+
+    public static void SetLastSpace(string id) => extra["LastSpace"] = id;
+
+    public static JToken GetSpacePose(string spaceId) =>
+        extra["Spaces"] is JObject all && all[spaceId] is JObject entry ? entry["pose"] : null;
+
+    public static void SetSpacePose(string spaceId, JObject pose) =>
+        EnsureObject(EnsureObject(extra, "Spaces"), spaceId)["pose"] = pose;
 
     private static JObject EnsureObject(JObject parent, string name)
     {

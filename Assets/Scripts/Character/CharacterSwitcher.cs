@@ -92,9 +92,19 @@ public class CharacterSwitcher : MonoBehaviour
         Configure(obj, preset);
 
         Transform t = obj.transform;
-        t.localPosition = Vector3.zero;
-        t.localRotation = preset.Model.transform.rotation; // 프리팹 자신의 방향(예: y 180°)은 spawnPoint 기준으로 유지
-        t.SetParent(spawnPoint ? spawnPoint : transform, false);
+        Transform parent = spawnPoint ? spawnPoint : transform;
+        if (SpaceManager.TryGetCharacterPose(out Vector3 position, out Quaternion rotation))
+        {
+            // 공간 기준점(명세 09 s7). 꺼 둔 부모 아래에서 월드 위치를 정한 뒤 옮긴다
+            t.SetPositionAndRotation(position, rotation * preset.Model.transform.rotation);
+            t.SetParent(parent, true);
+        }
+        else
+        {
+            t.localPosition = Vector3.zero;
+            t.localRotation = preset.Model.transform.rotation; // 프리팹 자신의 방향(예: y 180°)은 spawnPoint 기준으로 유지
+            t.SetParent(parent, false);
+        }
 
         currentObject = obj;
         currentPreset = preset;
@@ -197,6 +207,15 @@ public class CharacterSwitcher : MonoBehaviour
         yield return null;
         float nextFrame = Time.unscaledDeltaTime * 1000f;
         Debug.Log($"[캐릭터] {oldId} → {newId} (생성 {spawnMs:F1}ms, 프레임 {switchFrame:F1}·{nextFrame:F1}ms)");
+    }
+
+    // 명세 09 s7: 공간·조정 값이 바뀌면 지금 캐릭터를 다시 놓는다
+    public static void PlaceCurrent()
+    {
+        if (!instance || !instance.currentObject || !instance.currentPreset)
+            return;
+        if (SpaceManager.TryGetCharacterPose(out Vector3 position, out Quaternion rotation))
+            instance.currentObject.transform.SetPositionAndRotation(position, rotation * instance.currentPreset.Model.transform.rotation);
     }
 
     // 명세 08 c13·c14. 값만 바꾸고 파일은 config.set 처리 뒤 SocketManager가 쓴다. save는 F10처럼 config.set 밖에서 바뀔 때
