@@ -5,7 +5,8 @@ using UnityEditor;
 public class MotionProfileEditor : Editor
 {
     private static readonly string[] GameFields = { "animSets", "actions", "setKeys", "moveKeys" };
-    private static readonly string[] TrackingFields = { "armIK", "personArmLength", "nearReach", "farReach", "defaultElbowAngle", "deskDrop", "deskRecover" };
+    // tracking 항목은 새 필드가 생겨도 빠지지 않게 제외 목록 방식으로 그린다
+    private static readonly string[] TrackingExcluded = { "m_Script", "mode", "controller", "animSets", "actions", "setKeys", "moveKeys" };
 
     public override void OnInspectorGUI()
     {
@@ -21,8 +22,7 @@ public class MotionProfileEditor : Editor
         else
         {
             EditorGUILayout.HelpBox("tracking 캐릭터는 구성·동작·이동 키를 쓰지 않습니다. game으로 바꾸면 보입니다.", MessageType.None);
-            foreach (string name in TrackingFields)
-                EditorGUILayout.PropertyField(serializedObject.FindProperty(name));
+            DrawPropertiesExcluding(serializedObject, TrackingExcluded);
         }
         serializedObject.ApplyModifiedProperties();
     }
