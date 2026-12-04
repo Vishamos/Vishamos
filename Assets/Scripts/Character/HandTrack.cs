@@ -1,5 +1,4 @@
 using System;
-using MyMath;
 using UnityEngine;
 
 // 손 하나(21점)의 필터 상태. 검출 여부·초기화·dt를 손마다 따로 관리한다.

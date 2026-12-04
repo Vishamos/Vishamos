@@ -1,5 +1,4 @@
 using System;
-using MyMath;
 using UnityEngine;
 
 // Body 프레임(BodyReceiveManager)을 필터링해 보관하고, 에디터 기즈모로 점을 그린다.
