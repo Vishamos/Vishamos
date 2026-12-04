@@ -311,6 +311,7 @@ public class HumanoidBody : MonoBehaviour
         private ArmBone upper, lower;
         private TrackedBone hand;
         private readonly Quaternion handRestFrameInv; // 기본 자세 손 좌표계의 역회전
+        private readonly Vector3[] fingerPoints = new Vector3[21]; // 명세 02 m38 보정본
         private readonly FingerBone[] fingers = new FingerBone[15]; // 엄지·검지·중지·약지·새끼 × 뿌리·중간·끝. 없는 뼈는 Bone.Transform == null
         private LostFade handFade = new(1f); // 시작은 Animator 자세(명세 06 a8)
         private bool deskDown; // 명세 02 m36a 책상 아래 판정(기준선 두 개)
@@ -631,13 +632,51 @@ public class HumanoidBody : MonoBehaviour
             twist.localRotation = Quaternion.AngleAxis(angle * ratio, twistAxis) * twistRestLocal;
         }
 
+        // 명세 02 m38: 짧아진 마디의 z만 늘린 사본. 뿌리부터 이어 붙여 앞 마디에서 늘어난 z가 뒤 마디 위치에 전해진다. 끄면 원본
+        private Vector3[] FingerPoints()
+        {
+            MotionProfile profile = body.motion;
+            if (!profile || (profile.FingerMinSeg <= 0f && profile.FingerTipMinSeg <= 0f))
+                return track.Pos;
+
+            Vector3[] p = track.Pos;
+            float hand = (p[(int)EHandParts.middle_finger_mcp] - p[(int)EHandParts.wrist]).magnitude;
+            if (hand < 1e-5f)
+                return p;
+
+            // 원래 z가 0이면 손바닥 앞쪽. 손바닥 법선(HandFrame의 up과 같은 방향)의 z 부호를 쓴다
+            Vector3 normal = Vector3.Cross(
+                p[(int)EHandParts.middle_finger_mcp] - p[(int)EHandParts.wrist],
+                p[(int)EHandParts.index_finger_mcp] - p[(int)EHandParts.pinky_mcp]);
+            float palmSign = normal.z >= 0f ? 1f : -1f;
+
+            System.Array.Copy(p, fingerPoints, p.Length);
+            for (int f = 0; f < 5; f++)
+            {
+                int first = FingerPointBase(f);
+                for (int s = 0; s < 3; s++)
+                {
+                    Vector3 d = p[first + s + 1] - p[first + s];
+                    float min = (s < 2 ? profile.FingerMinSeg : profile.FingerTipMinSeg) * hand;
+                    float planar = d.x * d.x + d.y * d.y;
+                    if (min > 0f && planar + d.z * d.z < min * min && planar < min * min)
+                    {
+                        float z = Mathf.Sqrt(min * min - planar);
+                        d.z = d.z > 0f ? z : d.z < 0f ? -z : palmSign * z;
+                    }
+                    fingerPoints[first + s + 1] = fingerPoints[first + s] + d;
+                }
+            }
+            return fingerPoints;
+        }
+
         // 뿌리 → 끝 순서로 적용한다. 각 마디에 절대 회전을 넣으므로 부모 마디의 영향은 덮어써진다.
         private void ApplyFingers(bool visible, Quaternion handDelta, Quaternion space, float weight)
         {
             if (!body.applyFingers)
                 return;
 
-            Vector3[] p = track.Pos;
+            Vector3[] p = visible ? FingerPoints() : track.Pos;
             for (int i = 0; i < fingers.Length; i++)
             {
                 ref FingerBone finger = ref fingers[i];

@@ -46,6 +46,12 @@ public class MotionProfile : ScriptableObject
     [Tooltip("놓친 뒤 손목이 이 비율보다 위로 올라오면 다시 잡는다")]
     [SerializeField] [Min(0f)] private float deskRecover = 0.5f;
 
+    [Header("손가락 마디 최소 길이 (명세 02 m38). 0이면 끔")]
+    [Tooltip("뿌리·중간 마디 길이가 손목→중지 뿌리 거리의 이 비율보다 짧으면 z를 늘려 맞춘다")]
+    [SerializeField] [Min(0f)] private float fingerMinSeg = 0.4f;
+    [Tooltip("끝마디 최소 길이 비율")]
+    [SerializeField] [Min(0f)] private float fingerTipMinSeg = 0.2f;
+
     // 명세 08 c19: 에디터가 구성(0 = 기본 Controller, 1+ = animSets)마다 모아 둔 (레이어, 상태) 이름. 빌드에서는 Controller를 읽을 수 없어 저장해 둔다
     [System.Serializable]
     public class ActionName
@@ -79,4 +85,6 @@ public class MotionProfile : ScriptableObject
     public float HighReach => highReach;
     public float DeskDrop => deskDrop;
     public float DeskRecover => deskRecover;
+    public float FingerMinSeg => fingerMinSeg;
+    public float FingerTipMinSeg => fingerTipMinSeg;
 }
