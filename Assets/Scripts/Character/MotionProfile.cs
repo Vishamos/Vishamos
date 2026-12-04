@@ -35,6 +35,11 @@ public class MotionProfile : ScriptableObject
     [Tooltip("손이 어깨와 가까울 때 팔꿈치 굽힘 각도(0 = 곧은 팔)")]
     [SerializeField] [Range(0f, 180f)] private float defaultElbowAngle = 90f;
 
+    [Tooltip("손이 어깨선보다 충분히 올라갔을 때의 기본 팔꿈치 각도(명세 02 m37)")]
+    [SerializeField] [Range(0f, 180f)] private float highElbowAngle = 45f;
+    [Tooltip("손목이 어깨선 위로 이 비율(팔 길이 대비)만큼 올라가면 highElbowAngle")]
+    [SerializeField] [Range(0.01f, 1f)] private float highReach = 0.3f;
+
     [Header("책상 아래 팔 (명세 02 m36). 모든 tracking 캐릭터. 0이면 끔")]
     [Tooltip("손목이 어깨보다 이 비율 × personArmLength 넘게 아래면 그 팔 전체를 놓침으로 본다")]
     [SerializeField] [Min(0f)] private float deskDrop = 0.6f;
@@ -70,6 +75,8 @@ public class MotionProfile : ScriptableObject
     public float NearReach => nearReach;
     public float FarReach => farReach;
     public float DefaultElbowAngle => defaultElbowAngle;
+    public float HighElbowAngle => highElbowAngle;
+    public float HighReach => highReach;
     public float DeskDrop => deskDrop;
     public float DeskRecover => deskRecover;
 }

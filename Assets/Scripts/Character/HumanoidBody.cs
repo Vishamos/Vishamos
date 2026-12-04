@@ -53,6 +53,7 @@ public class HumanoidBody : MonoBehaviour
 
     private HumanoidCharacter owner;
     private MotionProfile motion; // 팔 IK 값(명세 02 m34). 매 프레임 읽는다
+    private BodyColliderShape bodyShape; // 명세 02 m37b. 없으면 몸 충돌 끔
 
     public bool UseFilter => useFilter;
     public bool UseRootFilter => useRootFilter;
@@ -85,6 +86,11 @@ public class HumanoidBody : MonoBehaviour
     public void Init(HumanoidCharacter owner, Animator animator, Quaternion toLocal)
     {
         this.owner = owner;
+        bodyShape = GetComponentInChildren<BodyColliderShape>();
+        if (!bodyShape)
+            bodyShape = GetComponentInParent<BodyColliderShape>();
+        if (bodyShape)
+            bodyShape.Init(animator);
         if (enabled)
             bodyRecenterAction.Enable();
 
@@ -527,10 +533,12 @@ public class HumanoidBody : MonoBehaviour
             float r = Mathf.Sqrt(rx * rx + ry * ry);
 
             // m30·m30a: 어깨와 가까우면 기본 각도, 멀수록 데이터 팔꿈치 각도
-            float angle = profile.DefaultElbowAngle;
+            // m37·m37a: 손목이 어깨선 위로 올라갈수록 기본 각도를 highElbowAngle로
+            float high = Mathf.InverseLerp(0f, profile.HighReach, ry / len);
+            float angle = Mathf.Lerp(profile.DefaultElbowAngle, profile.HighElbowAngle, high * high * (3f - 2f * high));
             if (body.bodyVisible[elbowPart])
             {
-                    float outward = Mathf.Max(shoulderPart == (int)EBodyParts.right_shoulder ? rx : -rx, 0f); // m30c
+                float outward = Mathf.Max(shoulderPart == (int)EBodyParts.right_shoulder ? rx : -rx, 0f); // m30c
                 float reach = Mathf.Sqrt(outward * outward + ry * ry);
                 float u = Mathf.InverseLerp(profile.NearReach, profile.FarReach, reach / len);
                 float t = u * u * (3f - 2f * u);
@@ -542,6 +550,8 @@ public class HumanoidBody : MonoBehaviour
             float d2 = l1 * l1 + l2 * l2 + 2f * l1 * l2 * Mathf.Cos(angle * Mathf.Deg2Rad);
             float forward = d2 > r * r ? Mathf.Sqrt(d2 - r * r) : 0f;
             Vector3 offset = space * new Vector3(rx, ry, forward);
+            if (body.bodyShape)
+                offset = body.bodyShape.Push(s + offset) - s; // m37b: m31 길이 제한 전
             float maxLen = len * 0.98f; // m31
             if (offset.sqrMagnitude > maxLen * maxLen)
                 offset = offset.normalized * maxLen;
