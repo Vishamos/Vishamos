@@ -14,7 +14,6 @@
 - 0-14 팔 IK 반대편 손(명세 02 m30c): 가슴 높이에서 손을 반대편으로 넘겨도 팔꿈치가 `defaultElbowAngle`로 유지되는지, 어깨 앞을 지날 때 튀지 않는지
 - 0-19 공간 `room` 연결(에디터): Room 프리팹 인스턴스를 씬 SpaceManager 아래에 놓고 `spaces[room].root`에 넣기. 0-18 확인 전에만 하면 됨(그 전엔 시작 경고 한 줄과 함께 목록에서 빠짐). 나중 프리팹 방식은 명세 09 s17 보류. 실행 확인 목록은 Vishamos-#16
 - 0-21 점검에서 나온 결정(하나씩 답하면 명세·작업으로 옮김):
-  ① 수정자 키(#15 ④): 게임컴 input-overlay가 Shift·Ctrl·Alt를 좌우 코드(160∼165)로 보내는지 한 번 측정 → 그렇다면 (가) 컨트롤러가 좌우 코드로 보냄 / (나) Vishamos가 160∼165를 16∼18로도 봄(권장: 나, 컨트롤러 키 편집기가 16∼18만 만들므로)
   ② MicManager·SimpleCharacter(옛 2D 캐릭터만 씀): 립싱크(Char-2) 전까지 끄거나 지울지(권장: SimpleCharacter·안 쓰는 MicManager.prefab 삭제, MicManager는 Char-2 때 다시)
   ③ `MainCharacter`·`TestCaptureCharacter.prefab`(어디서도 안 씀) 삭제 여부(권장: 삭제)
   ④ `CharacterSwitcher`·`SpaceManager`를 coding-rule 싱글톤 규칙(`…Manager` + `SingletonMonoBehaviour`)으로 맞출지(권장: 맞춤, 에디터에서 파일 이름 변경 필요)
@@ -23,4 +22,3 @@
   ⑦ `config.json`을 다시 쓸 때 모르는 키가 사라짐: 그대로 둘지
   ⑧ 하위 상태 머신 안 동작 이름(`Sub.Once1`): 쓸 계획이 있으면 실행 확인 뒤 수집기를 경로로 바꿈
   ⑨ 명세 02·05·06·07·08 상태가 "초안": 승인할지(05는 `AI 제안` 9행)
-  ⑩ #15 답변: ①∼③ 대부분 맞음(답장에 `outfit` 없음 = Char-23 보류, game이 null이면 저장값 → MotionProfile 기본 목록, 대화 캐릭터면 목록 3종 없음), ④는 위 ①. 이 내용으로 #15에 댓글 달지
