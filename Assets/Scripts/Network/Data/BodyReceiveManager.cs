@@ -169,6 +169,7 @@ public class BodyReceiveManager : SingletonMonoBehaviour<BodyReceiveManager>
 
     private bool disconnected;
     private bool loggedDrop;
+    private bool loggedNonFinite;
 
     // 명세 07 §4.3j 수신 통계. body_stats(3.6)가 켜져 있을 때만 모은다. 저장하지 않는다
     // 수신 스레드(RecordArrival)와 메인 스레드(Update)가 같이 쓰므로 statsLock 안에서 다룬다(3.4i)
@@ -355,6 +356,23 @@ public class BodyReceiveManager : SingletonMonoBehaviour<BodyReceiveManager>
             return;
 
         ReadOnlySpan<byte> data = new ReadOnlySpan<byte>(buffer, 0, length);
+
+        // Body는 float가 4바이트 경계에 정렬되어 있어 복사 없이 float로 본다(Body §2). 리틀 엔디언 PC 전제.
+        ReadOnlySpan<float> f = MemoryMarshal.Cast<byte, float>(data.Slice(HeaderLength, PacketLength - HeaderLength));
+
+        // NaN·Inf가 하나라도 있으면 프레임째 버리고 이전 프레임을 유지한다(스무딩이 이전 값에서 이어 계산해 한 번 들어가면 계속 깨짐)
+        for (int i = 0; i < f.Length; i++)
+        {
+            if (float.IsFinite(f[i]))
+                continue;
+            if (!loggedNonFinite)
+            {
+                loggedNonFinite = true;
+                Debug.LogWarning("[Body] NaN·무한대 값이 있는 프레임을 버렸습니다(처음 한 번만 표시). VishasBody를 확인하세요.");
+            }
+            return;
+        }
+
         uint seq = BinaryPrimitives.ReadUInt32LittleEndian(data.Slice(8));
 
         if (FrameId > 0 && seq < Frame.Seq)
@@ -365,9 +383,6 @@ public class BodyReceiveManager : SingletonMonoBehaviour<BodyReceiveManager>
         Frame.Flags = (byte)((flags & ~0x06) | ((flags & 0x02) << 1) | ((flags & 0x04) >> 1));
         Frame.Seq = seq;
         Frame.TimestampMs = BinaryPrimitives.ReadUInt32LittleEndian(data.Slice(12));
-
-        // Body는 float가 4바이트 경계에 정렬되어 있어 복사 없이 float로 본다(Body §2). 리틀 엔디언 PC 전제.
-        ReadOnlySpan<float> f = MemoryMarshal.Cast<byte, float>(data.Slice(HeaderLength, PacketLength - HeaderLength));
 
         for (int i = 0; i < (int)EBodyParts.max; i++)
         {

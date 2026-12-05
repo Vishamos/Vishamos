@@ -71,6 +71,7 @@ public class FaceReceiveManager : SingletonMonoBehaviour<FaceReceiveManager>
 
     private bool disconnected;
     private bool loggedDrop;
+    private bool loggedNonFinite;
 
     public void Receive(byte[] buffer, int length)
     {
@@ -78,6 +79,20 @@ public class FaceReceiveManager : SingletonMonoBehaviour<FaceReceiveManager>
             return;
 
         ReadOnlySpan<byte> data = new ReadOnlySpan<byte>(buffer, 0, length);
+
+        // NaN·Inf가 하나라도 있으면 프레임째 버리고 이전 프레임을 유지한다
+        for (int offset = BlendShapeOffset; offset < PacketLength; offset += 4)
+        {
+            if (float.IsFinite(ReadFloat(data, offset)))
+                continue;
+            if (!loggedNonFinite)
+            {
+                loggedNonFinite = true;
+                Debug.LogWarning("[Face] NaN·무한대 값이 있는 프레임을 버렸습니다(처음 한 번만 표시). Face 앱을 확인하세요.");
+            }
+            return;
+        }
+
         uint seq = BinaryPrimitives.ReadUInt32LittleEndian(data.Slice(6));
         if (FrameId > 0 && seq < Frame.Seq)
             RestartCount++; // 4.4d
