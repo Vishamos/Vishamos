@@ -59,3 +59,4 @@
 | c6 의상 | 미구현(Char-23 보류) | - |
 | c17 게임별 키 목록(`game`, `CharacterGames`·`LastGame`) | 구현(컴파일 확인, 실행 미확인). 처리 순서는 `RegisterConfigKey`의 `order`(character 0, game 1, 나머지 2) | `fe35dc6` |
 | c18∼c19 캐릭터 목록(`characters.get`, 동작 이름 자동 모으기) | 구현(컴파일 확인, 실행 미확인). `MotionProfileCollector`(Editor)가 플레이 진입·빌드 직전에 모음 | `fc698f6` |
+| Fix-11 점검(2026-12-05): `root_locked`는 캐릭터·루트가 없어도 전역 값 갱신·저장, config.get도 전역 값(c14). Start 중복 생성 막기, 매니저 없음(Unity 로그만)·프리셋 id 중복 경고 | 구현(컴파일 확인, 실행 미확인) | `875d7cc` |
