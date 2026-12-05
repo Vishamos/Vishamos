@@ -149,7 +149,7 @@ public class HumanoidBody : MonoBehaviour
         int l = (int)EBodyParts.left_shoulder;
         int r = (int)EBodyParts.right_shoulder;
         Vector3 right = bodyPos[r] - bodyPos[l];
-        if (!bodyVisible[l] || !bodyVisible[r] || right.sqrMagnitude < 1e-8f)
+        if (HumanoidCharacter.IsBodyLost() || !bodyVisible[l] || !bodyVisible[r] || right.sqrMagnitude < 1e-8f) // 신호가 끊기면 bodyVisible·bodyPos가 마지막 값으로 남는다
         {
             SocketManager.Report("warn", "[Humanoid] 두 어깨가 보일 때만 몸 정면을 저장할 수 있습니다."); // 명세 01 §3.6j
             return;
@@ -451,8 +451,10 @@ public class HumanoidBody : MonoBehaviour
         private bool DeskLost(bool bodyLost)
         {
             MotionProfile profile = body.motion;
-            if (!profile || profile.DeskDrop <= 0f || bodyLost)
+            if (!profile || profile.DeskDrop <= 0f)
                 return deskDown = false;
+            if (bodyLost) // 놓친 동안은 상태를 유지해 다시 잡힐 때 두 기준선 판정을 이어 간다
+                return deskDown;
 
             int shoulderPart = upper.From;
             int elbowPart = lower.From;
@@ -535,13 +537,13 @@ public class HumanoidBody : MonoBehaviour
             // m30·m30a: 어깨와 가까우면 기본 각도, 멀수록 데이터 팔꿈치 각도
             // m37·m37a: 손목이 어깨선 위로 올라갈수록 기본 각도를 highElbowAngle로
             float high = Mathf.InverseLerp(0f, profile.HighReach, ry / len);
-            float angle = Mathf.Lerp(profile.DefaultElbowAngle, profile.HighElbowAngle, high * high * (3f - 2f * high));
+            float angle = Mathf.SmoothStep(profile.DefaultElbowAngle, profile.HighElbowAngle, high);
             if (body.bodyVisible[elbowPart])
             {
                 float outward = Mathf.Max(shoulderPart == (int)EBodyParts.right_shoulder ? rx : -rx, 0f); // m30c
                 float reach = Mathf.Sqrt(outward * outward + ry * ry);
                 float u = Mathf.InverseLerp(profile.NearReach, profile.FarReach, reach / len);
-                float t = u * u * (3f - 2f * u);
+                float t = Mathf.SmoothStep(0f, 1f, u);
                 float dataAngle = Vector3.Angle(body.bodyPos[elbowPart] - body.bodyPos[shoulderPart], body.bodyPos[wrist] - body.bodyPos[elbowPart]);
                 angle = Mathf.Lerp(angle, dataAngle, t);
             }
