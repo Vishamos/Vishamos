@@ -58,13 +58,14 @@ public class SocketManager : SingletonMonoBehaviour<SocketManager>
     private byte unknownVersion;
     private int unknownLength;
     private volatile bool overflowed;
-    private readonly HashSet<int> loggedUnknownFrom = new HashSet<int>();
+    private readonly HashSet<int> loggedUnknownBinary = new HashSet<int>();
+    private readonly HashSet<string> loggedWrongFrom = new HashSet<string>();
+    private readonly HashSet<int> loggedBadFormat = new HashSet<int>();
+    private readonly HashSet<string> loggedUnknownType = new HashSet<string>();
     private readonly HashSet<int> loggedReceiveError = new HashSet<int>();
     private readonly Queue<byte[]> outbox = new Queue<byte[]>();
     private bool sending;
 
-    // 3.6d: Unity 로그와 같은 문장을 컨트롤러에도 보낸다. level은 error·warn·info
-    // controllerMessage가 있으면 컨트롤러 log에는 그 문장을 보낸다(3.6m: 예외 문장·긴 서버 메시지 제외)
     // 명세 01 3.6c: Unity 로그에만 붙이는 받은 값(한 줄 JSON, 앞 200자)
     private static string ShortValue(JToken value)
     {
@@ -72,6 +73,7 @@ public class SocketManager : SingletonMonoBehaviour<SocketManager>
         return s.Length <= 200 ? s : s.Substring(0, 200) + "…";
     }
 
+    // 3.6d. controllerMessage가 있으면 컨트롤러 log에는 그 문장을 보낸다(3.6m)
     public static void Report(string level, string message, string controllerMessage = null)
     {
         switch (level)
@@ -368,7 +370,7 @@ public class SocketManager : SingletonMonoBehaviour<SocketManager>
             HandleBinary(31, bodyWork, bodyLength);
         if (faceLength > 0)
             HandleBinary(22, faceWork, faceLength);
-        if (unknown && loggedUnknownFrom.Add(from)) // 4.1c: 송신원마다 처음 한 번
+        if (unknown && loggedUnknownBinary.Add(from)) // 4.1c: 송신원마다 처음 한 번
             Debug.LogWarning($"[Synapse] 버린 메시지: from {from} 종류 {kind} 버전 {version} 길이 {length}");
     }
 
@@ -410,8 +412,8 @@ public class SocketManager : SingletonMonoBehaviour<SocketManager>
             default:
                 if (type != null && messageHandlers.TryGetValue(type, out var registered))
                     DispatchMessage(type, msg["from"], data, registered);
-                else
-                    Debug.Log($"[Synapse] 처리하지 않는 메시지: {type} (from {msg["from"]})");
+                else if (loggedUnknownType.Add(type ?? ""))
+                    Debug.Log($"[Synapse] 처리하지 않는 메시지(처음 한 번만 표시): {type} (from {msg["from"]})");
                 break;
         }
     }
@@ -438,12 +440,12 @@ public class SocketManager : SingletonMonoBehaviour<SocketManager>
 
         if (!TryGetLong(from, out long f) || f != registered.from)
         {
-            if (loggedUnknownFrom.Add(registered.from))
+            if (loggedWrongFrom.Add(type))
                 Debug.LogWarning($"[Synapse] 버린 메시지: {type} from {from}");
             return;
         }
 
-        if (!registered.handler(data) && loggedUnknownFrom.Add(registered.from)) // 4.5m, 4.1c
+        if (!registered.handler(data) && loggedBadFormat.Add(registered.from)) // 4.5m, 4.1c
             Debug.LogWarning($"[Synapse] 버린 메시지: from {registered.from} 형식 오류");
     }
 
@@ -528,11 +530,10 @@ public class SocketManager : SingletonMonoBehaviour<SocketManager>
     {
         if (type == "config.set")
         {
-            if (data == null)
-                return;
-
             bool applied = false;
-            for (int pass = 0; pass <= SpacePoseConfigOrder; pass++)
+            if (data == null)
+                Report("warn", "[설정] config.set의 data가 객체가 아니라 처리하지 않음");
+            for (int pass = 0; data != null && pass <= SpacePoseConfigOrder; pass++)
             {
                 foreach (JProperty p in data.Properties())
                 {

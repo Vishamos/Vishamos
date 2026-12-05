@@ -19,6 +19,7 @@ public class FileIOManager : SingletonMonoBehaviour<FileIOManager>
 
     // 명세 01 §2.6: 로그에는 펼친 경로 대신 이 표기를 쓴다
     public const string ConfigPathLabel = @"%LOCALAPPDATA%\VishaSTD\vishamos\config.json";
+    private const string ConfigDirLabel = @"%LOCALAPPDATA%\VishaSTD\vishamos";
 
     // 컨트롤러 config.set(명세 01 §3.6). 값 검사는 호출하는 쪽에서 한다
     public static void SetReconnectSeconds(float value)
@@ -126,7 +127,7 @@ public class FileIOManager : SingletonMonoBehaviour<FileIOManager>
     }
 
     // JsonUtility가 모르는 키(ExtraKeys)를 잃지 않도록 합쳐서 쓴다
-    private static void WriteFile()
+    private static bool WriteFile()
     {
         JObject obj = JObject.Parse(JsonUtility.ToJson(cfg));
         foreach (string key in ExtraKeys)
@@ -134,11 +135,24 @@ public class FileIOManager : SingletonMonoBehaviour<FileIOManager>
                 obj[key] = extra[key];
         // 쓰는 중에 죽어도 원본이 깨지지 않도록 임시 파일에 쓴 뒤 바꾼다
         string tempPath = filePath + ".tmp";
-        File.WriteAllText(tempPath, obj.ToString(Formatting.Indented));
-        if (File.Exists(filePath))
-            File.Replace(tempPath, filePath, null);
-        else
-            File.Move(tempPath, filePath);
+        try
+        {
+            File.WriteAllText(tempPath, obj.ToString(Formatting.Indented));
+            if (File.Exists(filePath))
+                File.Replace(tempPath, filePath, null);
+            else
+                File.Move(tempPath, filePath);
+            return true;
+        }
+        catch (Exception e)
+        {
+            // 백신·다른 프로그램이 파일을 잡고 있을 때. 예외 문장의 펼친 경로는 표기로 바꾼다(명세 01 §2.6, 3.6m)
+            string message = e.Message.Replace(Path.GetDirectoryName(filePath), ConfigDirLabel);
+            SocketManager.Report("error",
+                $"[Config] 설정을 저장하지 못함({e.GetType().Name}): {message} 다른 프로그램이 파일을 쓰고 있는지 확인하세요.",
+                $"[Config] 설정을 저장하지 못함({e.GetType().Name})");
+            return false;
+        }
     }
 
     private static Quaternion ValidRotation(Quaternion q) =>
@@ -150,7 +164,8 @@ public class FileIOManager : SingletonMonoBehaviour<FileIOManager>
         {
             Directory.CreateDirectory(Path.GetDirectoryName(filePath));
             cfg = new SynapseConfig();
-            WriteFile();
+            if (!WriteFile())
+                return;
             SocketManager.Report("error", $"[Config] 설정 파일이 없어 새로 만들었습니다. ServerHost를 채우고 다시 실행하세요: {ConfigPathLabel}");
             return;
         }
