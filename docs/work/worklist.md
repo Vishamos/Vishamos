@@ -2,7 +2,7 @@
 
 ## 현재 진행 (갱신: 2026-12-05)
 - 진행 중: 없음
-- 마지막 완료: 전반 점검(2026-12-05, qa 구조 검토 3묶음 → Fix-10∼12 `18ed3d0`∼`e188974`, security 문제 없음 `.private/security/2026-12-05_0911.md`). 실행 확인은 Vishamos-#16(Data-7 `fa35331` 포함), Room 연결은 plan_review 0-19, 결정은 0-21. Body 규약 `e5853c6` 반영(코드 변경 없음)
+- 마지막 완료: 컨트롤러 `away` 키 삭제 `dd9488c`(자리비움은 자동 판정만, 06 a15). 그 전: 전반 점검 Fix-10∼12, security 문제 없음 `.private/security/2026-12-05_0911.md`
 - 대기: Char-32∼34 실행 확인은 컨트롤러 `game`·키 목록 뒤(VishasController-#4 답 없음). Vishamos-#12 S2∼S4 사용자 확인
 - 다음: weapon 기획(노션)을 명세로(design-work)
 
@@ -20,4 +20,5 @@ Net(연결), Data(수신 데이터), Char(캐릭터 적용, 테스트 구현), S
 ## Fix. 명세 밖 버그
 
 ## 올린 이슈
+- VishasController-#15 컨트롤러에서 `away` 키 삭제 요청 — 참조 `docs/protocol/README.md @dd9488c`(push 뒤 GitHub에 보임)
 - VishasController-#4 Vishamos 컨트롤러 연동(설정 키, `recenter`, `away`, 댓글로 `character`·`action_keys`·`set_keys`·`outfit` 추가와 `upper_mode`·`stance_keys` 삭제) — 참조 `docs/protocol/README.md @6785e02`(2026-12-02 댓글: `detect.state`·detect 입력·`move_keys`, 2026-12-03 댓글: 캐릭터 설정 저장, 2026-12-05 댓글: 공간 키 `a51a81b`)
