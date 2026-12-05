@@ -13,6 +13,9 @@ public class GameInputReceiveManager : SingletonMonoBehaviour<GameInputReceiveMa
     private const byte Version = 1;
     private const int PacketLength = 12;
     private const int KeyCount = 256;
+    private const int VkShift = 16; // 16 Shift, 17 Ctrl, 18 Alt
+    private const int LeftModifierFirst = 160; // 160·161 Shift, 162·163 Ctrl, 164·165 Alt
+    private const int RightModifierLast = 165;
     private const int ButtonCount = 6; // 1∼5 사용
     private const int WheelVertical = 3;
     private const int WheelHorizontal = 4;
@@ -133,6 +136,13 @@ public class GameInputReceiveManager : SingletonMonoBehaviour<GameInputReceiveMa
         if (!InKeyRange(rawcode))
             return; // 4.5a
         Apply(keyState, keyDown, keyUp, rawcode, down);
+        if (rawcode >= LeftModifierFirst && rawcode <= RightModifierLast)
+        {
+            // 4.5o: 좌우 수정자(160∼165)를 16∼18에도 반영한다. 한쪽이라도 눌려 있으면 눌림
+            int left = rawcode & ~1;
+            int generic = VkShift + (left - LeftModifierFirst) / 2;
+            Apply(keyState, keyDown, keyUp, generic, keyState[left] || keyState[left + 1]);
+        }
     }
 
     public void OnButton(int button, bool down)
