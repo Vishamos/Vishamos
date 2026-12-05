@@ -7,7 +7,6 @@ public class HumanoidAway : MonoBehaviour
     [SerializeField] private string awayState = "afk";           // 자리비움 때 Base(0번) 레이어에서 CrossFade할 상태 이름
     [SerializeField] [Min(0.01f)] private float awayFade = 0.5f; // CrossFade와 트래킹 가중치가 바뀌는 시간(초)
     [SerializeField] [Min(0.1f)] private float awayDelay = 10f; // 몸 전체와 얼굴을 모두 놓친 채 이만큼(초) 지나면 자동 자리비움
-    [SerializeField] private bool manualAway = false;          // 시작 값. 컨트롤러 away 키. 저장하지 않음
 
     private float awayBlend;      // 0 = 평상시, 1 = 자리비움
     private float lostTime;       // 몸 전체와 얼굴을 함께 놓친 시간(초)
@@ -19,12 +18,6 @@ public class HumanoidAway : MonoBehaviour
     private ECharacterMode characterMode;
 
     public float Blend => awayBlend;
-
-    public bool Manual
-    {
-        get => manualAway;
-        set => manualAway = value;
-    }
 
     public void Init(Animator animator, ECharacterMode mode)
     {
@@ -59,8 +52,7 @@ public class HumanoidAway : MonoBehaviour
 
         lostTime = HumanoidCharacter.IsBodyLost() && HumanoidCharacter.IsFaceLost() ? lostTime + Time.deltaTime : 0f;
 
-        bool auto = lostTime >= awayDelay;
-        bool away = manualAway || auto;
+        bool away = lostTime >= awayDelay;
         if (away != awayActive)
         {
             awayActive = away;
@@ -75,7 +67,7 @@ public class HumanoidAway : MonoBehaviour
                 else
                     animator.CrossFadeInFixedTime(awayReturnState, awayFade, 0);
             }
-            Debug.Log(away ? $"[모션] 자리비움 켜짐({(manualAway ? "수동" : "자동")})" : "[모션] 자리비움 꺼짐"); // 명세 06 a20
+            Debug.Log(away ? "[모션] 자리비움 켜짐" : "[모션] 자리비움 꺼짐"); // 명세 06 a20
         }
         return away;
     }

@@ -174,7 +174,7 @@ public class HumanoidCharacter : MonoBehaviour
         return false;
     }
 
-    // 명세 01 §3.6i·3.6o·3.6r. root_locked만 전역 값으로 저장한다(3.6l, 08 c14)
+    // 명세 01 §3.6i·3.6r. root_locked만 전역 값으로 저장한다(3.6l, 08 c14)
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
     private static void RegisterConfigKeys()
     {
@@ -189,14 +189,6 @@ public class HumanoidCharacter : MonoBehaviour
                 Current.ApplyRootLocked(locked);
             return SocketManager.EConfigResult.Applied;
         }, () => CharacterSwitcher.RootLocked is bool locked ? (JToken)locked : null);
-        SocketManager.RegisterConfigKey("away", value =>
-        {
-            if (value.Type != JTokenType.Boolean)
-                return SocketManager.EConfigResult.Invalid;
-            if (HasCurrent("away"))
-                Current.Away = (bool)value;
-            return SocketManager.EConfigResult.Handled;
-        }, () => Current ? (JToken)Current.Away : null);
         SocketManager.RegisterConfigKey("recenter", value =>
         {
             string target = SocketManager.AsString(value);
@@ -223,20 +215,6 @@ public class HumanoidCharacter : MonoBehaviour
             return;
         }
         root.Locked = value;
-    }
-
-    private bool Away
-    {
-        get => away && away.Manual;
-        set
-        {
-            if (characterMode != ECharacterMode.tracking || !away)
-            {
-                SocketManager.Report("warn", "[설정] 이 캐릭터는 away를 쓰지 않음"); // 명세 06 a38
-                return;
-            }
-            away.Manual = value;
-        }
     }
 
     private void OnEnable()
