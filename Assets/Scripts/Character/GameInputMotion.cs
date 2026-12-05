@@ -438,6 +438,7 @@ public class GameInputMotion : MonoBehaviour
         InitControllerState();
         actionList ??= actions;
         ResolveActions();
+        ClearActionLayerWeights(); // 명세 06 a33: 동작 레이어는 평소 0
         setKeyList ??= setKeys;
         ResolveSetKeys();
     }
@@ -498,6 +499,11 @@ public class GameInputMotion : MonoBehaviour
         pendingSet = -1;
         InitControllerState();
         ResolveActions();
+        ClearActionLayerWeights();
+    }
+
+    private void ClearActionLayerWeights()
+    {
         for (int i = 0; i < actionLayer.Length; i++)
             if (actionLayer[i] > 0) animator.SetLayerWeight(actionLayer[i], 0f);
     }
