@@ -37,16 +37,17 @@ public class BodyColliderShape : MonoBehaviour
     {
         if (!animator)
             return point;
+        Vector3 forward = animator.transform.forward;
         if (TryGetSphere(head, out Vector3 c, out float r))
-            point = PushOut(point, c, c, r);
+            point = PushOut(point, c, c, r, forward);
         if (TryGetCapsule(chest, out Vector3 a, out Vector3 b, out r))
-            point = PushOut(point, a, b, r);
+            point = PushOut(point, a, b, r, forward);
         if (TryGetCapsule(belly, out a, out b, out r))
-            point = PushOut(point, a, b, r);
+            point = PushOut(point, a, b, r, forward);
         return point;
     }
 
-    private static Vector3 PushOut(Vector3 p, Vector3 a, Vector3 b, float radius)
+    private static Vector3 PushOut(Vector3 p, Vector3 a, Vector3 b, float radius, Vector3 forward)
     {
         Vector3 ab = b - a;
         float len2 = ab.sqrMagnitude;
@@ -57,7 +58,7 @@ public class BodyColliderShape : MonoBehaviour
         if (dist >= radius)
             return p;
         if (dist < 1e-6f)
-            d = Vector3.forward; // 축 위에 정확히 있으면 앞쪽으로
+            d = forward; // 축 위에 정확히 있으면 캐릭터 앞쪽으로
         else
             d /= dist;
         return closest + d * radius;
