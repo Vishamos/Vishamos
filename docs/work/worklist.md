@@ -7,7 +7,10 @@
 - 다음: weapon 기획(노션)을 명세로(design-work)
 
 ## 영역
-Net(연결), Data(수신 데이터), Char(캐릭터 적용, 테스트 구현), Space(공간), Doc(문서), Fix(명세 밖 버그), QA(검증 도구) / 다음 번호: Net-10, Data-7, Char-39, Space-2, Doc-10, Fix-13, QA-2
+Net(연결), Data(수신 데이터), Char(캐릭터 적용, 테스트 구현), Space(공간), Doc(문서), Fix(명세 밖 버그), QA(검증 도구) / 다음 번호: Net-10, Data-8, Char-39, Space-2, Doc-10, Fix-13, QA-2
+
+## Data. 수신 데이터
+- [ ] Data-7 [P1] 좌우 수정자 키 160∼165를 16∼18에도 반영 — 명세: 07 4.5o / 이슈: Vishamos-#15
 
 ## Net. 연결
 
