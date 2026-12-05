@@ -19,7 +19,7 @@ public class GameInputReceiveManager : SingletonMonoBehaviour<GameInputReceiveMa
 
     [Header("마우스 속도 (명세 07 §4.5g, §4.5h)")]
     [SerializeField] private float stopSeconds = 0.1f;
-    [SerializeField] private float minIntervalSeconds = 0.02f;
+    [SerializeField, Min(0.001f)] private float minIntervalSeconds = 0.02f;
 
     // 마우스 속도: 게임컴 화면 px/초, x 오른쪽 +, y 아래 +
     public Vector2 MouseVelocity { get; private set; }

@@ -44,6 +44,7 @@ public class MicManager : SingletonMonoBehaviour<MicManager>
 
     private readonly float[] _volumeData = new float[256]; // 매 프레임 새로 만들지 않도록 재사용
     private bool _hasMic;
+    private bool loggedNoDevice;
 
     // Start is called before the first frame update
     void Start()
@@ -179,10 +180,24 @@ public class MicManager : SingletonMonoBehaviour<MicManager>
     {
         if (MicrophoneListenerOn)
         {
+            // 마이크가 빠졌을 때 매 프레임 Start를 부르지 않도록 시도할 때마다 시각을 갱신한다
             if (Time.time - timeSinceRestart > 0.5f && !Microphone.IsRecording(null))
             {
-                _src.clip = Microphone.Start(null, true, loopTime, micFreq);
-                _src.loop = true;
+                timeSinceRestart = Time.time;
+                if (Microphone.devices.Length == 0)
+                {
+                    if (!loggedNoDevice)
+                    {
+                        loggedNoDevice = true;
+                        Debug.LogWarning("[Mic] 마이크 장치가 없어 녹음을 다시 시작하지 못합니다. 마이크 연결을 확인하세요.");
+                    }
+                }
+                else
+                {
+                    loggedNoDevice = false;
+                    _src.clip = Microphone.Start(null, true, loopTime, micFreq);
+                    _src.loop = true;
+                }
             }
             // 녹음이 시작되기 전이면 다음 프레임에 다시 본다(전에는 여기서 멈춰 기다림).
             // 이미 재생 중이면 다시 Play()하지 않는다(전에는 매 프레임 처음부터 다시 재생).

@@ -1,5 +1,3 @@
-using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
 
 public class SingletonMonoBehaviour<T> : MonoBehaviour where T : SingletonMonoBehaviour<T>
@@ -26,11 +24,6 @@ public class SingletonMonoBehaviour<T> : MonoBehaviour where T : SingletonMonoBe
         {
             OnStart();
         }
-    }
-
-    private void Update()
-    {
-        
     }
 
     virtual protected void OnAwake()
