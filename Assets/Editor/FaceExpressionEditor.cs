@@ -39,6 +39,7 @@ public class FaceExpressionEditor : Editor
         }
 
         int added = 0;
+        int removed = 0;
         for (int i = 0; i < (int)EFaceBlendShape.max; i++)
         {
             var source = (EFaceBlendShape)i;
@@ -58,6 +59,7 @@ public class FaceExpressionEditor : Editor
             Transform bone = FindTransform(transforms, name);
             if (bone && usedBones.Add(bone))
             {
+                removed += RemoveUnfoundShapeRows(mappings, renderers, name);
                 Add(mappings, source, FaceExpression.EOutputKind.Bone, name, null, bone);
                 added++;
             }
@@ -65,7 +67,26 @@ public class FaceExpressionEditor : Editor
 
         serializedObject.ApplyModifiedProperties();
         Undo.SetCurrentGroupName("표정 대응표 자동 찾기");
-        Debug.Log($"[Expression] 자동 찾기: 추가 {added}개");
+        Debug.Log($"[Expression] 자동 찾기: 추가 {added}개, 뼈 줄로 바꾼 BlendShape 줄 {removed}개 삭제");
+    }
+
+    // 뼈 줄로 대신하는 이름의 BlendShape 줄은 모델에 없는 대상이라 실행 때 경고만 낸다(명세 04 §1b-5)
+    private static int RemoveUnfoundShapeRows(SerializedProperty mappings, SkinnedMeshRenderer[] renderers, string name)
+    {
+        int removed = 0;
+        for (int m = mappings.arraySize - 1; m >= 0; m--)
+        {
+            SerializedProperty map = mappings.GetArrayElementAtIndex(m);
+            if (map.FindPropertyRelative("kind").enumValueIndex != (int)FaceExpression.EOutputKind.BlendShape
+                || map.FindPropertyRelative("target").stringValue != name)
+                continue;
+            var renderer = map.FindPropertyRelative("renderer").objectReferenceValue as SkinnedMeshRenderer;
+            if (FindShapes(renderer ? new[] { renderer } : renderers, name).Count > 0)
+                continue;
+            mappings.DeleteArrayElementAtIndex(m);
+            removed++;
+        }
+        return removed;
     }
 
     private static void Add(SerializedProperty mappings, EFaceBlendShape source, FaceExpression.EOutputKind kind, string name, SkinnedMeshRenderer renderer, Transform bone)

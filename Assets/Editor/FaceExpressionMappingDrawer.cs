@@ -184,7 +184,9 @@ public class FaceExpressionMappingDrawer : PropertyDrawer
         map.FindPropertyRelative("position").vector3Value = bone.localPosition - source.localPosition;
         Vector3 s = bone.localScale;
         Vector3 rest = source.localScale;
-        map.FindPropertyRelative("scale").vector3Value = new Vector3(s.x / rest.x, s.y / rest.y, s.z / rest.z);
+        if (rest.x == 0f || rest.y == 0f || rest.z == 0f)
+            Debug.LogWarning($"[Expression] {source.name} 원본 scale에 0인 성분이 있어 그 축의 scale은 1로 기록합니다.");
+        map.FindPropertyRelative("scale").vector3Value = new Vector3(Ratio(s.x, rest.x), Ratio(s.y, rest.y), Ratio(s.z, rest.z));
         map.serializedObject.ApplyModifiedProperties();
 
         Undo.RecordObject(bone, "현재 포즈를 1로 기록");
@@ -193,4 +195,6 @@ public class FaceExpressionMappingDrawer : PropertyDrawer
         bone.localScale = source.localScale;
         Undo.SetCurrentGroupName("현재 포즈를 1로 기록");
     }
+
+    private static float Ratio(float value, float rest) => rest != 0f ? value / rest : 1f;
 }

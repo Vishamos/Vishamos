@@ -160,7 +160,15 @@ public class FaceExpression : MonoBehaviour
             });
         }
         for (int v = 0; v < vowels.Count; v++)
+        {
+            int before = found.Count;
             FindSlots(renderers, vowels[v].target, mappings.Count + v, found, missing);
+            bool dup = false;
+            for (int i = before; i < found.Count; i++)
+                dup |= !usedShapes.Add((found[i].Renderer, found[i].Index));
+            if (dup)
+                duplicate.Add(vowels[v].target);
+        }
         slots = found.ToArray();
         boneSlots = foundBones.ToArray();
         current = new float[mappings.Count + vowels.Count];
