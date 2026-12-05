@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Newtonsoft.Json.Linq;
 using UnityEngine;
 
@@ -57,9 +58,25 @@ public class SpaceManager : MonoBehaviour
             return;
         initialized = true;
 
+        var skipped = new List<string>();
+        var assets = new List<string>();
         for (int i = 0; i < spaces.Length; i++)
-            if (IsValid(i) && spaces[i].root)
-                spaces[i].root.SetActive(false);
+        {
+            GameObject root = spaces[i] != null ? spaces[i].root : null;
+            if (root && !root.scene.IsValid())
+            {
+                assets.Add(spaces[i].id);
+                continue;
+            }
+            if (!IsValid(i))
+                skipped.Add(spaces[i] != null ? spaces[i].id : null);
+            if (root)
+                root.SetActive(false);
+        }
+        if (assets.Count > 0)
+            Debug.LogWarning($"[공간] 루트가 씬 오브젝트가 아닌 항목을 목록에서 뺍니다: {string.Join(", ", assets)}. 씬의 SpaceManager 아래 오브젝트를 넣으세요.");
+        if (skipped.Count > 0)
+            Debug.LogWarning($"[공간] id가 비었거나 겹친 항목을 목록에서 뺍니다: {string.Join(", ", skipped.ConvertAll(s => string.IsNullOrEmpty(s) ? "(빈 id)" : s))}. 인스펙터 spaces의 id를 고치세요.");
 
         int index = -1;
         string saved = FileIOManager.LastSpace;
@@ -88,7 +105,7 @@ public class SpaceManager : MonoBehaviour
     private bool IsValid(int i)
     {
         SpaceEntry e = spaces[i];
-        if (e == null || string.IsNullOrEmpty(e.id))
+        if (e == null || string.IsNullOrEmpty(e.id) || (e.root && !e.root.scene.IsValid()))
             return false;
         for (int k = 0; k < i; k++)
             if (spaces[k] != null && spaces[k].id == e.id)
@@ -241,8 +258,10 @@ public class SpaceManager : MonoBehaviour
     {
         SocketManager.RegisterConfigKey("space", value =>
         {
+            if (!instance)
+                return CharacterSwitcher.NoManager(nameof(SpaceManager), "space");
             string id = SocketManager.AsString(value);
-            if (id == null || !instance || !instance.TrySwitch(id, out bool changed))
+            if (id == null || !instance.TrySwitch(id, out bool changed))
                 return SocketManager.EConfigResult.Invalid;
             return changed ? SocketManager.EConfigResult.Applied : SocketManager.EConfigResult.Handled;
         }, () =>
@@ -254,7 +273,9 @@ public class SpaceManager : MonoBehaviour
         }, order: SocketManager.SpaceConfigOrder);
         SocketManager.RegisterConfigKey("space_pose", value =>
         {
-            if (!instance || !instance.TrySetPose(value))
+            if (!instance)
+                return CharacterSwitcher.NoManager(nameof(SpaceManager), "space_pose");
+            if (!instance.TrySetPose(value))
                 return SocketManager.EConfigResult.Invalid;
             return SocketManager.EConfigResult.Applied;
         }, () =>

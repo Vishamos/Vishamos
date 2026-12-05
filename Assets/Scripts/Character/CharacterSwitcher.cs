@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using Newtonsoft.Json.Linq;
 using UnityEngine;
 
@@ -37,6 +38,9 @@ public class CharacterSwitcher : MonoBehaviour
     {
         rootLocked = FileIOManager.SavedRootLocked ?? true;
         game = FileIOManager.LastGame;
+        if (currentObject)
+            return; // Start 전에 config.set character로 이미 만들었다
+        WarnDuplicateIds();
 
         int index = -1;
         string saved = FileIOManager.LastCharacter;
@@ -60,6 +64,17 @@ public class CharacterSwitcher : MonoBehaviour
             return;
         }
         Spawn(presets[index]);
+    }
+
+    private void WarnDuplicateIds()
+    {
+        var seen = new HashSet<string>();
+        var duplicates = new HashSet<string>();
+        foreach (CharacterPreset preset in presets)
+            if (preset && preset.IsValid && !seen.Add(preset.Id))
+                duplicates.Add(preset.Id);
+        if (duplicates.Count > 0)
+            Debug.LogWarning($"[캐릭터] 같은 id의 프리셋이 둘 이상이라 첫 항목만 씁니다: {string.Join(", ", duplicates)}. 인스펙터 presets의 id를 고치세요.");
     }
 
     private int IndexOf(string id)
@@ -152,13 +167,13 @@ public class CharacterSwitcher : MonoBehaviour
         out GameInputMotion.SetKeyEntry[] setKeys, out GameInputMotion.MoveKeyMap moveKeys)
     {
         MotionProfile profile = preset.Motion;
-        bool none = game != null;
+        bool hasGame = game != null;
         actions = LoadSaved<GameInputMotion.ActionEntry[]>(preset.Id, "action_keys", GameInputMotion.TryParseActions,
-            none ? new GameInputMotion.ActionEntry[0] : profile.Actions);
+            hasGame ? new GameInputMotion.ActionEntry[0] : profile.Actions);
         setKeys = LoadSaved<GameInputMotion.SetKeyEntry[]>(preset.Id, "set_keys", GameInputMotion.TryParseSetKeys,
-            none ? new GameInputMotion.SetKeyEntry[0] : profile.SetKeys);
+            hasGame ? new GameInputMotion.SetKeyEntry[0] : profile.SetKeys);
         moveKeys = LoadSaved<GameInputMotion.MoveKeyMap>(preset.Id, "move_keys", GameInputMotion.TryParseMoveKeys,
-            none ? new GameInputMotion.MoveKeyMap { forward = new int[0], back = new int[0], left = new int[0], right = new int[0] } : profile.MoveKeys);
+            hasGame ? new GameInputMotion.MoveKeyMap { forward = new int[0], back = new int[0], left = new int[0], right = new int[0] } : profile.MoveKeys);
     }
 
     // 저장값이 없으면 기본값, 형식이 틀리면 그 키만 기본값(c16·c17). 시작 때는 컨트롤러가 연결 전이라 Unity 로그만 쓴다
@@ -219,14 +234,24 @@ public class CharacterSwitcher : MonoBehaviour
     }
 
     // 명세 08 c13·c14. 값만 바꾸고 파일은 config.set 처리 뒤 SocketManager가 쓴다. save는 F10처럼 config.set 밖에서 바뀔 때
-    public static void SetRootLocked(bool locked, bool save = false)
+    public static bool SetRootLocked(bool locked, bool save = false)
     {
         if (!instance)
-            return;
+            return false;
         instance.rootLocked = locked;
         FileIOManager.SetRootLocked(locked);
         if (save)
             FileIOManager.SaveConfig();
+        return true;
+    }
+
+    public static bool? RootLocked => instance ? instance.rootLocked : null;
+
+    // 컨트롤러로 가는 log는 SocketManager의 고정 문구를 쓰고, Unity 로그에만 원인을 남긴다
+    public static SocketManager.EConfigResult NoManager(string manager, string key)
+    {
+        Debug.LogWarning($"[설정] 씬에 {manager}가 없어 {key}를 처리하지 못합니다. MainScene에 {manager} 오브젝트를 두세요.");
+        return SocketManager.EConfigResult.Invalid;
     }
 
     // 지금 프리셋의 받은 목록을 받은 형식 그대로 저장한다(c13). 파일은 config.set 처리 뒤 SocketManager가 쓴다
@@ -314,8 +339,10 @@ public class CharacterSwitcher : MonoBehaviour
     {
         SocketManager.RegisterConfigKey("character", value =>
         {
+            if (!instance)
+                return NoManager(nameof(CharacterSwitcher), "character");
             string id = SocketManager.AsString(value);
-            if (id == null || !instance || !instance.TrySwitch(id, out bool changed))
+            if (id == null || !instance.TrySwitch(id, out bool changed))
                 return SocketManager.EConfigResult.Invalid;
             return changed ? SocketManager.EConfigResult.Applied : SocketManager.EConfigResult.Handled;
         }, () => instance && instance.currentPreset ? (JToken)instance.currentPreset.Id : null, order: 0);
@@ -323,7 +350,9 @@ public class CharacterSwitcher : MonoBehaviour
         {
             bool isNull = value.Type == JTokenType.Null;
             string id = isNull ? null : SocketManager.AsString(value);
-            if (!instance || !isNull && string.IsNullOrEmpty(id))
+            if (!instance)
+                return NoManager(nameof(CharacterSwitcher), "game");
+            if (!isNull && string.IsNullOrEmpty(id))
                 return SocketManager.EConfigResult.Invalid;
             if (instance.game == id)
                 return SocketManager.EConfigResult.Handled;

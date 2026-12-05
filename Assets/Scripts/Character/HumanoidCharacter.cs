@@ -182,11 +182,13 @@ public class HumanoidCharacter : MonoBehaviour
         {
             if (value.Type != JTokenType.Boolean)
                 return SocketManager.EConfigResult.Invalid;
-            if (!HasCurrent("root_locked"))
-                return SocketManager.EConfigResult.Handled;
-            Current.RootLocked = (bool)value;
-            return Current.root ? SocketManager.EConfigResult.Applied : SocketManager.EConfigResult.Handled;
-        }, () => Current ? (JToken)Current.RootLocked : null);
+            bool locked = (bool)value;
+            if (!CharacterSwitcher.SetRootLocked(locked))
+                return CharacterSwitcher.NoManager(nameof(CharacterSwitcher), "root_locked");
+            if (Current)
+                Current.ApplyRootLocked(locked);
+            return SocketManager.EConfigResult.Applied;
+        }, () => CharacterSwitcher.RootLocked is bool locked ? (JToken)locked : null);
         SocketManager.RegisterConfigKey("away", value =>
         {
             if (value.Type != JTokenType.Boolean)
@@ -212,18 +214,15 @@ public class HumanoidCharacter : MonoBehaviour
         });
     }
 
-    private bool RootLocked
+    // 명세 08 c14: 전역 값은 호출한 쪽이 이미 바꿨다. 지금 캐릭터에 루트가 있으면 반영한다
+    private void ApplyRootLocked(bool value)
     {
-        get => !root || root.Locked;
-        set
+        if (!root)
         {
-            if (!root)
-            {
-                ReportUnused("루트 고정을");
-                return;
-            }
-            root.Locked = value;
+            ReportUnused("루트 고정을");
+            return;
         }
+        root.Locked = value;
     }
 
     private bool Away
