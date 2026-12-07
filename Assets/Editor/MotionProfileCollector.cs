@@ -5,7 +5,7 @@ using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
 using UnityEngine;
 
-// 명세 08 c19: 플레이 모드 진입 직전과 빌드 직전에 모든 MotionProfile의 동작 이름(레이어·상태)을 다시 모아 바뀐 것만 저장한다.
+// 명세 08 c19: 플레이 모드 진입 직전과 빌드 직전에 모든 CharacterPreset의 동작 이름(레이어·상태)을 다시 모아 바뀐 것만 저장한다.
 public class MotionProfileCollector : IPreprocessBuildWithReport
 {
     public int callbackOrder => 0;
@@ -27,26 +27,27 @@ public class MotionProfileCollector : IPreprocessBuildWithReport
 
     private static void CollectAll()
     {
-        foreach (string guid in AssetDatabase.FindAssets("t:MotionProfile"))
+        foreach (string guid in AssetDatabase.FindAssets("t:CharacterPreset"))
         {
-            var profile = AssetDatabase.LoadAssetAtPath<MotionProfile>(AssetDatabase.GUIDToAssetPath(guid));
-            if (profile)
-                Collect(profile);
+            var preset = AssetDatabase.LoadAssetAtPath<CharacterPreset>(AssetDatabase.GUIDToAssetPath(guid));
+            if (preset)
+                Collect(preset);
         }
     }
 
-    private static void Collect(MotionProfile profile)
+    private static void Collect(CharacterPreset preset)
     {
-        var serialized = new SerializedObject(profile);
+        var serialized = new SerializedObject(preset);
         SerializedProperty sets = serialized.FindProperty("collectedSets");
-        int count = profile.WeaponCount;
+        int count = preset.WeaponCount;
 
-        // 대화 캐릭터는 Controller를 바꾸지 않으므로 이름을 모으지 않는다(명세 10 w13)
+        // animator를 지원하지 않으면 이름을 모으지 않는다(명세 10 w13)
+        MotionProfile motion = preset.GetMotion(ECharacterMode.game);
         var wanted = new List<(string layer, string state)>[count];
         for (int i = 0; i < count; i++)
         {
             wanted[i] = new List<(string layer, string state)>();
-            if (profile.Mode == ECharacterMode.game && profile.TryGetController(i, profile.Controller, out RuntimeAnimatorController controller))
+            if (motion && preset.TryGetController(i, motion.Controller, out RuntimeAnimatorController controller))
                 wanted[i] = Gather(controller);
         }
 
@@ -66,8 +67,8 @@ public class MotionProfileCollector : IPreprocessBuildWithReport
             }
         }
         serialized.ApplyModifiedPropertiesWithoutUndo();
-        EditorUtility.SetDirty(profile);
-        AssetDatabase.SaveAssetIfDirty(profile);
+        EditorUtility.SetDirty(preset);
+        AssetDatabase.SaveAssetIfDirty(preset);
     }
 
     private static bool Differs(SerializedProperty sets, List<(string layer, string state)>[] wanted)

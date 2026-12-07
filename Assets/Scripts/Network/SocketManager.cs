@@ -494,15 +494,15 @@ public class SocketManager : SingletonMonoBehaviour<SocketManager>
     }
     // 명세 01 §3.6r. set은 값 검사·적용, get은 config.get 답에 넣을 현재 값(null이면 뺌. 없으면 쓰기 전용).
     // 처리기는 메인 스레드에서 불린다. 같은 키를 다시 등록하면 처리기만 바꾼다(도메인 다시 읽기를 끈 플레이 모드)
-    // order가 작을수록 config.set 한 메시지 안에서 먼저 처리한다: 0 character, 1 game, 2 나머지(08 c5·c17, 01 3.6t)
-    // 명세 09 s9·10 w12a: 목록 키(2) 뒤에 weapon(3), sub_weapon(4), space(5), space_pose(6)
-    public const int OtherConfigOrder = 2;
-    public const int WeaponConfigOrder = 3;
-    public const int SubWeaponConfigOrder = 4;
-    public const int SpaceConfigOrder = 5;
-    public const int SpacePoseConfigOrder = 6;
+    // order가 작을수록 config.set 한 메시지 안에서 먼저 처리한다: 0 character, 1 motion, 2 game, 3 나머지(08 c5·c17, 01 3.6t·3.6x)
+    // 명세 09 s9·10 w12a: 목록 키(3) 뒤에 weapon(4), sub_weapon(5), space(6), space_pose(7)
+    public const int OtherConfigOrder = 3;
+    public const int WeaponConfigOrder = 4;
+    public const int SubWeaponConfigOrder = 5;
+    public const int SpaceConfigOrder = 6;
+    public const int SpacePoseConfigOrder = 7;
 
-    // 처리 중인 config.set의 data. 처리기가 같은 메시지의 다른 키를 볼 때 쓴다(weapon·sub_weapon). 처리 밖에서는 null
+    // 처리 중인 config.set의 data. 처리기가 같은 메시지의 다른 키를 볼 때 쓴다(character·motion, weapon·sub_weapon). 처리 밖에서는 null
     public static JObject CurrentConfigSet { get; private set; }
     public static void RegisterConfigKey(string key, Func<JToken, EConfigResult> set, Func<JToken> get = null, int order = OtherConfigOrder)
     {

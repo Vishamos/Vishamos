@@ -3,7 +3,7 @@ using Newtonsoft.Json.Linq;
 using UnityEngine;
 
 // 게임 입력(GameInputReceiveManager)을 Animator 파라미터 Direction·Speed로 넣고, 에임은 뼈를 직접 돌린다. 명세 06 a9∼a13·a30.
-// 모드와 관계없이 매 프레임 넣고, 효과는 레이어 가중치가 정한다. HumanoidCharacter와 독립.
+// tracking에서는 구성 키(set_keys)로 무기만 바꾸고 Animator를 건드리지 않는다(06 a6). HumanoidCharacter와 독립.
 // 배치: Animator가 있는 캐릭터 루트에 붙인다. 키 코드·속도 값은 로그·화면에 내보내지 않는다(명세 07 4.5l).
 // HumanoidCharacter(0)의 머리 Face보다 먼저 에임을 걸기 위해 앞선 순서로 둔다(명세 06 a30)
 [DefaultExecutionOrder(-10)]
@@ -38,10 +38,11 @@ public class GameInputMotion : MonoBehaviour
     [Header("동작 (a32∼a34)")]
     [SerializeField] [Min(0f)] private float actionFade = 0.15f; // 전환·레이어 가중치 변화 시간(초)
 
-    // 아래 네 값은 MotionProfile·저장값을 매니저가 켜기 전에 넣는다(명세 08 c11). 인스펙터 항목이 아니다
+    // 아래 값은 에셋·저장값을 매니저가 켜기 전에 넣는다(명세 08 c11). 인스펙터 항목이 아니다
     private MoveKeyMap moveKeys;
     private ActionEntry[] actions = new ActionEntry[0];
-    private MotionProfile profile; // 구성 번호 = 무기 번호(명세 10 w5). Controller·사용 가능 여부를 여기서 찾는다
+    private ECharacterMode mode;
+    private CharacterPreset preset; // 구성 번호 = 무기 번호(명세 10 w5). Controller·사용 가능 여부를 여기서 찾는다
     private SetKeyEntry[] setKeys = new SetKeyEntry[0];
 
     public enum EActionInput { key, mouse, detect }
@@ -105,7 +106,7 @@ public class GameInputMotion : MonoBehaviour
         [Tooltip(CodeTip)]
         public int code;
         public DetectInput detect;
-        [Tooltip("바꿀 구성 번호(주무기 번호). 0 = 기본 Controller(맨손), 1 이상 = MotionProfile weapons 순서(1이 첫 항목). 보조무기는 없음")]
+        [Tooltip("바꿀 구성 번호(주무기 번호). 0 = 기본 Controller(맨손), 1 이상 = CharacterPreset weapons 순서(1이 첫 항목). 보조무기는 없음")]
         public int set;
 
         // 컨트롤러가 "weapon" 형식(무기 id 또는 null = 맨손)으로 보낸 항목. 받은 형식 그대로 답하려고 둔다(명세 10 w11c). 저장 에셋에는 없다
@@ -145,6 +146,7 @@ public class GameInputMotion : MonoBehaviour
     private bool[] weightDriven;
 
     private SetKeyEntry[] setKeyList;
+    private bool setKeysReady; // Start 전에 받은 목록은 Start에서 한 번만 확인한다
     private bool[] setKeyValid;
     private int[] setKeyNumber; // 항목별 주무기 번호. 이름 형식은 지금 weapons에서 찾은 번호, 없으면 -1
     private int[] setKeySub; // 항목별 보조무기 번호. 0 = 없음
@@ -156,9 +158,10 @@ public class GameInputMotion : MonoBehaviour
     private MoveKeyMap? moveKeyList; // 받은 move_keys. null이면 인스펙터 값
     private readonly List<DetectState.Change> detectBuffer = new List<DetectState.Change>();
 
-    public void Configure(MotionProfile profile, ActionEntry[] actions, SetKeyEntry[] setKeys, MoveKeyMap moveKeys)
+    public void Configure(CharacterPreset preset, ECharacterMode mode, ActionEntry[] actions, SetKeyEntry[] setKeys, MoveKeyMap moveKeys)
     {
-        this.profile = profile;
+        this.preset = preset;
+        this.mode = mode;
         this.actions = actions;
         this.setKeys = setKeys;
         this.moveKeys = moveKeys;
@@ -170,7 +173,8 @@ public class GameInputMotion : MonoBehaviour
 
     private int enabledFrame;
 
-    private static GameInputMotion current; // game 캐릭터가 있을 때만. 명세 01 §3.6p
+    private static GameInputMotion current; // 명세 01 §3.6p
+    private static GameInputMotion CurrentGame => current && current.mode == ECharacterMode.game ? current : null;
 
     private void OnEnable()
     {
@@ -195,17 +199,17 @@ public class GameInputMotion : MonoBehaviour
         {
             if (!TryParseActions(value, out ActionEntry[] list))
                 return SocketManager.EConfigResult.Invalid;
-            if (!HasCurrent("action_keys"))
+            if (!HasCurrent("action_keys", CurrentGame))
                 return SocketManager.EConfigResult.Handled;
             current.SetActions(list);
             CharacterSwitcher.SavePresetKey("action_keys", value);
             return SocketManager.EConfigResult.Applied;
-        }, () => current ? ActionsToJson(current.Actions) : null);
+        }, () => CurrentGame ? ActionsToJson(current.Actions) : null);
         SocketManager.RegisterConfigKey("set_keys", value =>
         {
             if (!TryParseSetKeys(value, out SetKeyEntry[] list))
                 return SocketManager.EConfigResult.Invalid;
-            if (!HasCurrent("set_keys"))
+            if (!HasCurrent("set_keys", current))
                 return SocketManager.EConfigResult.Handled;
             current.SetSetKeys(list);
             CharacterSwitcher.SavePresetKey("set_keys", value);
@@ -215,12 +219,12 @@ public class GameInputMotion : MonoBehaviour
         {
             if (!TryParseMoveKeys(value, out MoveKeyMap map))
                 return SocketManager.EConfigResult.Invalid;
-            if (!HasCurrent("move_keys"))
+            if (!HasCurrent("move_keys", CurrentGame))
                 return SocketManager.EConfigResult.Handled;
             current.moveKeyList = map;
             CharacterSwitcher.SavePresetKey("move_keys", value);
             return SocketManager.EConfigResult.Applied;
-        }, () => current ? MoveKeysToJson(current.MoveKeyEntries) : null);
+        }, () => CurrentGame ? MoveKeysToJson(current.MoveKeyEntries) : null);
     }
 
     // 3.6p: 네 방향 모두 있어야 하고 rawcode 0∼255. 빈 배열은 허용
@@ -262,12 +266,12 @@ public class GameInputMotion : MonoBehaviour
         };
     }
 
-    // 캐릭터가 아예 없으면 규약 문장, 대화 캐릭터라 GameInputMotion이 없으면 게임 캐릭터 문장
-    private static bool HasCurrent(string key)
+    // 캐릭터가 아예 없으면 규약 문장, 그 키를 쓸 GameInputMotion이 없으면 게임 캐릭터 문장
+    private static bool HasCurrent(string key, GameInputMotion target)
     {
         if (!HumanoidCharacter.HasCurrent(key))
             return false;
-        if (current)
+        if (target)
             return true;
         SocketManager.Report("warn", $"[설정] 게임 캐릭터가 없어 {key}를 처리하지 못함");
         return false;
@@ -466,6 +470,12 @@ public class GameInputMotion : MonoBehaviour
 
     private void Start()
     {
+        if (mode == ECharacterMode.tracking)
+        {
+            InitSetKeys();
+            return;
+        }
+
         animator = GetComponent<Animator>();
         aimTransforms = new Transform[aimBones.Length];
         for (int i = 0; i < aimBones.Length; i++)
@@ -481,9 +491,15 @@ public class GameInputMotion : MonoBehaviour
         actionList ??= actions;
         ResolveActions();
         ClearActionLayerWeights(); // 명세 06 a33: 동작 레이어는 평소 0
-        setKeyList ??= setKeys;
-        ResolveSetKeys();
+        InitSetKeys();
         ApplyController(CharacterSwitcher.CurrentWeapon); // Start 전에 고른 무기(명세 10 w12a)
+    }
+
+    private void InitSetKeys()
+    {
+        setKeyList ??= setKeys;
+        setKeysReady = true;
+        ResolveSetKeys();
     }
 
     // 지금 Controller 기준으로 파라미터와 레이어별 동작 상태를 새로 잡는다. 진행 중이던 동작은 되돌림 없이 버린다(명세 06 a36-1)
@@ -520,7 +536,7 @@ public class GameInputMotion : MonoBehaviour
     // 명세 06 a36, 10 w6·w11c: 목록에 없거나 쓸 수 없는 무기는 경고하고 그 항목만 쓰지 않는다
     private void ResolveSetKeys()
     {
-        if (activeEntry == null) return;
+        if (!setKeysReady) return;
 
         setKeyValid = new bool[setKeyList.Length];
         setKeyNumber = new int[setKeyList.Length];
@@ -528,9 +544,9 @@ public class GameInputMotion : MonoBehaviour
         for (int i = 0; i < setKeyList.Length; i++)
         {
             SetKeyEntry e = setKeyList[i];
-            int number = e.byName ? (e.weapon == null ? 0 : profile.FindWeapon(e.weapon)) : e.set;
+            int number = e.byName ? (e.weapon == null ? 0 : preset.FindWeapon(e.weapon)) : e.set;
             setKeyNumber[i] = number;
-            setKeyValid[i] = profile.IsMainUsable(number);
+            setKeyValid[i] = preset.IsMainUsable(number);
             if (!setKeyValid[i])
             {
                 SocketManager.Report("warn", $"[모션] 구성 {(e.byName ? e.weapon : e.set.ToString())}: 쓸 수 없는 무기라 이 구성 키는 쓰지 않습니다.");
@@ -538,8 +554,8 @@ public class GameInputMotion : MonoBehaviour
             }
             if (e.byName && e.subWeapon != null)
             {
-                int sub = profile.FindWeapon(e.subWeapon);
-                if (sub >= 1 && profile.IsSubUsable(sub))
+                int sub = preset.FindWeapon(e.subWeapon);
+                if (sub >= 1 && preset.IsSubUsable(sub))
                     setKeySub[i] = sub;
                 else
                     SocketManager.Report("warn", $"[모션] 구성 {e.weapon}: 쓸 수 없는 보조무기 {e.subWeapon}라 주무기만 듭니다.");
@@ -552,7 +568,7 @@ public class GameInputMotion : MonoBehaviour
     // Start 전이면 아무것도 하지 않는다(Start가 지금 무기로 맞춘다)
     public void ApplyController(int weapon)
     {
-        if (!animator || activeEntry == null || !profile.TryGetController(weapon, defaultController, out RuntimeAnimatorController controller))
+        if (!animator || activeEntry == null || !preset.TryGetController(weapon, defaultController, out RuntimeAnimatorController controller))
             return;
         if (animator.runtimeAnimatorController == controller) return;
         animator.runtimeAnimatorController = controller;
@@ -636,10 +652,19 @@ public class GameInputMotion : MonoBehaviour
         while (DetectState.TryDequeueChange(out DetectState.Change change))
             detectBuffer.Add(change);
 
+        GameInputReceiveManager input = GameInputReceiveManager.Instance;
+        if (mode == ECharacterMode.tracking)
+        {
+            if (input) CheckSetKeys(input);
+            for (int i = 0; i < detectBuffer.Count; i++)
+                CheckSetKeys(detectBuffer[i]);
+            ApplyPendingSet();
+            return;
+        }
+
         if (!animator || !animator.runtimeAnimatorController) return;
 
         float dt = Time.deltaTime;
-        GameInputReceiveManager input = GameInputReceiveManager.Instance;
 
         Vector2 target = Vector2.zero;
         Vector2 velocity = Vector2.zero;
@@ -714,15 +739,7 @@ public class GameInputMotion : MonoBehaviour
                 if (actionLayer[i] >= 0 && e.input == EActionInput.detect && DetectPressed(e.detect, c))
                     StartAction(i);
             }
-            for (int i = 0; i < setKeyList.Length; i++)
-            {
-                SetKeyEntry e = setKeyList[i];
-                if (setKeyValid[i] && e.input == EActionInput.detect && DetectPressed(e.detect, c))
-                {
-                    pendingSet = setKeyNumber[i];
-                    pendingSub = setKeySub[i];
-                }
-            }
+            CheckSetKeys(c);
             for (int layer = 0; layer < activeEntry.Length; layer++)
             {
                 int idx = activeEntry[layer];
@@ -748,16 +765,7 @@ public class GameInputMotion : MonoBehaviour
                 ActionEntry e = actionList[i];
                 if (IsDown(e.input, e.code, input)) StartAction(i);
             }
-            for (int i = 0; i < setKeyList.Length; i++)
-            {
-                if (!setKeyValid[i]) continue;
-                SetKeyEntry e = setKeyList[i];
-                if (IsDown(e.input, e.code, input))
-                {
-                    pendingSet = setKeyNumber[i];
-                    pendingSub = setKeySub[i];
-                }
-            }
+            CheckSetKeys(input);
         }
         ApplyDetectChanges();
 
@@ -792,6 +800,26 @@ public class GameInputMotion : MonoBehaviour
         }
 
         ApplyPendingSet();
+    }
+
+    private void CheckSetKeys(GameInputReceiveManager input)
+    {
+        for (int i = 0; i < setKeyList.Length; i++)
+            if (setKeyValid[i] && IsDown(setKeyList[i].input, setKeyList[i].code, input))
+                SelectSet(i);
+    }
+
+    private void CheckSetKeys(DetectState.Change c)
+    {
+        for (int i = 0; i < setKeyList.Length; i++)
+            if (setKeyValid[i] && setKeyList[i].input == EActionInput.detect && DetectPressed(setKeyList[i].detect, c))
+                SelectSet(i);
+    }
+
+    private void SelectSet(int i)
+    {
+        pendingSet = setKeyNumber[i];
+        pendingSub = setKeySub[i];
     }
 
     private void ApplyPendingSet()

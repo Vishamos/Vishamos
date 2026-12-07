@@ -3,13 +3,13 @@ using System.Collections.Generic;
 using Newtonsoft.Json.Linq;
 using UnityEngine;
 
-// 컨트롤러 키 character로 화면의 캐릭터를 다른 프리셋으로 바꾸고, 캐릭터 설정을 저장한다. 명세 08 c1·c3∼c5·c7·c10∼c19, 01 §3.6n·3.6t·3.6u·3.6v.
+// 컨트롤러 키 character·motion으로 화면의 캐릭터와 움직임을 바꾸고, 캐릭터 설정을 저장한다. 명세 08 c1·c3∼c5·c7·c10∼c20, 01 §3.6n·3.6t·3.6u·3.6v·3.6x.
 // 배치: 씬에 하나. 방송 화면에 아무것도 띄우지 않는다(안전 규칙 1).
 public class CharacterSwitcher : MonoBehaviour
 {
     private delegate bool TryParse<T>(JToken value, out T result);
 
-    [Tooltip("컨트롤러가 고를 수 있는 캐릭터. id·model·motion이 빈 프리셋은 목록에서 빠진다(characters.get에도 안 나옴)")]
+    [Tooltip("컨트롤러가 고를 수 있는 캐릭터. id·model이 비었거나 움직임이 하나도 없는 프리셋은 목록에서 빠진다(characters.get에도 안 나옴)")]
     [SerializeField] private CharacterPreset[] presets = new CharacterPreset[0];
     [Tooltip("처음 띄울 캐릭터의 프리셋 id(컨트롤러 character 값과 같은 문자열). 저장된 마지막 캐릭터가 있으면 그것이 먼저. 비면 목록 첫 항목")]
     [SerializeField] private string startCharacter;
@@ -20,11 +20,12 @@ public class CharacterSwitcher : MonoBehaviour
     private GameObject holder; // 꺼 둔 임시 부모. 여기서 값을 넣은 뒤 spawnPoint로 옮겨야 컴포넌트가 값을 받은 채 초기화된다(c11)
     private GameObject currentObject;
     private CharacterPreset currentPreset;
+    private ECharacterMode currentMode; // 지금 움직임(c20)
     private bool rootLocked = true; // 전역 값(c14)
     private string game; // 전역 값(c17). null이면 게임 지정 없음
     private int currentWeapon; // 지금 캐릭터의 주무기 번호(명세 10 w5). 캐릭터를 만들 때 0(w12). 구성 키·weapon 키 모두 SetWeapon을 거친다
     private int currentSub; // 보조무기 번호. 0 = 없음. allowSub가 꺼진 주무기에서는 항상 0(w28a)
-    private GameInputMotion currentMotion; // game 캐릭터일 때만
+    private GameInputMotion currentMotion;
     private WeaponSockets currentSockets;
     private bool socketWarned;
 
@@ -48,6 +49,9 @@ public class CharacterSwitcher : MonoBehaviour
         if (currentObject)
             return; // Start 전에 config.set character로 이미 만들었다
         WarnDuplicateIds();
+        foreach (CharacterPreset preset in presets)
+            if (preset)
+                preset.WarnMotionMode();
 
         int index = -1;
         string saved = FileIOManager.LastCharacter;
@@ -67,10 +71,31 @@ public class CharacterSwitcher : MonoBehaviour
             index = FirstValid();
         if (index < 0)
         {
-            Debug.LogWarning("[캐릭터] 사용할 수 있는 CharacterPreset(id·모델·모션 구성)이 목록에 없습니다.");
+            Debug.LogWarning("[캐릭터] 사용할 수 있는 CharacterPreset(id·모델·움직임 하나 이상)이 목록에 없습니다.");
             return;
         }
-        Spawn(presets[index]);
+        Spawn(presets[index], PickMode(presets[index], SavedMode()));
+    }
+
+    private static string MotionName(ECharacterMode mode) => mode == ECharacterMode.game ? "animator" : "tracking";
+
+    private static bool TryParseMotion(string value, out ECharacterMode mode)
+    {
+        mode = value == "animator" ? ECharacterMode.game : ECharacterMode.tracking;
+        return value == MotionName(mode);
+    }
+
+    private static ECharacterMode SavedMode()
+    {
+        return TryParseMotion(FileIOManager.LastMotion, out ECharacterMode mode) ? mode : ECharacterMode.tracking;
+    }
+
+    // 지원하지 않는 움직임이면 지원하는 쪽(c20)
+    private static ECharacterMode PickMode(CharacterPreset preset, ECharacterMode wanted)
+    {
+        if (preset.Supports(wanted))
+            return wanted;
+        return wanted == ECharacterMode.game ? ECharacterMode.tracking : ECharacterMode.game;
     }
 
     private void WarnDuplicateIds()
@@ -101,7 +126,7 @@ public class CharacterSwitcher : MonoBehaviour
     }
 
     // 컴포넌트가 초기화되기 전(꺼 둔 부모 아래)에 에셋·저장값을 넣고 spawnPoint 아래로 옮겨 켠다(c3·c11)
-    private void Spawn(CharacterPreset preset)
+    private void Spawn(CharacterPreset preset, ECharacterMode mode)
     {
         if (!holder)
         {
@@ -111,7 +136,7 @@ public class CharacterSwitcher : MonoBehaviour
         }
 
         GameObject obj = Instantiate(preset.Model, holder.transform);
-        Configure(obj, preset);
+        Configure(obj, preset, mode);
 
         Transform t = obj.transform;
         Transform parent = spawnPoint ? spawnPoint : transform;
@@ -130,9 +155,10 @@ public class CharacterSwitcher : MonoBehaviour
 
         currentObject = obj;
         currentPreset = preset;
+        currentMode = mode;
         currentWeapon = 0;
         currentSub = 0;
-        currentMotion = preset.Motion.Mode == ECharacterMode.game ? obj.GetComponent<GameInputMotion>() : null;
+        currentMotion = obj.GetComponent<GameInputMotion>();
         currentSockets = obj.GetComponent<WeaponSockets>();
         socketWarned = false;
     }
@@ -148,10 +174,9 @@ public class CharacterSwitcher : MonoBehaviour
     {
         if (!currentObject || !currentPreset)
             return false;
-        MotionProfile profile = currentPreset.Motion;
-        if (!profile.IsMainUsable(weapon) || !profile.IsSubUsable(sub))
+        if (!currentPreset.IsMainUsable(weapon) || !currentPreset.IsSubUsable(sub))
             return false;
-        WeaponData mainData = weapon == 0 ? null : profile.Weapons[weapon - 1];
+        WeaponData mainData = weapon == 0 ? null : currentPreset.Weapons[weapon - 1];
         if (mainData && !mainData.AllowSub)
             sub = 0; // w28a: 경고 없이 보조무기 없음
         if (weapon == currentWeapon && sub == currentSub)
@@ -161,13 +186,13 @@ public class CharacterSwitcher : MonoBehaviour
         bool mainChanged = weapon != currentWeapon;
         currentWeapon = weapon;
         currentSub = sub;
-        if (mainChanged && currentMotion)
+        if (mainChanged && currentMode == ECharacterMode.game && currentMotion)
             currentMotion.ApplyController(weapon);
 
         // w28a: 보조무기는 주무기의 반대 손. 맨손은 오른손
         WeaponData.EWeaponHand mainHand = mainData ? mainData.MainHand : WeaponData.EWeaponHand.right;
         WeaponData.EWeaponHand subHand = mainHand == WeaponData.EWeaponHand.left ? WeaponData.EWeaponHand.right : WeaponData.EWeaponHand.left;
-        WeaponData subData = sub == 0 ? null : profile.Weapons[sub - 1];
+        WeaponData subData = sub == 0 ? null : currentPreset.Weapons[sub - 1];
         bool attached;
         if (currentSockets)
         {
@@ -200,25 +225,24 @@ public class CharacterSwitcher : MonoBehaviour
             return true;
         if (value.Type != JTokenType.String)
             return false;
-        MotionProfile profile = currentPreset.Motion;
-        number = profile.FindWeapon((string)value);
-        return number >= 1 && (isSub ? profile.IsSubUsable(number) : profile.IsMainUsable(number));
+        number = currentPreset.FindWeapon((string)value);
+        return number >= 1 && (isSub ? currentPreset.IsSubUsable(number) : currentPreset.IsMainUsable(number));
     }
 
     // 명세 08 c11·c13: 값은 저장값, 없으면 에셋 기본값
-    private void Configure(GameObject obj, CharacterPreset preset)
+    private void Configure(GameObject obj, CharacterPreset preset, ECharacterMode mode)
     {
-        MotionProfile profile = preset.Motion;
+        MotionProfile profile = preset.GetMotion(mode);
 
         Animator animator = obj.GetComponent<Animator>();
         if (animator && profile.Controller)
             animator.runtimeAnimatorController = profile.Controller;
 
-        profile.WarnDuplicateWeapons(preset.Id);
+        preset.WarnDuplicateWeapons();
 
         HumanoidCharacter character = obj.GetComponent<HumanoidCharacter>();
         if (character)
-            character.SetMode(profile.Mode);
+            character.SetMode(mode);
 
         HumanoidBody body = obj.GetComponent<HumanoidBody>();
         if (body)
@@ -231,24 +255,17 @@ public class CharacterSwitcher : MonoBehaviour
         GameInputMotion motion = obj.GetComponent<GameInputMotion>();
         if (!motion)
         {
-            if (profile.Mode == ECharacterMode.game)
-                Debug.LogWarning($"[캐릭터] {preset.Id}: 게임 모션 구성인데 모델 루트에 GameInputMotion이 없어 이동·동작·구성 입력을 받지 않습니다.");
+            Debug.LogWarning($"[캐릭터] {preset.Id}: 모델 루트에 GameInputMotion이 없어 게임 입력(이동·동작·구성 키)을 받지 않습니다.");
             return;
         }
-        if (profile.Mode != ECharacterMode.game)
-        {
-            motion.enabled = false; // 대화 캐릭터는 게임 입력을 쓰지 않는다(명세 06 a6)
-            return;
-        }
-        LoadKeys(preset, game, out var actions, out var setKeys, out var moveKeys);
-        motion.Configure(profile, actions, setKeys, moveKeys);
+        LoadKeys(preset, profile, game, out var actions, out var setKeys, out var moveKeys);
+        motion.Configure(preset, mode, actions, setKeys, moveKeys);
     }
 
-    // (프리셋, 게임)의 키 목록 3종. 게임이 있는데 저장값이 없으면 빈 목록, 게임이 없으면 MotionProfile 기본(c17)
-    private void LoadKeys(CharacterPreset preset, string game, out GameInputMotion.ActionEntry[] actions,
+    // (프리셋, 게임)의 키 목록 3종. 게임이 있는데 저장값이 없으면 빈 목록, 게임이 없으면 profile 기본(c17)
+    private void LoadKeys(CharacterPreset preset, MotionProfile profile, string game, out GameInputMotion.ActionEntry[] actions,
         out GameInputMotion.SetKeyEntry[] setKeys, out GameInputMotion.MoveKeyMap moveKeys)
     {
-        MotionProfile profile = preset.Motion;
         bool hasGame = game != null;
         actions = LoadSaved<GameInputMotion.ActionEntry[]>(preset.Id, game, "action_keys", GameInputMotion.TryParseActions,
             hasGame ? new GameInputMotion.ActionEntry[0] : profile.Actions);
@@ -270,8 +287,8 @@ public class CharacterSwitcher : MonoBehaviour
         return fallback;
     }
 
-    // 지금 캐릭터를 없애고 새로 만든다(c3). 같은 id면 아무것도 하지 않는다. 없는 id면 false
-    private bool TrySwitch(string id, out bool changed)
+    // 같은 id면 아무것도 하지 않는다. 없는 id면 false. motion은 같은 config.set에 온 값으로, 여기서 함께 적용해 한 번만 만든다(c20)
+    private bool TrySwitch(string id, string motion, out bool changed)
     {
         changed = false;
         int index = IndexOf(id);
@@ -280,7 +297,18 @@ public class CharacterSwitcher : MonoBehaviour
         if (currentPreset && currentPreset.Id == id)
             return true;
 
-        string oldId = currentPreset ? currentPreset.Id : null;
+        CharacterPreset preset = presets[index];
+        if (!TryParseMotion(motion, out ECharacterMode mode) || !preset.Supports(mode))
+            mode = PickMode(preset, currentPreset ? currentMode : SavedMode());
+        Switch(preset, mode);
+        changed = true;
+        return true;
+    }
+
+    // 지금 캐릭터를 없애고 새로 만든다(c3)
+    private void Switch(CharacterPreset preset, ECharacterMode mode)
+    {
+        string oldLabel = currentPreset ? $"{currentPreset.Id}({MotionName(currentMode)})" : null;
         long start = System.Diagnostics.Stopwatch.GetTimestamp();
         if (currentObject)
         {
@@ -288,22 +316,21 @@ public class CharacterSwitcher : MonoBehaviour
             currentObject.SetActive(false);
             Destroy(currentObject);
         }
-        Spawn(presets[index]);
+        Spawn(preset, mode);
         float spawnMs = (System.Diagnostics.Stopwatch.GetTimestamp() - start) * 1000f / System.Diagnostics.Stopwatch.Frequency;
-        FileIOManager.SetLastCharacter(id);
-        changed = true;
-        StartCoroutine(LogSwitch(oldId, id, spawnMs));
-        return true;
+        FileIOManager.SetLastCharacter(preset.Id);
+        FileIOManager.SetLastMotion(MotionName(mode));
+        StartCoroutine(LogSwitch(oldLabel, $"{preset.Id}({MotionName(mode)})", spawnMs));
     }
 
     // 교체 프레임(Destroy 포함)과 다음 프레임(새 캐릭터 Start 포함)의 길이를 함께 남긴다(c7)
-    private IEnumerator LogSwitch(string oldId, string newId, float spawnMs)
+    private IEnumerator LogSwitch(string oldLabel, string newLabel, float spawnMs)
     {
         yield return null;
         float switchFrame = Time.unscaledDeltaTime * 1000f;
         yield return null;
         float nextFrame = Time.unscaledDeltaTime * 1000f;
-        Debug.Log($"[캐릭터] {oldId} → {newId} (생성 {spawnMs:F1}ms, 프레임 {switchFrame:F1}·{nextFrame:F1}ms)");
+        Debug.Log($"[캐릭터] {oldLabel} → {newLabel} (생성 {spawnMs:F1}ms, 프레임 {switchFrame:F1}·{nextFrame:F1}ms)");
     }
 
     // 명세 09 s7: 공간·조정 값이 바뀌면 지금 캐릭터를 다시 놓는다
@@ -343,7 +370,7 @@ public class CharacterSwitcher : MonoBehaviour
             FileIOManager.SetPresetKey(instance.currentPreset.Id, instance.game, key, value);
     }
 
-    // 명세 08 c18·c18-1: 유효한 프리셋만, presets 순서. 동작 이름은 MotionProfile에 모아 둔 것(c19)
+    // 명세 08 c18·c18-1: 유효한 프리셋만, presets 순서. 동작 이름은 CharacterPreset에 모아 둔 것(c19)
     private JObject BuildCharacterList()
     {
         var characters = new JArray();
@@ -351,22 +378,26 @@ public class CharacterSwitcher : MonoBehaviour
         {
             if (!preset || !preset.IsValid)
                 continue;
-            MotionProfile profile = preset.Motion;
+            var motions = new JArray();
+            if (preset.Supports(ECharacterMode.tracking))
+                motions.Add(MotionName(ECharacterMode.tracking));
+            bool hasAnimator = preset.Supports(ECharacterMode.game);
+            if (hasAnimator)
+                motions.Add(MotionName(ECharacterMode.game));
             var sets = new JArray();
-            bool isGame = profile.Mode == ECharacterMode.game;
-            int count = profile.WeaponCount;
-            MotionProfile.SetActionNames[] collected = profile.CollectedSets;
-            if (isGame && collected.Length != count)
+            int count = preset.WeaponCount;
+            CharacterPreset.SetActionNames[] collected = preset.CollectedSets;
+            if (hasAnimator && collected.Length != count)
                 Debug.LogWarning($"[캐릭터] {preset.Id} 동작 이름 목록이 구성과 맞지 않음");
             for (int i = 0; i < count; i++)
             {
                 // 명세 10 w13: 0번과 빈 칸은 weapon null·name "". slot이 sub인 무기는 name이 id, actions []
-                string weaponId = profile.GetWeaponId(i);
-                WeaponData data = i == 0 ? null : profile.Weapons[i - 1];
+                string weaponId = preset.GetWeaponId(i);
+                WeaponData data = i == 0 ? null : preset.Weapons[i - 1];
                 var actions = new JArray();
-                if (isGame && profile.IsMainUsable(i) && collected.Length == count)
+                if (hasAnimator && preset.IsMainUsable(i) && collected.Length == count)
                 {
-                    foreach (MotionProfile.ActionName n in collected[i].names)
+                    foreach (CharacterPreset.ActionName n in collected[i].names)
                         actions.Add(new JObject { ["layer"] = n.layer, ["state"] = n.state });
                 }
                 sets.Add(new JObject
@@ -382,7 +413,7 @@ public class CharacterSwitcher : MonoBehaviour
             characters.Add(new JObject
             {
                 ["id"] = preset.Id,
-                ["mode"] = profile.Mode == ECharacterMode.game ? "game" : "tracking",
+                ["motions"] = motions,
                 ["outfits"] = new JArray(),
                 ["sets"] = sets,
             });
@@ -395,15 +426,14 @@ public class CharacterSwitcher : MonoBehaviour
     {
         game = id;
         FileIOManager.SetLastGame(id);
-        if (!currentObject || !currentPreset || currentPreset.Motion.Mode != ECharacterMode.game)
+        if (!currentMotion)
             return;
-        GameInputMotion motion = currentObject.GetComponent<GameInputMotion>();
-        if (!motion)
+        LoadKeys(currentPreset, currentPreset.GetMotion(currentMode), game, out var actions, out var setKeys, out var moveKeys);
+        currentMotion.SetSetKeys(setKeys);
+        if (currentMode != ECharacterMode.game)
             return;
-        LoadKeys(currentPreset, game, out var actions, out var setKeys, out var moveKeys);
-        motion.SetActions(actions);
-        motion.SetSetKeys(setKeys);
-        motion.SetMoveKeys(moveKeys);
+        currentMotion.SetActions(actions);
+        currentMotion.SetMoveKeys(moveKeys);
     }
 
     // 명세 01 §3.6v: 지정한 (캐릭터, 게임) 쌍의 목록을 읽고 저장한다. 지금 캐릭터·게임·마지막 값은 바꾸지 않는다(08 c17-1·c17-2)
@@ -424,7 +454,7 @@ public class CharacterSwitcher : MonoBehaviour
             return;
         }
         CharacterPreset preset = presets[index];
-        if (preset.Motion.Mode != ECharacterMode.game)
+        if (!preset.Supports(ECharacterMode.game))
         {
             SocketManager.Report("warn", $"[설정] 게임 캐릭터가 아니라 {type}을 처리하지 못함");
             return;
@@ -433,18 +463,19 @@ public class CharacterSwitcher : MonoBehaviour
         if (type == "keys.set")
         {
             bool isCurrent = currentObject && currentPreset && currentPreset.Id == id && game == pairGame;
-            GameInputMotion motion = isCurrent ? currentObject.GetComponent<GameInputMotion>() : null;
+            GameInputMotion setTarget = isCurrent ? currentMotion : null;
+            GameInputMotion motion = currentMode == ECharacterMode.game ? setTarget : null; // tracking은 set_keys만 적용(c17-2)
             bool saved = SaveKey<GameInputMotion.ActionEntry[]>(data, "action_keys", id, pairGame,
                 GameInputMotion.TryParseActions, motion ? motion.SetActions : null);
             saved |= SaveKey<GameInputMotion.SetKeyEntry[]>(data, "set_keys", id, pairGame,
-                GameInputMotion.TryParseSetKeys, motion ? motion.SetSetKeys : null);
+                GameInputMotion.TryParseSetKeys, setTarget ? setTarget.SetSetKeys : null);
             saved |= SaveKey<GameInputMotion.MoveKeyMap>(data, "move_keys", id, pairGame,
                 GameInputMotion.TryParseMoveKeys, motion ? motion.SetMoveKeys : null);
             if (saved)
                 FileIOManager.SaveConfig();
         }
 
-        LoadKeys(preset, pairGame, out var actions, out var setKeys, out var moveKeys);
+        LoadKeys(preset, preset.GetMotion(ECharacterMode.game), pairGame, out var actions, out var setKeys, out var moveKeys);
         SocketManager.SendToController("keys.get", new JObject
         {
             ["character"] = id,
@@ -505,10 +536,26 @@ public class CharacterSwitcher : MonoBehaviour
             if (!instance)
                 return NoManager(nameof(CharacterSwitcher), "character");
             string id = SocketManager.AsString(value);
-            if (id == null || !instance.TrySwitch(id, out bool changed))
+            if (id == null || !instance.TrySwitch(id, SocketManager.AsString(SocketManager.CurrentConfigSet?["motion"]), out bool changed))
                 return SocketManager.EConfigResult.Invalid;
             return changed ? SocketManager.EConfigResult.Applied : SocketManager.EConfigResult.Handled;
         }, () => instance && instance.currentPreset ? (JToken)instance.currentPreset.Id : null, order: 0);
+        SocketManager.RegisterConfigKey("motion", value =>
+        {
+            if (!instance)
+                return NoManager(nameof(CharacterSwitcher), "motion");
+            if (!instance.currentObject)
+            {
+                SocketManager.Report("warn", "[설정] 캐릭터가 없어 motion을 처리하지 못함");
+                return SocketManager.EConfigResult.Handled;
+            }
+            if (!TryParseMotion(SocketManager.AsString(value), out ECharacterMode mode) || !instance.currentPreset.Supports(mode))
+                return SocketManager.EConfigResult.Invalid;
+            if (mode == instance.currentMode)
+                return SocketManager.EConfigResult.Handled;
+            instance.Switch(instance.currentPreset, mode);
+            return SocketManager.EConfigResult.Applied;
+        }, () => instance && instance.currentObject ? (JToken)MotionName(instance.currentMode) : null, order: 1);
         SocketManager.RegisterConfigKey("game", value =>
         {
             bool isNull = value.Type == JTokenType.Null;
@@ -521,7 +568,7 @@ public class CharacterSwitcher : MonoBehaviour
                 return SocketManager.EConfigResult.Handled;
             instance.SetGame(id);
             return SocketManager.EConfigResult.Applied;
-        }, () => instance && instance.game != null ? (JToken)instance.game : JValue.CreateNull(), order: 1);
+        }, () => instance && instance.game != null ? (JToken)instance.game : JValue.CreateNull(), order: 2);
         // 명세 10 w11a·w12a: id 문자열 또는 null(맨손). config.json에는 저장하지 않는다(Handled).
         // 같은 config.set의 sub_weapon이 맞으면 함께 적용하고, 없으면 보조무기 없음
         SocketManager.RegisterConfigKey("weapon", value =>
@@ -544,7 +591,7 @@ public class CharacterSwitcher : MonoBehaviour
         {
             if (!instance || !instance.currentObject)
                 return null;
-            string id = instance.currentPreset.Motion.GetWeaponId(instance.currentWeapon);
+            string id = instance.currentPreset.GetWeaponId(instance.currentWeapon);
             return id != null ? (JToken)id : JValue.CreateNull();
         }, order: SocketManager.WeaponConfigOrder);
         SocketManager.RegisterConfigKey("sub_weapon", value =>
@@ -568,7 +615,7 @@ public class CharacterSwitcher : MonoBehaviour
         {
             if (!instance || !instance.currentObject)
                 return null;
-            string id = instance.currentPreset.Motion.GetWeaponId(instance.currentSub);
+            string id = instance.currentPreset.GetWeaponId(instance.currentSub);
             return id != null ? (JToken)id : JValue.CreateNull();
         }, order: SocketManager.SubWeaponConfigOrder);
     }

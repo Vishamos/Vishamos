@@ -1,12 +1,12 @@
 using UnityEditor;
 
-// tracking 캐릭터는 게임 입력 항목을 쓰지 않으므로 숨긴다(명세 06 a5). weapons는 대화 캐릭터도 쓴다(명세 10 w7). 숨긴 칸의 저장 값은 그대로 둔다.
+// tracking은 게임 입력 중 구성 키만 쓰므로 동작·이동 키를 숨긴다(명세 06 a6). 숨긴 칸의 저장 값은 그대로 둔다.
 [CustomEditor(typeof(MotionProfile))]
 public class MotionProfileEditor : Editor
 {
-    private static readonly string[] GameFields = { "weapons", "actions", "setKeys", "moveKeys" };
+    private static readonly string[] GameFields = { "actions", "setKeys", "moveKeys" };
     // tracking 항목은 새 필드가 생겨도 빠지지 않게 제외 목록 방식으로 그린다
-    private static readonly string[] TrackingExcluded = { "m_Script", "mode", "controller", "weapons", "actions", "setKeys", "moveKeys" };
+    private static readonly string[] TrackingExcluded = { "m_Script", "mode", "controller", "actions", "moveKeys" };
 
     public override void OnInspectorGUI()
     {
@@ -21,8 +21,7 @@ public class MotionProfileEditor : Editor
         }
         else
         {
-            EditorGUILayout.HelpBox("tracking 캐릭터는 무기 모션·동작·이동 키를 쓰지 않습니다. game으로 바꾸면 보입니다. weapons는 대화 캐릭터도 손에 들어 보입니다.", MessageType.None);
-            EditorGUILayout.PropertyField(serializedObject.FindProperty("weapons"), true);
+            EditorGUILayout.HelpBox("tracking은 동작·이동 키를 쓰지 않습니다. game으로 바꾸면 보입니다. 무기 목록은 CharacterPreset에 있습니다.", MessageType.None);
             DrawPropertiesExcluding(serializedObject, TrackingExcluded);
         }
         serializedObject.ApplyModifiedProperties();
