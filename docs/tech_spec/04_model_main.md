@@ -90,6 +90,7 @@
 | 1a Humanoid, 1c 블렌드셰이프, 1f 모음 | 구현됨(테스트) | `HumanoidCharacter`, `FaceExpression` |
 | 1b 표정 대응표 실행 쪽 (Char-4) | 구현됨(블렌드셰이프 실행 확인, 뼈 줄은 표정 뼈 모델 대기) | `433a30b` |
 | 1b 표정 대응표 에디터 쪽 (Char-8) | 구현됨(자동 찾기·드롭다운 확인, 포즈 기록은 표정 뼈 모델 대기) | `a02f9f1` |
+| 1c 찡그림 `browDown`(얼굴·`Wrinkle_Mesh`)·놀람 `BrowUp`(얼굴) (Vishamos-#20) | 완료. 2026-12-07 사용자 실행 확인. `browDown`은 `browDownRight`만 씀. `eyeBlink`·`BrowUp`은 얼굴 메시에만 연결(주름이 눈꺼풀과 어긋나면 두 줄의 렌더러를 비움, 1b-4) | `a14c7a5` |
 | 1e 시선 (Char-3) | 완료(UV 드라이버) | `e21e993`. 2026-11-26 `Vishamos_Default`로 실행 확인, 가로는 기본 부호로 거울 방향 일치, 세로는 반대여서 부호 반전. 이 모델의 Max Offset은 (0.6, -0.5)(사용자 조절), `ada2013` 뒤 새 모델 프리팹은 (0.5, -0.5)(2026-12-07 사용자가 세로 부호 반전, `e9e821e`). 눈 머티리얼 URP Unlit |
 | Face 값 기록·범위 측정 (Data-4) | 구현됨(사용자 기록 대기, 1b-10) | `FaceRecorder` `b7ebc6a` |
 | URP 툰 셰이더 | 명세 05로 옮김 | |

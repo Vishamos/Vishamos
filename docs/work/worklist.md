@@ -2,9 +2,9 @@
 
 ## 현재 진행 (갱신: 2026-12-07)
 - 진행 중: 없음(체형·움직임 나누기 구현과 에디터 설정 끝)
-- 마지막 완료: Char-44 `3413fe3`, 에디터 설정 `e9e821e`. Vishamos-#18·#19는 `확인필요`, push 뒤 컨트롤러 쪽이 확인
+- 마지막 완료: Char-44 `3413fe3`, 에디터 설정 `e9e821e`, 찡그림·놀람 표정 `a14c7a5`(Vishamos-#20 `확인필요`). Vishamos-#18·#19는 `확인필요`, push됨, 컨트롤러 쪽 확인 대기
 - 대기: 실행 확인은 Vishamos-#12·#16(컨트롤러 구현됨, Char-32∼34 포함)
-- 다음: push 전 security(`origin/main..HEAD`) → 사용자 push → 컨트롤러 배포 뒤 실행 확인(plan_review 0-24·0-27). 표정 연결 Vishamos-#20은 새 FBX가 들어와 시작할 수 있음(서브모듈 `Assets/Imports`는 아직 커밋 안 됨). 두손 무기 확인은 보류(0-25)
+- 다음: 컨트롤러 배포 뒤 실행 확인(plan_review 0-24·0-27) → VishasController-#15·#16 닫기. 두손 무기 확인은 보류(0-25)
 
 ## 영역
 Net(연결), Data(수신 데이터), Char(캐릭터 적용, 테스트 구현), Space(공간), Doc(문서), Fix(명세 밖 버그), QA(검증 도구) / 다음 번호: Net-10, Data-9, Char-45, Space-2, Doc-10, Fix-14, QA-2
