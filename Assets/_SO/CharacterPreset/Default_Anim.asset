@@ -14,4 +14,50 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CharacterPreset
   id: default_anim
   model: {fileID: 4756916845269254186, guid: fc665f553e1c1ed439ed40b2312dac10, type: 3}
-  motion: {fileID: 11400000, guid: 7be47ff2541a3dd4fb1fd78129c15ff0, type: 2}
+  weapons:
+  - {fileID: 11400000, guid: 0bd2c13fdd8271f499f6c2b4bc6b048e, type: 2}
+  - {fileID: 11400000, guid: ddb35dd39f5be5b469d2e5c9acb2aa9f, type: 2}
+  - {fileID: 11400000, guid: 457e3752f8a67894dbe8a2c400eab6d2, type: 2}
+  trackingMotion: {fileID: 11400000, guid: 4f6d4e017d20bf3419c236759de325cb, type: 2}
+  animatorMotion: {fileID: 11400000, guid: 7be47ff2541a3dd4fb1fd78129c15ff0, type: 2}
+  collectedSets:
+  - names:
+    - layer: Base Layer
+      state: Idle
+    - layer: Action
+      state: Empty
+    - layer: Action
+      state: Once1
+    - layer: Action
+      state: Hold1
+    - layer: Action
+      state: Hold1_Loop
+    - layer: Action
+      state: Once2
+  - names:
+    - layer: Base Layer
+      state: Idle
+    - layer: Action
+      state: Empty
+    - layer: Action
+      state: Once1
+    - layer: Action
+      state: Hold1
+    - layer: Action
+      state: Hold1_Loop
+    - layer: Action
+      state: Once2
+  - names: []
+  - names:
+    - layer: Base Layer
+      state: Idle
+    - layer: Action
+      state: Empty
+    - layer: Action
+      state: Once1
+    - layer: Action
+      state: Hold1
+    - layer: Action
+      state: Hold1_Loop
+    - layer: Action
+      state: Once2

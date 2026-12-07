@@ -14,7 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::MotionProfile
   mode: 0
   controller: {fileID: 9100000, guid: 02b51217802a20146ba8c98c90fadcab, type: 2}
-  animSets: []
+  weaponMotions: []
+  weapons: []
   actions: []
   setKeys: []
   moveKeys:
@@ -27,11 +28,11 @@ MonoBehaviour:
   nearReach: 0.3
   farReach: 0.8
   defaultElbowAngle: 90
+  highElbowAngle: 45
+  highReach: 0.3
   deskDrop: 0.6
   deskRecover: 0.5
+  fingerMinSeg: 0.4
+  fingerTipMinSeg: 0.2
   collectedSets:
-  - names:
-    - layer: Base Layer
-      state: Idle
-    - layer: Base Layer
-      state: afk
+  - names: []

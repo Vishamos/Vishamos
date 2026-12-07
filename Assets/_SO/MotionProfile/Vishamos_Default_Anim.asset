@@ -14,9 +14,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::MotionProfile
   mode: 1
   controller: {fileID: 9100000, guid: 2c16e03490744db46a07cbafb899652a, type: 2}
-  animSets:
-  - {fileID: 22100000, guid: ab369519f2355ac4c82e04202aea0188, type: 2}
-  - {fileID: 22100000, guid: d6cb4e3fd3f0c194788c7d6a1e2bcbc0, type: 2}
+  weapons:
+  - {fileID: 0}
+  - {fileID: 11400000, guid: 0bd2c13fdd8271f499f6c2b4bc6b048e, type: 2}
   actions:
   - input: 1
     code: 1
@@ -103,29 +103,4 @@ MonoBehaviour:
       state: Hold1_Loop
     - layer: Action
       state: Once2
-  - names:
-    - layer: Base Layer
-      state: Idle
-    - layer: Action
-      state: Empty
-    - layer: Action
-      state: Once1
-    - layer: Action
-      state: Hold1
-    - layer: Action
-      state: Hold1_Loop
-    - layer: Action
-      state: Once2
-  - names:
-    - layer: Base Layer
-      state: Idle
-    - layer: Action
-      state: Empty
-    - layer: Action
-      state: Once1
-    - layer: Action
-      state: Hold1
-    - layer: Action
-      state: Hold1_Loop
-    - layer: Action
-      state: Once2
+  - names: []

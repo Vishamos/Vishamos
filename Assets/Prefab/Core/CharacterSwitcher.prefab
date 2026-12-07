@@ -45,7 +45,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CharacterSwitcher
   presets:
-  - {fileID: 11400000, guid: b2a897b17f66eb042b6193f61f158ef8, type: 2}
   - {fileID: 11400000, guid: 7e0073bfa54c0a3448a3bb544ec23e0d, type: 2}
-  startCharacter: default_track
+  startCharacter: default_anim
   spawnPoint: {fileID: 0}
