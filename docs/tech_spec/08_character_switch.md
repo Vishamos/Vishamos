@@ -60,10 +60,11 @@
 
 | 항목 | 상태 | 커밋 |
 |---|---|---|
-| c1·c3·c5·c7·c10·c11 프리셋 구조(`CharacterPreset`·`MotionProfile` 에셋, `CharacterSwitcher` `presets`·`spawnPoint`·`startCharacter`, 꺼 둔 임시 부모에 만들어 값 주입 뒤 `spawnPoint` 아래로 옮겨 켬) | 구현(컴파일 확인, 실행 미확인). 회전은 `spawnPoint` 회전 × 프리팹 루트 회전. 같은 id는 아무것도 안 함. `MotionProfile.controller`가 비면 프리팹 Controller. tracking 모드면 `GameInputMotion`을 끔 | `b2a9559` |
+| c1·c3·c5·c7·c10·c11 프리셋 구조(`CharacterPreset`·`MotionProfile` 에셋, `CharacterSwitcher` `presets`·`spawnPoint`·`startCharacter`, 꺼 둔 임시 부모에 만들어 값 주입 뒤 `spawnPoint` 아래로 옮겨 켬) | 구현(컴파일 확인, 실행 미확인). 회전은 `spawnPoint` 회전 × 프리팹 루트 회전. 같은 id는 아무것도 안 함. `MotionProfile.controller`가 비면 프리팹 Controller. 무기 목록·조회는 `CharacterPreset`, 옛 `motion` 칸은 `animatorMotion`이 이어받음 | `b2a9559`, `3413fe3` |
 | c4·c12∼c16 저장(`LastCharacter`·`RootLocked`·`Characters`, F10 포함) | 구현(컴파일 확인, 실행 미확인). `FileIOManager`가 모르는 키를 보존하며 다시 씀(`Outfits`는 읽지 않고 보존) | `2ea3f34` |
 | c6 의상 | 미구현(Char-23 보류) | - |
-| c17 게임별 키 목록(`game`, `CharacterGames`·`LastGame`) | 구현(컴파일 확인, 실행 미확인). 처리 순서는 `RegisterConfigKey`의 `order`(character 0, game 1, 나머지 2) | `fe35dc6` |
+| c17 게임별 키 목록(`game`, `CharacterGames`·`LastGame`) | 구현(컴파일 확인, 실행 미확인). 처리 순서는 `RegisterConfigKey`의 `order`(character 0, motion 1, game 2, 목록 3 … space_pose 7) | `fe35dc6` |
 | c17-1·c17-2 전환 없이 읽기·저장 | 구현(컴파일 확인, 실행 미확인). 저장값 읽기는 c17과 같은 `LoadKeys` | `098efb4` |
-| c18∼c19 캐릭터 목록(`characters.get`, 동작 이름 자동 모으기) | 구현(컴파일 확인, 실행 미확인). `MotionProfileCollector`(Editor)가 플레이 진입·빌드 직전에 모음 | `fc698f6` |
+| c18∼c19 캐릭터 목록(`characters.get`, 동작 이름 자동 모으기) | 구현(컴파일 확인, 실행 미확인). `MotionProfileCollector`(Editor)가 플레이 진입·빌드 직전에 `CharacterPreset`마다 모음 | `fc698f6`, `3413fe3` |
+| c20 움직임(`motion`, `LastMotion`) | 구현(컴파일 확인, 실행 미확인). `character`만 받아 움직임이 바뀐 때도 `LastMotion`을 저장 | `3413fe3` |
 | Fix-11 점검(2026-12-05): `root_locked`는 캐릭터·루트가 없어도 전역 값 갱신·저장, config.get도 전역 값(c14). Start 중복 생성 막기, 매니저 없음(Unity 로그만)·프리셋 id 중복 경고 | 구현(컴파일 확인, 실행 미확인) | `875d7cc` |

@@ -125,5 +125,6 @@
 | a14∼a16·a28·a38 자리비움(판정·CrossFade `awayState`·`awayFade`, game은 끔) | 구현. tracking 자동 자리비움 `afk`↔Idle 전환·로그 실행 확인(2026-12-02 사용자). game 캐릭터는 미확인. Base 상태를 기억해 `CrossFadeInFixedTime`으로 오가고 트래킹 가중치도 같은 시간에 오감. a15 컨트롤러 `away` 삭제(2026-12-05) | `cfc3913`, `81d6fd0`, 삭제 `dd9488c` |
 | a41∼a42-3 감지 입력(`detect`), a43 이동 키(`move_keys`) | 구현(컴파일 확인, 실행 미확인). `GameInputMotion` LateUpdate가 `DetectState` 큐를 비우는 유일한 곳(OnEnable에서 한 번 비움). 한 변화에서 눌림을 뗌보다 먼저 봄, 같은 프레임이면 detect가 키보다 뒤(이김). 인스펙터 `detect`(`valueIsNull`·`useFrom`·`fromIsNull`), 이동 키 필드는 `moveKeys`로 바뀜. 새 캐릭터는 켜질 때 `DetectState.Clear`로 보관 값까지 비워, 전환 뒤 다시 온 같은 값도 누름이 됨(Fix-13 `f289100`) | `2e4d877` |
 | a4∼a6·a29 `characterMode`(tracking/game), 옛 상체 모드·Stance·Lower/Upper 가중치·`upper_mode`·`stance_keys` 삭제 | 구현(컴파일 확인, 실행 미확인). `game`은 Body 트래킹 계산을 건너뛰고 머리만 적용 | `156f571` |
+| a5·a6 움직임을 캐릭터와 따로 고름, 트래킹의 `set_keys` | 구현(컴파일 확인, 실행 미확인). `GameInputMotion`은 두 움직임 모두 켜 두고, tracking이면 `set_keys`만 처리하며 Animator를 건드리지 않음 | `3413fe3` |
 | 인스펙터 표시(명세 밖 편의): 동작·구성 항목은 입력 종류에 맞는 칸만(`GameInputEntryDrawer`, `code` 라벨에 키 이름), `MotionProfile`은 tracking이면 게임 항목 숨김(`MotionProfileEditor`). 저장 값은 그대로 | 구현(컴파일 확인, 인스펙터 표시 미확인). `moveKeys`는 숫자 그대로 | `4379f4b` |
 | Fix-10 점검(2026-12-05): 시작할 때도 동작 레이어 가중치 0(a33, `ClearActionLayerWeights`) | 구현(컴파일 확인, 실행 미확인) | `138f88e` |

@@ -192,12 +192,13 @@
 | §2.3∼2.6, §3.1, §3.2d·3.2f, §3.4h, §3.6 컨트롤러 연동 | 구현. 2026-12-01 Controller 설정 하위 탭(VishasController `fc0f623`)과 연동 확인: `config.get`·`config.set`, warn 로그 표시. 연결 전 로그가 등록 뒤 한꺼번에 오던 것은 3.6e를 바꿔 보내지 않게 함(2026-12-02 확인: 컨트롤러에 `연결성공` 한 줄만 옴, `cda1d15`). 설정 키 저장(재접속 간격·등록 대기)은 사용자 판단으로 생략(문제가 생기면 다시 봄). 설정 파일 읽기 실패 로그는 예외 메시지 대신 예외 종류 이름(메시지에 펼친 경로가 담김, 2.6) | `caeeda9` |
 | §3.6i∼3.6l 보정 키(`recenter`, `root_locked`) | 완료. 2026-12-01 컨트롤러로 `recenter` body·head·root, `root_locked` 고정 확인. 캐릭터가 없을 때 보정을 누르면 `[설정] 캐릭터가 없어…` 경고(Controller "캐릭터 없음" 표시는 [새로 고침] 뒤). 캐릭터는 `ICalibration`으로 `SocketManager.Calibration`에 등록 | `a08f7f8` |
 | §3.6m 컨트롤러 log의 예외 문장 제한 | 구현(컴파일 확인). 예외로 끊기면 컨트롤러에는 `연결 예외 <예외 종류>`, 서버 에러 message는 200자. 서버 종료 설명·404 중단 이유 안의 서버 문장은 자르지 않음 | `4da206d` |
-| §3.6p `action_keys`·`set_keys`, §3.6d 동작 이름 경고 | 구현(컴파일 확인, 실행 미확인). 항목 하나라도 틀리면 전체 거부 `[설정] <키> 값이 잘못됨`. 캐릭터가 없으면 `[설정] 캐릭터가 없어 <키>를 처리하지 못함`, tracking 캐릭터면 `[설정] 게임 캐릭터가 없어 <키>를 처리하지 못함`. `config.get`에는 game 캐릭터가 있을 때만 넣음. 이름·구성 번호 경고는 연결 뒤 받은 목록이면 컨트롤러 warn도 | `de8ee11`, `49aa26c` |
+| §3.6p `action_keys`·`set_keys`, §3.6d 동작 이름 경고 | 구현(컴파일 확인, 실행 미확인). 항목 하나라도 틀리면 전체 거부 `[설정] <키> 값이 잘못됨`. 캐릭터가 없으면 `[설정] 캐릭터가 없어 <키>를 처리하지 못함`, tracking이면 `action_keys`·`move_keys`는 `[설정] 게임 캐릭터가 없어 <키>를 처리하지 못함`(모델에 `GameInputMotion`이 없으면 `set_keys`도 같은 문구), `set_keys`는 적용. 이름·구성 번호 경고는 연결 뒤 받은 목록이면 컨트롤러 warn도 | `de8ee11`, `49aa26c`, `3413fe3` |
 | §3.4i 수신을 프레임 수와 분리 | 완료. 2026-12-01 사용자 확인: 1시간 이상 실행해도 기본 지연 외 지연 증가 없음. 수신은 `Task.Run` 백그라운드, 바이너리는 송신원별 최신 버퍼(lock), 텍스트는 `ConcurrentQueue`, `Update`에서 꺼냄. 연결 상태 확인은 꺼낼 때, 연결이 끝나면 남은 데이터를 비움. `OnChangeFrameID`는 프레임당 최대 1회 | `efcfc5d` |
-| §3.6r 메시지 종류 처리기(`RegisterMessageHandler`, `obs.input.*`는 `GameInputReceiveManager`), §3.6s `detect.state` 수신(`DetectState` 정적: `GetValue`, `TryDequeueChange`, 큐 256 초과 시 오래된 것 버림) | 구현(컴파일 확인, 실행 미확인). 송신원이 다르거나 형식이 틀리면 송신원마다 처음 한 번 경고 | `2fd18af` |
+| §3.6r 메시지 종류 처리기(`RegisterMessageHandler`, `obs.input.*`는 `GameInputReceiveManager`), §3.6s `detect.state` 수신(`DetectState` 정적: `GetValue`, `TryDequeueChange`, 큐 256 초과 시 오래된 것 버림) | 구현(컴파일 확인, 실행 미확인). (type, from)마다 처리기 하나. 송신원이 다르거나 형식이 틀리면 송신원마다 처음 한 번 경고 | `2fd18af`, `ee63381` |
 | §3.6p `detect` 입력·`move_keys` | 구현(컴파일 확인, 실행 미확인). `from`은 키가 있을 때만 판정·`config.get`에 냄 | `2e4d877` |
 | §3.6t `game`, §3.6d 이름 경고 삭제 | `game` 구현(컴파일 확인, 실행 미확인. `config.get`에 game 없으면 JSON `null`). 이름 경고 삭제는 Char-32 | `fe35dc6` |
 | §3.6u `characters.get` | 구현(컴파일 확인, 실행 미확인). 답 송신은 `SocketManager.SendToController` | `fc698f6` |
+| §3.6x `motion` | 구현(컴파일 확인, 실행 미확인). `character` 처리기가 같은 메시지의 `motion`을 함께 읽어 한 번만 만듦 | `3413fe3` |
 | §3.6v∼3.6v-3 `keys.get`·`keys.set` | 구현(컴파일 확인, 실행 미확인). 처리기는 `CharacterSwitcher` | `098efb4` |
 | §3.6r 설정 키 처리기 등록(`SocketManager.RegisterConfigKey`, 기능 쪽 `[RuntimeInitializeOnLoadMethod]` 정적 등록, `ICalibration` 삭제) | 구현(컴파일 확인, 실행 미확인). `config.get` 답의 키 순서는 앞 두 키 외에 바뀔 수 있음(JSON이라 의미 없음으로 봄) | `f5997fa` |
 | Fix-12 점검(2026-12-05): 설정 저장 실패 처리(Unity 로그 error는 경로 줄임, 컨트롤러는 고정 문구+예외 종류, 3.6c 답장 유지), 객체 아닌 `config.set`도 warn 뒤 답장, 경고 한 번 기록 집합 분리·모르는 type 한 번만 | 구현(컴파일 확인, 실행 미확인) | `be7bbc3` |

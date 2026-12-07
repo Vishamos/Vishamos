@@ -14,7 +14,7 @@ Assets/Scripts/
   Network/
     SocketManager.cs          VishaSynapse 접속·JSON 등록·재접속 3초·수신(64KB 이어 붙이기). from 31 → BodyReceiveManager
     SynapseProtocol.cs        JSON 메시지 구조체(to, from, type, data)
-    Data/GameInputReceiveManager.cs 게임컴 입력(from 121): rawcode별 키·버튼 상태와 이번 프레임 눌림·뗌, 휠, 마우스 속도(px/초). MainScene `Input` 오브젝트
+    Data/GameInputReceiveManager.cs 게임컴 입력(from 121)과 컨트롤러 감지 키(from 41, F13∼F24): rawcode별 키·버튼 상태와 이번 프레임 눌림·뗌, 휠, 마우스 속도(px/초). MainScene `Input` 오브젝트
     Data/BodyReceiveManager.cs      Body v2 검증·해석·보관(BodyFrame), 항상 미러, FrameId 이벤트, 수신 상태. EBodyParts·EHandParts
   Character/
     SimpleCharacter.cs        2D 스프라이트 캐릭터의 마이크 입 움직임
