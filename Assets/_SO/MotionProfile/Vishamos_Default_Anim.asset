@@ -78,6 +78,17 @@ MonoBehaviour:
     back: 53000000
     left: 41000000
     right: 44000000
+  armIK: 0
+  personArmLength: 0.55
+  nearReach: 0.3
+  farReach: 0.8
+  defaultElbowAngle: 90
+  highElbowAngle: 45
+  highReach: 0.3
+  deskDrop: 0.6
+  deskRecover: 0.5
+  fingerMinSeg: 0.4
+  fingerTipMinSeg: 0.2
   collectedSets:
   - names:
     - layer: Base Layer
@@ -90,6 +101,8 @@ MonoBehaviour:
       state: Hold1
     - layer: Action
       state: Hold1_Loop
+    - layer: Action
+      state: Once2
   - names:
     - layer: Base Layer
       state: Idle
@@ -101,6 +114,8 @@ MonoBehaviour:
       state: Hold1
     - layer: Action
       state: Hold1_Loop
+    - layer: Action
+      state: Once2
   - names:
     - layer: Base Layer
       state: Idle
@@ -112,3 +127,5 @@ MonoBehaviour:
       state: Hold1
     - layer: Action
       state: Hold1_Loop
+    - layer: Action
+      state: Once2
