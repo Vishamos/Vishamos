@@ -5,7 +5,7 @@ Vishamos(버추얼 캐릭터, 시그니처 11)가 컨트롤러(VishasController,
 - 기준: 기술 명세 [`docs/tech_spec/01_synapse_link.md`](../tech_spec/01_synapse_link.md) §3.1, §3.6. 이 문서는 컨트롤러가 지킬 부분만 옮긴 것이다. 둘이 다르면 명세가 맞고, 이 문서를 고친다.
 - 접속·등록·헤더 `[to, from]`·에러 규칙과 `config.get`·`config.set`·`log`의 `type`·`data` 형식은 VishaSynapse 프로토콜(`Vishamos/VishaSynapse`의 `docs/protocol/README.md`) §5b를 따른다. 이 문서는 Vishamos가 쓰는 키와 동작이다.
 - 상태: 구현됨(2026-11-30), 컨트롤러 연동 실행 확인 전.
-- 갱신: 2026-11-30 (처음 작성, `body_stats` 추가), 2026-12-01 (§2 `upper_mode`·`away`·`stance_keys`), 2026-12-01 (§2 `character`·`action_keys`·`set_keys` 추가, `upper_mode`·`stance_keys` 삭제), 2026-12-02 (§2 `outfit` 추가, warn에 동작 이름·구성 번호 없음, 대화 캐릭터 경고 추가), 2026-12-02 (§1 `detect.state`, §2 `move_keys`·`"input":"detect"`, §2.2 추가), 2026-12-03 (§2 `root_locked`·`character`·`outfit`·`action_keys`·`set_keys`·`move_keys`를 Vishamos가 저장), 2026-12-03 (§2 `game` 추가, 게임 입력 목록을 캐릭터·게임별로 저장, 없는 동작 이름 warn 삭제), 2026-12-03 (§1·§2.3 `characters.get` 추가), 2026-12-05 (§1·§2·§2.4 `space`·`space_pose`·`spaces.get` 추가), 2026-12-05 (§2 `away` 삭제. 자리비움은 Vishamos 자동 판정만), 2026-12-07 (§1·§2.5 `keys.get`·`keys.set` 추가)
+- 갱신: 2026-11-30 (처음 작성, `body_stats` 추가), 2026-12-01 (§2 `upper_mode`·`away`·`stance_keys`), 2026-12-01 (§2 `character`·`action_keys`·`set_keys` 추가, `upper_mode`·`stance_keys` 삭제), 2026-12-02 (§2 `outfit` 추가, warn에 동작 이름·구성 번호 없음, 대화 캐릭터 경고 추가), 2026-12-02 (§1 `detect.state`, §2 `move_keys`·`"input":"detect"`, §2.2 추가), 2026-12-03 (§2 `root_locked`·`character`·`outfit`·`action_keys`·`set_keys`·`move_keys`를 Vishamos가 저장), 2026-12-03 (§2 `game` 추가, 게임 입력 목록을 캐릭터·게임별로 저장, 없는 동작 이름 warn 삭제), 2026-12-03 (§1·§2.3 `characters.get` 추가), 2026-12-05 (§1·§2·§2.4 `space`·`space_pose`·`spaces.get` 추가), 2026-12-05 (§2 `away` 삭제. 자리비움은 Vishamos 자동 판정만), 2026-12-07 (§1·§2.5 `keys.get`·`keys.set` 추가), 2026-12-07 (§2 `weapon` 추가, `set_keys` 항목을 무기 이름으로도 씀, §2.3 `sets`에 `weapon` 추가·`name`이 무기 이름으로 바뀜·대화 캐릭터도 `sets`를 채움)
 
 ---
 
@@ -39,16 +39,17 @@ Vishamos(버추얼 캐릭터, 시그니처 11)가 컨트롤러(VishasController,
 | `game` | 문자열(1자 이상) 또는 `null`. 지금 게임 id(컨트롤러 preset이 정함). `action_keys`·`set_keys`·`move_keys`를 캐릭터·게임 쌍마다 저장하고 불러오는 데 쓴다. 바꾸면 그 쌍에 저장된 목록을 쓰고, 저장된 것이 없으면 빈 목록(키를 눌러도 동작 없음). `null`이면 캐릭터별 목록(없으면 Vishamos 기본 목록). 캐릭터를 바꿔도 유지 | 있음 | 저장. 처음은 `null` | 바로 |
 | `outfit` | 문자열. 지금 캐릭터의 의상 id(캐릭터 인스펙터 목록). 목록에 없는 id면 `[설정] outfit 값이 잘못됨`. `character`를 바꿀 때 새 캐릭터에 같은 의상 id가 있으면 그 의상을 유지하고, 없으면 새 캐릭터의 시작 의상 | 캐릭터가 있을 때만 | 저장(모델별). 처음은 캐릭터 시작 의상 | 바로 |
 | `action_keys` | 배열. 항목 `{"input":"key"\|"mouse","code":정수,"layer":"레이어 이름","state":"상태 이름","type":"once"\|"hold"}`: 게임컴 입력(키보드 rawcode 0∼255, 마우스 버튼 1∼5)을 누르면 캐릭터 Animator의 그 레이어·상태 동작을 재생. `once`는 끝나면, `hold`는 입력을 떼면 원래 상태로 돌아감. 게임 캐릭터에서만 동작. 형식이 틀린 항목이 하나라도 있으면 전체 거부(이름이 지금 구성의 Animator에 없는 항목은 그 구성에서만 건너뜀, log 없음. 구성마다 Animator가 달라 같은 입력에 구성별로 다른 상태를 둘 수 있음) | 캐릭터가 있을 때만 | 저장(캐릭터·`game`별). 처음은 `game`이 `null`이면 Vishamos 기본 목록, 아니면 빈 목록 | 바로 |
-| `set_keys` | 배열. 항목 `{"input":"key"\|"mouse","code":정수,"set":정수}`: 입력을 누르면 애니메이션 구성(0 기본, 1 이상은 캐릭터에 등록된 구성. 예: 맨손·검·총)으로 바뀌고 다른 구성 키까지 유지. 게임 캐릭터에서만 동작. 항목 하나라도 범위 밖이면 전체 거부 | 캐릭터가 있을 때만 | 저장(캐릭터·`game`별). 처음은 `game`이 `null`이면 Vishamos 기본 목록, 아니면 빈 목록 | 바로 |
+| `set_keys` | 배열. 항목 `{"input":"key"\|"mouse","code":정수,"weapon":"무기 id"\|null}`: 입력을 누르면 그 무기(`null`은 맨손)로 바뀌고 다른 구성 키까지 유지. `"weapon"` 대신 `"set":정수`(§2.3 `sets`의 번호, 0 맨손)도 된다. 항목마다 둘 중 하나만 있어야 하고, 둘 다 있거나 없으면 형식 오류. 이름으로 보내면 Vishamos에서 무기 순서를 바꿔도 같은 무기를 가리킨다. 받은 형식 그대로 저장하고 답한다. 목록에 없는 이름·번호는 형식 오류가 아니며 그 항목만 쓰지 않고 log warn(§3). 게임 캐릭터에서만 동작. 항목 하나라도 범위 밖이면 전체 거부 | 캐릭터가 있을 때만 | 저장(캐릭터·`game`별). 처음은 `game`이 `null`이면 Vishamos 기본 목록, 아니면 빈 목록 | 바로 |
 | `move_keys` | 객체 `{"forward":[정수…],"back":[…],"left":[…],"right":[…]}`: 방향마다 게임컴 키보드 rawcode(0∼255) 목록. 그중 하나라도 누르면 그 방향으로 이동. 빈 배열인 방향은 쓰지 않음(예: 좌우만 쓰는 게임). 네 방향 모두 있어야 함. 게임 캐릭터에서만 동작. 하나라도 범위 밖이면 전체 거부 | 캐릭터가 있을 때만 | 저장(캐릭터·`game`별). 처음은 `game`이 `null`이면 Vishamos 기본 목록(WASD), 아니면 빈 목록 | 바로 |
+| `weapon` | 문자열 또는 `null`(맨손). 지금 캐릭터가 손에 들 무기 id(§2.3 `sets`의 `weapon`). 대화·게임 캐릭터 모두 받는다. 게임 캐릭터는 무기에 맞는 모션으로도 바뀐다. `set_keys` 입력과 겹치면 나중에 들어온 쪽을 따른다. 형식이 틀리거나 그 캐릭터 목록에 없거나 쓸 수 없는 무기(§2.3에서 `name`이 `""`)면 바꾸지 않고 `[설정] weapon 값이 잘못됨` | 캐릭터가 있을 때만(맨손이면 `null`) | 저장 안 함. 켤 때와 `character`를 바꿀 때 맨손. 유지하려면 컨트롤러가 다시 보낸다 | 바로 |
 | `space` | 문자열. 캐릭터 뒤 공간(배경) id(Vishamos 인스펙터 목록, §2.4). 투명 공간도 id 하나다. 바꾸면 캐릭터를 그 공간의 기준점 + 그 공간에 저장된 `space_pose`에 다시 놓는다. 카메라는 움직이지 않는다. 목록에 없는 id면 `[설정] space 값이 잘못됨` | 있음 | 저장. 켤 때 마지막 공간(없으면 Vishamos 시작 공간) | 바로 |
 | `space_pose` | 객체 `{"x":수,"y":수,"z":수,"yaw":수}`: 지금 공간 안 캐릭터 위치 조정(미터, 공간 기준점 기준)과 Y축 회전(도, −180∼180으로 감아 씀). 네 값 모두 있어야 함 | 있음(지금 공간의 값, 없으면 모두 0) | 저장(공간별) | 바로 |
 | `body_stats` | `true`/`false`. Body 수신 통계 로그(§3.1) | 있음 | 저장 안 함. 켤 때 `false` | 바로 |
 
 - 값이 형식·범위를 벗어난 키는 적용하지 않고 log warn `[설정] <키> 값이 잘못됨`을 보낸다. 같은 메시지의 나머지 키는 적용한다.
-- 캐릭터가 없으면(교체·로딩 중) `root_locked`·`recenter`·`outfit`·`action_keys`·`set_keys`·`move_keys`는 적용하지 않고 log warn `[설정] 캐릭터가 없어 <키>를 처리하지 못함`을 보낸다. 대화 캐릭터에 `action_keys`·`set_keys`·`move_keys`를 보내면 `[설정] 게임 캐릭터가 없어 <키>를 처리하지 못함`.
+- 캐릭터가 없으면(교체·로딩 중) `root_locked`·`recenter`·`outfit`·`action_keys`·`set_keys`·`move_keys`·`weapon`은 적용하지 않고 log warn `[설정] 캐릭터가 없어 <키>를 처리하지 못함`을 보낸다. 대화 캐릭터에 `action_keys`·`set_keys`·`move_keys`를 보내면 `[설정] 게임 캐릭터가 없어 <키>를 처리하지 못함`.
 - `action_keys`·`set_keys` 항목의 입력 부분(`"input":"key"|"mouse","code":정수`)은 화면 감지로 바꿀 수 있다: `{"input":"detect","group":"묶음 이름","value":"보낼 값"|null}`, 선택 `"from":"보낼 값"|null`(§2.2).
-- 게임 preset을 고를 때는 `character`·`game`과 `action_keys`·`set_keys`·`move_keys`를 같은 `config.set`에 함께 보낸다. `outfit`도 함께 보낼 수 있다. Vishamos는 `character` → `game` → 목록 → `space` → `space_pose` 순서로 처리한다(메시지 안의 키 순서와 관계없이). 캐릭터와 공간을 함께 바꿀 때도 같은 `config.set`에 보내면 된다. 이미 저장된 목록을 쓰려면 목록 없이 `character`·`game`만 보내도 된다. 목록의 레이어·상태 이름은 그 캐릭터의 구성별 Animator에 맞춰져 있어야 한다.
+- 게임 preset을 고를 때는 `character`·`game`과 `action_keys`·`set_keys`·`move_keys`를 같은 `config.set`에 함께 보낸다. `outfit`·`weapon`도 함께 보낼 수 있다. Vishamos는 `character` → `game` → 목록 → `weapon` → `space` → `space_pose` 순서로 처리한다(메시지 안의 키 순서와 관계없이). 캐릭터와 공간을 함께 바꿀 때도 같은 `config.set`에 보내면 된다. 이미 저장된 목록을 쓰려면 목록 없이 `character`·`game`만 보내도 된다. 목록의 레이어·상태 이름은 그 캐릭터의 구성별 Animator에 맞춰져 있어야 한다.
 - `root_locked`는 Vishamos 창의 F10으로도 바뀐다. 컨트롤러 화면은 `config.get`으로 다시 읽어 맞춘다.
 
 ### 2.1 보정 (`recenter`)
@@ -68,25 +69,30 @@ Vishamos(버추얼 캐릭터, 시그니처 11)가 컨트롤러(VishasController,
   - 값이 `value`에서 다른 값(`null` 포함)으로 바뀐 순간 = 뗌.
   - 그다음은 키와 같다: `once`는 누름에 한 번, `hold`는 누름부터 뗌까지, `set_keys`는 누름에 구성 교체.
   - 같은 값이 다시 오면 아무것도 하지 않는다. 대응 항목이 없는 묶음·값은 무시한다.
-- 감지 없음(`null`)일 때의 동작은 `"value":null` 항목으로 preset이 정한다(예: `Equip` `null` → `set` 0). 없으면 구성은 그대로다.
+- 감지 없음(`null`)일 때의 동작은 `"value":null` 항목으로 preset이 정한다(예: `Equip` `null` → `"weapon":null`). 없으면 구성은 그대로다.
 - 감지 멈춤도 `null`이므로, `null`로 바뀔 때 재생하는 `once`는 게임 장면을 나갈 때도 한 번 재생될 수 있다. `from`으로 좁힌다(예: 스킬 활성 표시가 사라지면 사용 동작: `"value":null,"from":"Ready","type":"once"`).
 - 모든 묶음은 `null`에서 시작한다. Vishamos의 Synapse 연결이 끊기거나 캐릭터를 바꾸면 `null`로 돌아간다. 컨트롤러가 다시 접속하면 현재 값을 다시 보내면 된다.
 - 같은 기능에 키와 감지를 함께 걸어도 된다. 나중에 들어온 쪽을 따른다.
 
 ### 2.3 캐릭터 목록 (`characters.get`)
-컨트롤러가 `character`·`outfit`·`action_keys`·`set_keys`에 넣을 값을 고르기 위한 읽기 전용 목록이다. 저장하지 않고 바꿀 수 없다. 실행 중에는 바뀌지 않으므로 연결마다 한 번 받으면 된다.
+컨트롤러가 `character`·`outfit`·`weapon`·`action_keys`·`set_keys`에 넣을 값을 고르기 위한 읽기 전용 목록이다. 저장하지 않고 바꿀 수 없다. 실행 중에는 바뀌지 않으므로 연결마다 한 번 받으면 된다.
 ```json
 {"characters":[
-  {"id":"talk","mode":"tracking","outfits":[],"sets":[]},
+  {"id":"talk","mode":"tracking","outfits":[],
+   "sets":[
+     {"set":0,"weapon":null,"name":"맨손","actions":[]},
+     {"set":1,"weapon":"나무창","name":"나무창","actions":[]}]},
   {"id":"fighter","mode":"game","outfits":[],
    "sets":[
-     {"set":0,"name":"Anim_Base","actions":[{"layer":"Base Layer","state":"Idle"},{"layer":"Action","state":"Punch"}]},
-     {"set":1,"name":"Anim_Sword","actions":[]}]}]}
+     {"set":0,"weapon":null,"name":"맨손","actions":[{"layer":"Base Layer","state":"Idle"},{"layer":"Action","state":"Punch"}]},
+     {"set":1,"weapon":"나무창","name":"나무창","actions":[{"layer":"Action","state":"Thrust"}]},
+     {"set":2,"weapon":null,"name":"","actions":[]}]}]}
 ```
 - `characters`: Vishamos 캐릭터 목록 순서. `id`는 `character` 값, `mode`는 `tracking`(대화) / `game`(게임).
 - `outfits`: `outfit`에 넣을 수 있는 id. 의상 기능이 생기기 전까지 빈 배열.
-- `sets`: `set_keys`의 `set` 값(`set`)과 표시 이름(`name`, Animator Controller 에셋 이름). `actions`는 그 구성에서 `action_keys`의 `layer`·`state`로 쓸 수 있는 이름. `tracking` 캐릭터는 빈 배열.
-- 구성이 비어 있으면 `name`은 `""`, `actions`는 빈 배열이다(번호는 유지).
+- `sets`: 그 캐릭터가 고를 수 있는 무기. `weapon`은 `weapon` 키와 `set_keys`의 `weapon`에 넣을 값(`null`은 맨손), `set`은 `set_keys`의 `set` 값, `name`은 표시 이름. `actions`는 그 무기를 들었을 때 `action_keys`의 `layer`·`state`로 쓸 수 있는 이름. `tracking` 캐릭터는 `actions`가 항상 빈 배열이다(`set_keys`·`action_keys`를 받지 않음).
+- `name`이 `""`인 항목은 쓸 수 없는 무기다(번호만 유지, `actions`는 빈 배열). 고를 목록에서 뺀다. 맨손은 `set` 0 하나뿐이므로 `weapon`이 `null`이어도 `name`이 `""`이면 맨손이 아니다.
+- 같은 캐릭터에 같은 `weapon`이 둘이면 이름으로는 첫 항목이 골라진다.
 
 ### 2.4 공간 목록 (`spaces.get`)
 컨트롤러가 `space`에 넣을 값을 고르기 위한 읽기 전용 목록이다. 처리 조건은 `characters.get`(§2.3)과 같다.
@@ -112,14 +118,14 @@ Vishamos(버추얼 캐릭터, 시그니처 11)가 컨트롤러(VishasController,
 - `character`(§2.3 목록의 `id`, `mode`가 `game`인 것)와 `game`(문자열 1자 이상 또는 `null`)은 항상 있어야 한다.
 - 저장값이 없는 쌍의 답: `game`이 문자열이면 빈 목록(`action_keys`·`set_keys` 빈 배열, `move_keys` 네 방향 빈 배열). `game`이 `null`이면 Vishamos 기본 목록(실제로 쓰이는 값). 빈 목록을 보고 그대로 저장하면 기본 키가 사라지므로 `null` 쌍은 답을 그대로 쓰면 된다.
 - `keys.set`은 목록마다 §2 형식을 따로 검사한다. 항목이 하나라도 틀린 목록은 저장하지 않고 log warn `[설정] <키> 값이 잘못됨`, 나머지 목록은 저장한다. 없는 목록은 그대로 둔다. 일부가 틀려도 답은 온다.
-- 저장은 그 쌍에만 한다. 지금 캐릭터·`game`·마지막 캐릭터·마지막 게임은 바뀌지 않는다. 그 쌍이 지금 쓰는 쌍이면 바로 적용하고(구성 번호 경고 포함), 아니면 저장만 한다.
+- 저장은 그 쌍에만 한다. 지금 캐릭터·`game`·마지막 캐릭터·마지막 게임은 바뀌지 않는다. 그 쌍이 지금 쓰는 쌍이면 바로 적용하고(쓸 수 없는 무기 경고 포함), 아니면 저장만 한다.
 - 쌍을 처리할 수 없으면 저장도 답도 없이 log warn 한 줄만 온다(모든 요청은 답이나 warn을 받는다): `[설정] <type>의 data가 객체가 아니라 처리하지 않음`, `[설정] <type> character 값이 잘못됨`(없거나 목록에 없음), `[설정] <type> game 값이 잘못됨`(없거나 형식 틀림), `[설정] 게임 캐릭터가 아니라 <type>을 처리하지 못함`(대화 캐릭터). `<type>`은 `keys.get` 또는 `keys.set`.
 
 ## 3. 로그
 | `level` | 보내는 것 |
 |---|---|
 | `error` | 재접속 중단, 설정 파일을 읽지 못함, 서버 주소 없음 |
-| `warn` | 서버 에러(등록 뒤 404 제외), 잘못된 설정 값(`keys.get`·`keys.set` 요청 오류 포함), 캐릭터가 없음, 보정 실패, `set_keys`의 구성 번호가 캐릭터에 없음(항목마다 한 줄) |
+| `warn` | 서버 에러(등록 뒤 404 제외), 잘못된 설정 값(`keys.get`·`keys.set` 요청 오류 포함), 캐릭터가 없음, 보정 실패, `set_keys`의 번호·무기 이름이 캐릭터에 없거나 쓸 수 없는 무기(항목마다 한 줄) |
 | `info` | 연결 상태 전환(`이전 → 다음`, 끊김이면 이유) |
 
 - 상태 이름은 Synapse §3a와 같은 5개(대기중·연결중·등록중·연결성공·연결실패)다.
