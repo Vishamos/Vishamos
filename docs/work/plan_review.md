@@ -11,11 +11,8 @@
 
 | 번호 | 할 일 | 확인·주의 |
 |---|---|---|
-| **0-26**<br>캐릭터 합치기<br>(가장 먼저) | 1. `Default_Anim`의 `trackingMotion`에 `Vishamos_Default_Track` 넣기<br>2. `animatorMotion`에 `Vishamos_Default_Anim`이 있는지 확인<br>3. MainScene `CharacterSwitcher`의 `presets`에서 `Default_Track` 빼기<br>4. `startCharacter`를 `default_anim`으로 바꾸기(지금 값 `default_track_IK`는 없는 id)<br>5. `Default_Track` 에셋 삭제 | - 1을 빠뜨리면 트래킹을 고를 수 없음<br>- id를 바꾸면 컨트롤러 프리셋의 캐릭터도 다시 골라야 함<br>- 처음 켤 때 `저장된 캐릭터 …가 목록에 없음`이 나올 수 있음(캐릭터나 움직임을 바꾸면 없어짐)<br>- 명세 08 c10·c20, `3413fe3` |
-| **0-23**<br>무기 에셋 | 1. `WeaponType.cs` 삭제(이제 안 씀)<br>2. Create › Vishamos › Weapon Data로 무기마다 에셋 만들기(`Sword`는 새 칸을 다시 채우기)<br>3. `slot`: 주무기만 `main`, 보조무기만 `sub`, 둘 다 `both`<br>4. 주무기로 쓸 무기는 `mainHand`·`allowSub`·`controller` 채우기<br>5. `Default_Anim`(`CharacterPreset`)의 `Weapons`에 넣기. 트래킹·애니메이터가 같이 씀 | - 구성 키 1·2는 `Weapons`의 첫째·둘째 주무기를 고름(빈 칸이거나 `sub`면 동작하지 않음)<br>- `controller`를 비우면 기본 모션<br>- 명세 10 w2·w5·w31 |
-| **0-24**<br>손 소켓과 무기 프리팹 | 1. 모델 프리팹 루트에 `WeaponSockets` 붙이기<br>2. 양손 뼈 아래 빈 오브젝트를 `leftSocket`·`rightSocket`에 연결<br>3. 무기 프리팹은 빈 루트를 쥐는 위치로 두고 그 아래에 메시<br>4. Weapon Data `prefab`에 넣기 | - 주무기가 `mainHand` 쪽 손에 붙는지<br>- 그 뒤 명세 10 §6 표로 확인(보조무기와 `weapon`을 보내는 행은 컨트롤러 VishasController-#16 뒤)<br>- 명세 10 w2·w8 |
+| **0-24**<br>무기 확인 | 1. 구성 키로 무기를 바꿔 손에 붙는지 보기<br>2. 검·방패 샘플 프리팹을 정식으로 바꿀 때 빈 루트를 쥐는 위치로 두고 그 아래에 메시 | - 주무기가 `mainHand` 쪽 손에 붙는지<br>- 샘플은 루트가 메시라 손이 한가운데에 옴(2026-12-07 사용자: 임시로 둠)<br>- 그 뒤 명세 10 §6 표로 확인(보조무기와 `weapon`을 보내는 행은 컨트롤러 VishasController-#16 배포 뒤)<br>- 명세 10 w2·w8 |
 | **0-25**<br>두손 무기<br>(보류: 0-24 확인 뒤) | 1. 무기 프리팹 루트에 `WeaponGrip` 붙이기<br>2. 자루의 받치는 자리에 빈 오브젝트를 만들어 `supportPoint`에 연결(받치는 손 소켓이 이 오브젝트와 같은 위치·방향이 됨) | - 걷기·에임 중 손이 자루에서 떨어지지 않는지<br>- 팔꿈치가 튀지 않는지<br>- 대화 캐릭터 팔이 전과 같은지(팔꿈치 계산을 함께 쓰게 바뀜)<br>- 끄기: `supportWeight` = 0<br>- 명세 10 w20∼w24 |
-| **0-19**<br>공간 `room` 연결 | 1. Room 프리팹 인스턴스를 씬 SpaceManager 아래에 놓기<br>2. `spaces[room].root`에 넣기 | - 0-18 확인 전에만 하면 됨(그 전엔 시작 경고 한 줄과 함께 목록에서 빠짐)<br>- 실행 확인 목록은 Vishamos-#16<br>- 나중 프리팹 방식은 명세 09 s17 보류 |
 
 ### 실행 확인 (Body 트래킹)
 
