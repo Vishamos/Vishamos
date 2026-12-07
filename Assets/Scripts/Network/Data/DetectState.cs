@@ -37,11 +37,17 @@ public static class DetectState
         return false;
     }
 
-    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    private static void Register()
+    // 06 a42-2: 새 캐릭터는 모든 묶음이 null에서 시작한다. 보관 값도 비워야 전환 뒤 다시 온 같은 값이 변화로 잡힌다
+    public static void Clear()
     {
         values.Clear();
         changes.Clear();
+    }
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void Register()
+    {
+        Clear();
         SocketManager.RegisterMessageHandler("detect.state", 41, Receive);
     }
 
