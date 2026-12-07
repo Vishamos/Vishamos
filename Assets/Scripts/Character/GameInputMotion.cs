@@ -168,12 +168,17 @@ public class GameInputMotion : MonoBehaviour
     public SetKeyEntry[] SetKeyEntries => setKeyList ?? setKeys;
     public MoveKeyMap MoveKeyEntries => moveKeyList ?? moveKeys;
 
+    private int enabledFrame;
+
     private static GameInputMotion current; // game 캐릭터가 있을 때만. 명세 01 §3.6p
 
     private void OnEnable()
     {
         current = this;
+        enabledFrame = Time.frameCount;
         DetectState.Clear(); // 명세 06 a42-2, 08 c5
+        if (GameInputReceiveManager.Instance)
+            GameInputReceiveManager.Instance.RestartPresses();
     }
 
     private void OnDisable()
@@ -623,6 +628,9 @@ public class GameInputMotion : MonoBehaviour
     // 수신값은 SocketManager.Update에서 갱신되므로 LateUpdate에서 읽는다(명세 07 4.5k)
     private void LateUpdate()
     {
+        // 만든 프레임에는 Animator가 아직 평가되지 않아 동작의 되돌아갈 상태를 알 수 없다. 그 프레임의 입력은 다음 프레임에 처리한다(07 4.5p)
+        if (Time.frameCount == enabledFrame) return;
+
         // 감지 변화는 이 컴포넌트가 매 프레임 모두 꺼낸다. Animator가 없어 쓰지 못해도 버린다(명세 06 a42-3)
         detectBuffer.Clear();
         while (DetectState.TryDequeueChange(out DetectState.Change change))

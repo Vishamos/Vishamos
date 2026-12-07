@@ -3,12 +3,15 @@ using System.Buffers.Binary;
 using System.Diagnostics;
 using UnityEngine;
 
-// 게임컴 키보드·마우스 입력(121 OBS) 수신·보관. 명세 07 §4.5, Synapse §5e.
+// 게임컴 키보드·마우스 입력(121 OBS)과 컨트롤러 감지 키(41, 4.5p) 수신·보관. 명세 07 §4.5, Synapse §5e.
 // 값은 SocketManager.Update에서 갱신되므로 읽는 쪽은 LateUpdate에서 읽는다(4.5k).
 // 키 코드·좌표·속도는 로그·화면에 내보내지 않는다(4.5l).
 public class GameInputReceiveManager : SingletonMonoBehaviour<GameInputReceiveManager>
 {
     public const byte From = 121;
+    private const int ControllerFrom = 41;
+    private const int DetectKeyFirst = 124; // F13
+    private const int DetectKeyLast = 135; // F24
     private const byte Kind = 121;
     private const byte Version = 1;
     private const int PacketLength = 12;
@@ -36,6 +39,7 @@ public class GameInputReceiveManager : SingletonMonoBehaviour<GameInputReceiveMa
     private readonly bool[] buttonState = new bool[ButtonCount];
     private readonly bool[] buttonDown = new bool[ButtonCount];
     private readonly bool[] buttonUp = new bool[ButtonCount];
+    private int restartFrame = -1;
 
     // 수신 스레드가 쓰고 메인 스레드가 읽는다. 가장 최근 좌표 하나(4.5f)
     private readonly object mouseLock = new object();
@@ -65,6 +69,14 @@ public class GameInputReceiveManager : SingletonMonoBehaviour<GameInputReceiveMa
             if (!TryGetState(data, out bool down) || !SocketManager.TryGetInt(data, "rawcode", out int rawcode))
                 return false;
             if (Instance)
+                Instance.OnKey(rawcode, down);
+            return true;
+        });
+        SocketManager.RegisterMessageHandler("obs.input.key", ControllerFrom, data =>
+        {
+            if (!TryGetState(data, out bool down) || !SocketManager.TryGetInt(data, "rawcode", out int rawcode))
+                return false;
+            if (Instance && rawcode >= DetectKeyFirst && rawcode <= DetectKeyLast)
                 Instance.OnKey(rawcode, down);
             return true;
         });
@@ -123,12 +135,25 @@ public class GameInputReceiveManager : SingletonMonoBehaviour<GameInputReceiveMa
     // 메인 스레드. 이번 프레임 표시를 지운다(4.5c, 4.5e). 같은 프레임의 새 입력보다 먼저 부른다
     public void BeginFrame()
     {
+        if (Time.frameCount != restartFrame + 1)
+            ClearPresses();
+        WheelVerticalSign = 0;
+        WheelHorizontalSign = 0;
+    }
+
+    // 4.5p: 새 캐릭터는 다음 프레임부터 입력을 읽는다. 지금까지의 눌림·뗌 표시는 버리고, 이 프레임에 더 오는 것은 다음 프레임까지 남긴다
+    public void RestartPresses()
+    {
+        ClearPresses();
+        restartFrame = Time.frameCount;
+    }
+
+    private void ClearPresses()
+    {
         Array.Clear(keyDown, 0, KeyCount);
         Array.Clear(keyUp, 0, KeyCount);
         Array.Clear(buttonDown, 0, ButtonCount);
         Array.Clear(buttonUp, 0, ButtonCount);
-        WheelVerticalSign = 0;
-        WheelHorizontalSign = 0;
     }
 
     public void OnKey(int rawcode, bool down)

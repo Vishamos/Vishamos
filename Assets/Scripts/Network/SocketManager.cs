@@ -33,9 +33,9 @@ public class SocketManager : SingletonMonoBehaviour<SocketManager>
     private static readonly Dictionary<string, (Func<JToken, EConfigResult> set, Func<JToken> get)> configHandlers =
         new Dictionary<string, (Func<JToken, EConfigResult> set, Func<JToken> get)>();
 
-    // 명세 01 §3.6r: config 밖의 메시지 종류는 기능 쪽이 type 이름으로 등록한다
-    private static readonly Dictionary<string, (int from, Func<JObject, bool> handler)> messageHandlers =
-        new Dictionary<string, (int from, Func<JObject, bool> handler)>();
+    // 명세 01 §3.6r: config 밖의 메시지 종류는 기능 쪽이 type 이름과 송신원으로 등록한다
+    private static readonly Dictionary<string, Dictionary<long, Func<JObject, bool>>> messageHandlers =
+        new Dictionary<string, Dictionary<long, Func<JObject, bool>>>();
 
     private ClientWebSocket client;
     private CancellationTokenSource lifeCts;
@@ -419,10 +419,12 @@ public class SocketManager : SingletonMonoBehaviour<SocketManager>
     }
 
     // 명세 01 §3.6r. handler는 data를 해석해 적용하고 형식이 맞으면 true(false면 4.5m·3.6s대로 처음 한 번 경고).
-    // 메인 스레드에서 불린다. 같은 type을 다시 등록하면 처리기만 바꾼다
+    // 메인 스레드에서 불린다. 같은 type·from을 다시 등록하면 처리기만 바꾼다
     public static void RegisterMessageHandler(string type, int from, Func<JObject, bool> handler)
     {
-        messageHandlers[type] = (from, handler);
+        if (!messageHandlers.TryGetValue(type, out var byFrom))
+            messageHandlers[type] = byFrom = new Dictionary<long, Func<JObject, bool>>();
+        byFrom[from] = handler;
     }
 
     // 41에게 보내는 답. 연결됨 상태가 아니면 보내지 않는다(명세 01 3.6u)
@@ -433,20 +435,20 @@ public class SocketManager : SingletonMonoBehaviour<SocketManager>
     }
 
     // 연결됨 상태와 송신원 확인은 공통으로 한다(4.5, 3.6a)
-    private void DispatchMessage(string type, JToken from, JObject data, (int from, Func<JObject, bool> handler) registered)
+    private void DispatchMessage(string type, JToken from, JObject data, Dictionary<long, Func<JObject, bool>> registered)
     {
         if (State != EState.Connected)
             return;
 
-        if (!TryGetLong(from, out long f) || f != registered.from)
+        if (!TryGetLong(from, out long f) || !registered.TryGetValue(f, out var handler))
         {
             if (loggedWrongFrom.Add(type))
                 Debug.LogWarning($"[Synapse] 버린 메시지: {type} from {from}");
             return;
         }
 
-        if (!registered.handler(data) && loggedBadFormat.Add(registered.from)) // 4.5m, 4.1c
-            Debug.LogWarning($"[Synapse] 버린 메시지: from {registered.from} 형식 오류");
+        if (!handler(data) && loggedBadFormat.Add((int)f)) // 4.5m, 4.1c
+            Debug.LogWarning($"[Synapse] 버린 메시지: from {f} 형식 오류");
     }
 
     public static bool TryGetInt(JObject data, string key, out int value)
