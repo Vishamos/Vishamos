@@ -21,5 +21,5 @@ Net(연결), Data(수신 데이터), Char(캐릭터 적용, 테스트 구현), S
 ## Fix. 명세 밖 버그
 
 ## 올린 이슈
-- VishasController-#16 무기 `weapon` 키·`set_keys` 무기 이름·`characters.get` 변경 — 참조 `docs/protocol/README.md @deec241`(push 뒤 GitHub에 보임)
+- VishasController-#16 무기 `weapon`·`sub_weapon` 키, `set_keys` 무기 프리셋, `characters.get` 변경 — 참조 `docs/protocol/README.md @2caf8c5`(push 뒤 GitHub에 보임)
 - VishasController-#15 컨트롤러에서 `away` 키 삭제 요청 — 참조 `docs/protocol/README.md @dd9488c`(push 뒤 GitHub에 보임)

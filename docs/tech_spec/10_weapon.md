@@ -91,10 +91,8 @@
 
 ## 구현 현황
 
-아래 커밋은 옛 판(`deec241`, 무기 하나가 양손 `parts`를 가짐) 기준이다. 주무기·보조무기(w27∼w31과 그에 맞춰 바뀐 행)는 미구현(Char-43).
-
 | 항목 | 상태 | 커밋 |
 |---|---|---|
-| w1·w2·w5·w6·w11c·w13·w14(Controller) 무기 에셋·Controller 선택·이름으로 고르는 `set_keys`·`characters.get` | 구현(컴파일 확인, 실행 미확인). 무기 번호 조회는 `MotionProfile`, 교체는 `CharacterSwitcher.SetWeapon`(구성 키·`weapon` 키 공용). 타입에 맞는 Controller가 없는 무기는 `characters.get`에서 `weapon` = id, `name` = `""` | `539b42d`, `76c5502` |
-| w3·w4·w7a·w8∼w12a·w14(오브젝트)·w15 손에 붙이기·`weapon` 키·대화 캐릭터 | 구현(컴파일 확인, 실행 미확인). 무기 번호는 `CharacterSwitcher`가 관리. 같은 손에 `parts` 항목이 둘이면 뒤 항목만 붙고, 프리팹이 빈 항목은 건너뜀 | `76c5502` |
-| w20∼w25 두손 무기 받치는 손 IK(`WeaponGrip`, `HumanoidBody.ApplySupportHand`) | 구현(컴파일 확인, 실행 미확인). 설정·실행 확인은 보류(2026-12-07 사용자 "두손무기는 좀 보류", 재개: 한손·양손 붙이기 확인 뒤). `WeaponGrip`이 없는 무기에는 아무것도 하지 않음. 팔꿈치 계산은 대화 캐릭터 팔 IK(02 m32)와 함께 씀. 팔이 거의 펴져 굽는 쪽이 정해지지 않으면 캐릭터 아래쪽으로 굽힘 | `8d9b337` |
+| w1·w2·w5·w6·w11c·w13·w14(Controller)·w30a·w31 무기 에셋·Controller 선택·`set_keys` 무기 프리셋·`characters.get` | 구현(컴파일 확인, 실행 미확인). 무기 번호 조회는 `MotionProfile`, 교체는 `CharacterSwitcher.SetWeapon`(구성 키·`weapon`·`sub_weapon` 키 공용). `WeaponType.cs`는 쓰는 곳이 없고 사용자가 에디터에서 삭제 | `539b42d`, `76c5502`, `9ab7b81`, `ca499d8` |
+| w3·w4·w7a·w8∼w12a·w14(오브젝트)·w15·w27∼w30 손에 붙이기·`weapon`·`sub_weapon` 키·대화 캐릭터 | 구현(컴파일 확인, 실행 미확인). 주무기·보조무기 번호는 `CharacterSwitcher`가 관리. `weapon`은 맞고 함께 온 `sub_weapon`만 틀리면 주무기만 들고 `sub_weapon` 경고 | `76c5502`, `9ab7b81` |
+| w20∼w25 두손 무기 받치는 손 IK(`WeaponGrip`, `HumanoidBody.ApplySupportHand`) | 구현(컴파일 확인, 실행 미확인). 설정·실행 확인은 보류(2026-12-07 사용자 "두손무기는 좀 보류", 재개: 한손·양손 붙이기 확인 뒤). 주무기의 `WeaponGrip`만 보고, 보조무기를 골랐으면(프리팹이 비어도) 하지 않음. 팔꿈치 계산은 대화 캐릭터 팔 IK(02 m32)와 함께 씀. 팔이 거의 펴져 굽는 쪽이 정해지지 않으면 캐릭터 아래쪽으로 굽힘 | `8d9b337`, `9ab7b81` |
