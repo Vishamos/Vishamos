@@ -22,6 +22,12 @@ public class CharacterSwitcher : MonoBehaviour
     private CharacterPreset currentPreset;
     private bool rootLocked = true; // 전역 값(c14)
     private string game; // 전역 값(c17). null이면 게임 지정 없음
+    private int currentWeapon; // 지금 캐릭터의 무기 번호(명세 10 w5). 캐릭터를 만들 때 0(w12). 구성 키·weapon 키 모두 SetWeapon을 거친다
+    private GameInputMotion currentMotion; // game 캐릭터일 때만
+    private WeaponSockets currentSockets;
+    private bool socketWarned;
+
+    public static int CurrentWeapon => instance ? instance.currentWeapon : 0;
 
     private void Awake()
     {
@@ -123,6 +129,39 @@ public class CharacterSwitcher : MonoBehaviour
 
         currentObject = obj;
         currentPreset = preset;
+        currentWeapon = 0;
+        currentMotion = preset.Motion.Mode == ECharacterMode.game ? obj.GetComponent<GameInputMotion>() : null;
+        currentSockets = obj.GetComponent<WeaponSockets>();
+        socketWarned = false;
+    }
+
+    // 명세 10 w5·w7a·w9·w14: 무기 번호로 바꾼다(구성 키·컨트롤러 weapon 키 공용). 쓸 수 없으면 false, 같은 번호면 아무것도 하지 않는다.
+    // Controller는 game 캐릭터만 바꾸고(타입에 따라), 손의 오브젝트는 모든 캐릭터가 바꾼다
+    public static bool SetCurrentWeapon(int weapon)
+    {
+        return instance && instance.SetWeapon(weapon);
+    }
+
+    private bool SetWeapon(int weapon)
+    {
+        if (!currentObject || !currentPreset || !currentPreset.Motion.IsWeaponUsable(weapon))
+            return false;
+        if (weapon == currentWeapon)
+            return true;
+
+        Debug.Log($"[모션] 구성 {currentWeapon} → {weapon}"); // 명세 06 a20: 컨트롤러 log로는 보내지 않음
+        currentWeapon = weapon;
+        if (currentMotion)
+            currentMotion.ApplyController(weapon);
+
+        WeaponData data = weapon == 0 ? null : currentPreset.Motion.Weapons[weapon - 1];
+        bool attached = currentSockets ? currentSockets.Attach(data) : data == null || data.Parts.Length == 0;
+        if (!attached && !socketWarned)
+        {
+            socketWarned = true;
+            Debug.LogWarning($"[캐릭터] {currentPreset.Id}: 모델에 WeaponSockets 또는 그 손의 소켓이 없어 무기를 손에 붙이지 않습니다. 모델 프리팹 루트에 WeaponSockets를 두고 소켓을 연결하세요.");
+        }
+        return true;
     }
 
     // 명세 08 c11·c13: 값은 저장값, 없으면 에셋 기본값
@@ -439,5 +478,30 @@ public class CharacterSwitcher : MonoBehaviour
             instance.SetGame(id);
             return SocketManager.EConfigResult.Applied;
         }, () => instance && instance.game != null ? (JToken)instance.game : JValue.CreateNull(), order: 1);
+        // 명세 10 w11a·w12a: id 문자열 또는 null(맨손). config.json에는 저장하지 않는다(Handled)
+        SocketManager.RegisterConfigKey("weapon", value =>
+        {
+            if (!instance)
+                return NoManager(nameof(CharacterSwitcher), "weapon");
+            if (!instance.currentObject)
+            {
+                SocketManager.Report("warn", "[설정] 캐릭터가 없어 weapon을 처리하지 못함");
+                return SocketManager.EConfigResult.Handled;
+            }
+            int weapon;
+            if (value.Type == JTokenType.Null)
+                weapon = 0;
+            else if (value.Type == JTokenType.String)
+                weapon = instance.currentPreset.Motion.FindWeapon((string)value);
+            else
+                return SocketManager.EConfigResult.Invalid;
+            return weapon >= 0 && instance.SetWeapon(weapon) ? SocketManager.EConfigResult.Handled : SocketManager.EConfigResult.Invalid;
+        }, () =>
+        {
+            if (!instance || !instance.currentObject)
+                return null;
+            string id = instance.currentPreset.Motion.GetWeaponId(instance.currentWeapon);
+            return id != null ? (JToken)id : JValue.CreateNull();
+        }, order: SocketManager.WeaponConfigOrder);
     }
 }

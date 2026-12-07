@@ -147,7 +147,6 @@ public class GameInputMotion : MonoBehaviour
     private int[] setKeyNumber; // 항목별 무기 번호. 이름 형식은 지금 weapons에서 찾은 번호, 없으면 -1
     private RuntimeAnimatorController defaultController; // 구성 0. 캐릭터를 만들 때 Animator에 들어간 Controller(a35)
     private readonly HashSet<int> nameWarnedSets = new HashSet<int>(); // 없는 동작 이름 로그를 이미 남긴 구성(a28)
-    private int currentSet;
     private int pendingSet = -1; // 이번 프레임에 눌린 구성 키
 
     private MoveKeyMap? moveKeyList; // 받은 move_keys. null이면 인스펙터 값
@@ -463,6 +462,7 @@ public class GameInputMotion : MonoBehaviour
         ClearActionLayerWeights(); // 명세 06 a33: 동작 레이어는 평소 0
         setKeyList ??= setKeys;
         ResolveSetKeys();
+        ApplyController(CharacterSwitcher.CurrentWeapon); // Start 전에 고른 무기(명세 10 w12a)
     }
 
     // 지금 Controller 기준으로 파라미터와 레이어별 동작 상태를 새로 잡는다. 진행 중이던 동작은 되돌림 없이 버린다(명세 06 a36-1)
@@ -514,24 +514,18 @@ public class GameInputMotion : MonoBehaviour
         }
     }
 
-    public int CurrentWeapon => currentSet;
-
-    // 명세 06 a36·a36-1, 10 w14: 무기 번호로 바꾼다(구성 키·컨트롤러 weapon 키 공용). 쓸 수 없으면 false. 같은 번호면 아무것도 하지 않는다.
-    // Controller가 달라질 때만 대입하고 진행 중 동작은 되돌림 없이 취소·동작 레이어 가중치는 0. 같으면 이동·동작이 이어진다
-    public bool SetWeapon(int weapon)
+    // 명세 06 a36·a36-1, 10 w14: 무기 번호(CharacterSwitcher가 관리)에 맞는 Controller로 바꾼다.
+    // Controller가 달라질 때만 대입하고 진행 중 동작은 되돌림 없이 취소·동작 레이어 가중치는 0. 같으면 이동·동작이 이어진다.
+    // Start 전이면 아무것도 하지 않는다(Start가 지금 무기로 맞춘다)
+    public void ApplyController(int weapon)
     {
         if (!animator || activeEntry == null || !profile.TryGetController(weapon, defaultController, out RuntimeAnimatorController controller))
-            return false;
-        pendingSet = -1;
-        if (weapon == currentSet) return true;
-        Debug.Log($"[모션] 구성 {currentSet} → {weapon}"); // 명세 06 a20: 컨트롤러 log로는 보내지 않음
-        currentSet = weapon;
-        if (animator.runtimeAnimatorController == controller) return true;
+            return;
+        if (animator.runtimeAnimatorController == controller) return;
         animator.runtimeAnimatorController = controller;
         InitControllerState();
         ResolveActions();
         ClearActionLayerWeights();
-        return true;
     }
 
     private void ClearActionLayerWeights()
@@ -588,6 +582,7 @@ public class GameInputMotion : MonoBehaviour
             actionHash[i] = hash;
         }
         // 일부 구성에만 있는 이름은 정상이라 Unity 로그 한 줄만, 구성마다 처음 한 번(컨트롤러 log로 보내지 않음)
+        int currentSet = CharacterSwitcher.CurrentWeapon;
         if (missing.Count > 0 && nameWarnedSets.Add(currentSet))
             Debug.LogWarning($"[모션] 구성 {currentSet}에 없는 동작 {missing.Count}개: {string.Join(", ", missing)}");
     }
@@ -761,7 +756,7 @@ public class GameInputMotion : MonoBehaviour
         if (pendingSet < 0) return;
         int set = pendingSet;
         pendingSet = -1;
-        SetWeapon(set);
+        CharacterSwitcher.SetCurrentWeapon(set);
     }
 
     private bool IsStateEnded(int layer, int hash)
