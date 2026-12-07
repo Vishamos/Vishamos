@@ -5,7 +5,7 @@ Vishamos(버추얼 캐릭터, 시그니처 11)가 컨트롤러(VishasController,
 - 기준: 기술 명세 [`docs/tech_spec/01_synapse_link.md`](../tech_spec/01_synapse_link.md) §3.1, §3.6. 이 문서는 컨트롤러가 지킬 부분만 옮긴 것이다. 둘이 다르면 명세가 맞고, 이 문서를 고친다.
 - 접속·등록·헤더 `[to, from]`·에러 규칙과 `config.get`·`config.set`·`log`의 `type`·`data` 형식은 VishaSynapse 프로토콜(`Vishamos/VishaSynapse`의 `docs/protocol/README.md`) §5b를 따른다. 이 문서는 Vishamos가 쓰는 키와 동작이다.
 - 상태: 구현됨(2026-11-30), 컨트롤러 연동 실행 확인 전.
-- 갱신: 2026-11-30 (처음 작성, `body_stats` 추가), 2026-12-01 (§2 `upper_mode`·`away`·`stance_keys`), 2026-12-01 (§2 `character`·`action_keys`·`set_keys` 추가, `upper_mode`·`stance_keys` 삭제), 2026-12-02 (§2 `outfit` 추가, warn에 동작 이름·구성 번호 없음, 대화 캐릭터 경고 추가), 2026-12-02 (§1 `detect.state`, §2 `move_keys`·`"input":"detect"`, §2.2 추가), 2026-12-03 (§2 `root_locked`·`character`·`outfit`·`action_keys`·`set_keys`·`move_keys`를 Vishamos가 저장), 2026-12-03 (§2 `game` 추가, 게임 입력 목록을 캐릭터·게임별로 저장, 없는 동작 이름 warn 삭제), 2026-12-03 (§1·§2.3 `characters.get` 추가), 2026-12-05 (§1·§2·§2.4 `space`·`space_pose`·`spaces.get` 추가), 2026-12-05 (§2 `away` 삭제. 자리비움은 Vishamos 자동 판정만)
+- 갱신: 2026-11-30 (처음 작성, `body_stats` 추가), 2026-12-01 (§2 `upper_mode`·`away`·`stance_keys`), 2026-12-01 (§2 `character`·`action_keys`·`set_keys` 추가, `upper_mode`·`stance_keys` 삭제), 2026-12-02 (§2 `outfit` 추가, warn에 동작 이름·구성 번호 없음, 대화 캐릭터 경고 추가), 2026-12-02 (§1 `detect.state`, §2 `move_keys`·`"input":"detect"`, §2.2 추가), 2026-12-03 (§2 `root_locked`·`character`·`outfit`·`action_keys`·`set_keys`·`move_keys`를 Vishamos가 저장), 2026-12-03 (§2 `game` 추가, 게임 입력 목록을 캐릭터·게임별로 저장, 없는 동작 이름 warn 삭제), 2026-12-03 (§1·§2.3 `characters.get` 추가), 2026-12-05 (§1·§2·§2.4 `space`·`space_pose`·`spaces.get` 추가), 2026-12-05 (§2 `away` 삭제. 자리비움은 Vishamos 자동 판정만), 2026-12-07 (§1·§2.5 `keys.get`·`keys.set` 추가)
 
 ---
 
@@ -20,9 +20,12 @@ Vishamos(버추얼 캐릭터, 시그니처 11)가 컨트롤러(VishasController,
 | 11 → 41 | `characters.get` | 캐릭터 목록(§2.3). 요청을 받았을 때만 보낸다 |
 | 41 → 11 | `spaces.get` | `""` |
 | 11 → 41 | `spaces.get` | 공간 목록(§2.4). 요청을 받았을 때만 보낸다 |
+| 41 → 11 | `keys.get` | `{"character":"<id>","game":"<게임 id>"\|null}` (§2.5) |
+| 41 → 11 | `keys.set` | `keys.get`의 `data` + `action_keys`·`set_keys`·`move_keys` (§2.5) |
+| 11 → 41 | `keys.get` | 지정한 쌍의 목록(§2.5). `keys.get`·`keys.set` 둘 다 이 `type`으로 답한다 |
 | 41 → 11 | `detect.state` | `{"group": "<묶음 이름>", "value": "<보낼 값>"\|null}` (§2.2). 답장 없음 |
 
-- Vishamos는 Synapse에 등록된 상태(연결성공)에서, `from`이 41이고 `type`이 `config.get`·`config.set`·`characters.get`·`spaces.get`·`detect.state`인 JSON만 처리한다. 다른 메시지는 무시한다.
+- Vishamos는 Synapse에 등록된 상태(연결성공)에서, `from`이 41이고 `type`이 `config.get`·`config.set`·`characters.get`·`spaces.get`·`keys.get`·`keys.set`·`detect.state`인 JSON만 처리한다. 다른 메시지는 무시한다.
 - 모르는 키는 무시한다. **서버 주소·포트와 정면 보정 값은 키에 없다**(읽기·쓰기 모두 불가). 서버 주소를 바꾸려면 Vishamos PC의 `%LOCALAPPDATA%/VishaSTD/vishamos/config.json`을 직접 고친다.
 
 ## 2. 키
@@ -92,11 +95,31 @@ Vishamos(버추얼 캐릭터, 시그니처 11)가 컨트롤러(VishasController,
 ```
 - `spaces`: Vishamos 공간 목록 순서. `id`는 `space` 값이다. 투명 공간(아무것도 그리지 않음)도 항목 하나이며 id는 Vishamos 인스펙터에서 정한다.
 
+### 2.5 지정한 쌍의 키 목록 (`keys.get`·`keys.set`)
+방송 중인 캐릭터·게임을 바꾸지 않고, 지정한 (캐릭터, 게임) 쌍의 `action_keys`·`set_keys`·`move_keys`(§2 형식)를 읽고 저장한다. `config.get`·`config.set`은 이 메시지와 관계없이 그대로다.
+```json
+// 41 → 11 읽기
+{"character":"fighter","game":"gameA"}
+// 41 → 11 저장 (목록은 있는 것만. game이 null이면 "게임 지정 없음" 쌍)
+{"character":"fighter","game":"gameA",
+ "action_keys":[{"input":"key","code":32,"layer":"Action","state":"Punch","type":"once"}],
+ "set_keys":[{"input":"key","code":49,"set":1}],
+ "move_keys":{"forward":[87],"back":[83],"left":[65],"right":[68]}}
+// 11 → 41 답 (type은 keys.get. 요청이 keys.get이든 keys.set이든 처리 뒤 그 쌍의 값)
+{"character":"fighter","game":"gameA",
+ "action_keys":[…],"set_keys":[…],"move_keys":{"forward":[…],"back":[…],"left":[…],"right":[…]}}
+```
+- `character`(§2.3 목록의 `id`, `mode`가 `game`인 것)와 `game`(문자열 1자 이상 또는 `null`)은 항상 있어야 한다.
+- 저장값이 없는 쌍의 답: `game`이 문자열이면 빈 목록(`action_keys`·`set_keys` 빈 배열, `move_keys` 네 방향 빈 배열). `game`이 `null`이면 Vishamos 기본 목록(실제로 쓰이는 값). 빈 목록을 보고 그대로 저장하면 기본 키가 사라지므로 `null` 쌍은 답을 그대로 쓰면 된다.
+- `keys.set`은 목록마다 §2 형식을 따로 검사한다. 항목이 하나라도 틀린 목록은 저장하지 않고 log warn `[설정] <키> 값이 잘못됨`, 나머지 목록은 저장한다. 없는 목록은 그대로 둔다. 일부가 틀려도 답은 온다.
+- 저장은 그 쌍에만 한다. 지금 캐릭터·`game`·마지막 캐릭터·마지막 게임은 바뀌지 않는다. 그 쌍이 지금 쓰는 쌍이면 바로 적용하고(구성 번호 경고 포함), 아니면 저장만 한다.
+- 쌍을 처리할 수 없으면 저장도 답도 없이 log warn 한 줄만 온다(모든 요청은 답이나 warn을 받는다): `[설정] <type>의 data가 객체가 아니라 처리하지 않음`, `[설정] <type> character 값이 잘못됨`(없거나 목록에 없음), `[설정] <type> game 값이 잘못됨`(없거나 형식 틀림), `[설정] 게임 캐릭터가 아니라 <type>을 처리하지 못함`(대화 캐릭터). `<type>`은 `keys.get` 또는 `keys.set`.
+
 ## 3. 로그
 | `level` | 보내는 것 |
 |---|---|
 | `error` | 재접속 중단, 설정 파일을 읽지 못함, 서버 주소 없음 |
-| `warn` | 서버 에러(등록 뒤 404 제외), 잘못된 설정 값, 캐릭터가 없음, 보정 실패, `set_keys`의 구성 번호가 캐릭터에 없음(항목마다 한 줄) |
+| `warn` | 서버 에러(등록 뒤 404 제외), 잘못된 설정 값(`keys.get`·`keys.set` 요청 오류 포함), 캐릭터가 없음, 보정 실패, `set_keys`의 구성 번호가 캐릭터에 없음(항목마다 한 줄) |
 | `info` | 연결 상태 전환(`이전 → 다음`, 끊김이면 이유) |
 
 - 상태 이름은 Synapse §3a와 같은 5개(대기중·연결중·등록중·연결성공·연결실패)다.
