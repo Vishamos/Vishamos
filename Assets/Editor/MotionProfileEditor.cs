@@ -4,9 +4,9 @@ using UnityEditor;
 [CustomEditor(typeof(MotionProfile))]
 public class MotionProfileEditor : Editor
 {
-    private static readonly string[] GameFields = { "weaponMotions", "weapons", "actions", "setKeys", "moveKeys" };
+    private static readonly string[] GameFields = { "weapons", "actions", "setKeys", "moveKeys" };
     // tracking 항목은 새 필드가 생겨도 빠지지 않게 제외 목록 방식으로 그린다
-    private static readonly string[] TrackingExcluded = { "m_Script", "mode", "controller", "weaponMotions", "weapons", "actions", "setKeys", "moveKeys" };
+    private static readonly string[] TrackingExcluded = { "m_Script", "mode", "controller", "weapons", "actions", "setKeys", "moveKeys" };
 
     public override void OnInspectorGUI()
     {

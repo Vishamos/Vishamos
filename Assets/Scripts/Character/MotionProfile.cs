@@ -8,9 +8,7 @@ public class MotionProfile : ScriptableObject
     [SerializeField] private ECharacterMode mode = ECharacterMode.tracking;
     [Tooltip("기본 Animator Controller. 비우면 모델 프리팹의 것을 쓴다")]
     [SerializeField] private RuntimeAnimatorController controller;
-    [Tooltip("무기 타입별 Animator Controller(일반 또는 Override). 타입이 빈 무기는 기본 Controller를 쓴다. 타입이 있는데 여기 없으면 쓸 수 없는 무기")]
-    [SerializeField] private WeaponMotion[] weaponMotions = new WeaponMotion[0];
-    [Tooltip("이 캐릭터가 쓰는 무기. 무기 번호 1 = 첫 항목, 0 = 맨손(기본 Controller, 든 것 없음). 빈 칸은 쓸 수 없는 무기")]
+    [Tooltip("이 캐릭터가 쓰는 무기(주무기·보조무기 공용). 무기 번호 1 = 첫 항목, 0 = 맨손(기본 Controller, 든 것 없음). 빈 칸은 쓸 수 없는 무기")]
     [SerializeField] private WeaponData[] weapons = new WeaponData[0];
     [Tooltip("입력을 받으면 Animator 상태를 재생하는 동작 목록. 컨트롤러가 action_keys를 보내면 그 목록이 대신 쓰이고 저장된다")]
     [SerializeField] private GameInputMotion.ActionEntry[] actions = new GameInputMotion.ActionEntry[0];
@@ -54,13 +52,6 @@ public class MotionProfile : ScriptableObject
     [Tooltip("끝마디 최소 길이 비율")]
     [SerializeField] [Min(0f)] private float fingerTipMinSeg = 0.2f;
 
-    [System.Serializable]
-    public struct WeaponMotion
-    {
-        public WeaponType type;
-        public RuntimeAnimatorController controller;
-    }
-
     // 명세 08 c19: 에디터가 구성(무기 번호 0 = 맨손, 1+ = weapons)마다 모아 둔 (레이어, 상태) 이름. 빌드에서는 Controller를 읽을 수 없어 저장해 둔다
     [System.Serializable]
     public class ActionName
@@ -80,7 +71,6 @@ public class MotionProfile : ScriptableObject
 
     public ECharacterMode Mode => mode;
     public RuntimeAnimatorController Controller => controller;
-    public WeaponMotion[] WeaponMotions => weaponMotions;
     public WeaponData[] Weapons => weapons;
     public int WeaponCount => 1 + weapons.Length;
     public GameInputMotion.ActionEntry[] Actions => actions;
@@ -114,33 +104,27 @@ public class MotionProfile : ScriptableObject
         return weapon >= 1 && weapon <= weapons.Length && weapons[weapon - 1] ? weapons[weapon - 1].Id : null;
     }
 
-    // 명세 10 w6: 무기 번호의 Controller. 타입이 빈 무기·맨손은 fallback(기본 Controller). 쓸 수 없는 무기면 false
+    // 명세 10 w6: 주무기로 쓸 수 있는 번호. 0(맨손)과 slot이 sub가 아닌 무기. 빈 칸은 안 됨
+    public bool IsMainUsable(int weapon)
+    {
+        return weapon == 0 || (weapon >= 1 && weapon <= weapons.Length && weapons[weapon - 1] && weapons[weapon - 1].CanMain);
+    }
+
+    // 명세 10 w6: 보조무기로 쓸 수 있는 번호. 0 = 보조무기 없음, 그 밖에는 slot이 main이 아닌 무기
+    public bool IsSubUsable(int weapon)
+    {
+        return weapon == 0 || (weapon >= 1 && weapon <= weapons.Length && weapons[weapon - 1] && weapons[weapon - 1].CanSub);
+    }
+
+    // 명세 10 w6: 주무기 번호의 Controller. 맨손·controller가 빈 무기는 fallback(기본 Controller). 쓸 수 없는 주무기면 false
     public bool TryGetController(int weapon, RuntimeAnimatorController fallback, out RuntimeAnimatorController controller)
     {
         controller = fallback;
-        if (weapon == 0)
-            return true;
-        if (weapon < 1 || weapon > weapons.Length || !weapons[weapon - 1])
+        if (!IsMainUsable(weapon))
             return false;
-        WeaponType type = weapons[weapon - 1].Type;
-        if (!type)
-            return true;
-        foreach (WeaponMotion motion in weaponMotions)
-        {
-            if (motion.type != type || !motion.controller)
-                continue;
-            controller = motion.controller;
-            return true;
-        }
-        return false;
-    }
-
-    // 명세 10 w6·w7a: game은 Controller까지 찾을 수 있어야 하고, tracking은 타입을 보지 않고 칸만 본다
-    public bool IsWeaponUsable(int weapon)
-    {
-        if (mode == ECharacterMode.game)
-            return TryGetController(weapon, null, out _);
-        return weapon == 0 || (weapon >= 1 && weapon <= weapons.Length && weapons[weapon - 1]);
+        if (weapon >= 1 && weapons[weapon - 1].Controller)
+            controller = weapons[weapon - 1].Controller;
+        return true;
     }
 
     // 명세 10 w5: 같은 id의 무기가 둘 이상이면 Unity 로그 warn 한 줄

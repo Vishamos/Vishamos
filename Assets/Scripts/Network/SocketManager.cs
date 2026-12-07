@@ -493,11 +493,15 @@ public class SocketManager : SingletonMonoBehaviour<SocketManager>
     // 명세 01 §3.6r. set은 값 검사·적용, get은 config.get 답에 넣을 현재 값(null이면 뺌. 없으면 쓰기 전용).
     // 처리기는 메인 스레드에서 불린다. 같은 키를 다시 등록하면 처리기만 바꾼다(도메인 다시 읽기를 끈 플레이 모드)
     // order가 작을수록 config.set 한 메시지 안에서 먼저 처리한다: 0 character, 1 game, 2 나머지(08 c5·c17, 01 3.6t)
-    // 명세 09 s9·10 w12a: 목록 키(2) 뒤에 weapon(3), space(4), space_pose(5)
+    // 명세 09 s9·10 w12a: 목록 키(2) 뒤에 weapon(3), sub_weapon(4), space(5), space_pose(6)
     public const int OtherConfigOrder = 2;
     public const int WeaponConfigOrder = 3;
-    public const int SpaceConfigOrder = 4;
-    public const int SpacePoseConfigOrder = 5;
+    public const int SubWeaponConfigOrder = 4;
+    public const int SpaceConfigOrder = 5;
+    public const int SpacePoseConfigOrder = 6;
+
+    // 처리 중인 config.set의 data. 처리기가 같은 메시지의 다른 키를 볼 때 쓴다(weapon·sub_weapon). 처리 밖에서는 null
+    public static JObject CurrentConfigSet { get; private set; }
     public static void RegisterConfigKey(string key, Func<JToken, EConfigResult> set, Func<JToken> get = null, int order = OtherConfigOrder)
     {
         if (!configHandlers.ContainsKey(key))
@@ -534,6 +538,7 @@ public class SocketManager : SingletonMonoBehaviour<SocketManager>
             bool applied = false;
             if (data == null)
                 Report("warn", "[설정] config.set의 data가 객체가 아니라 처리하지 않음");
+            CurrentConfigSet = data;
             for (int pass = 0; data != null && pass <= SpacePoseConfigOrder; pass++)
             {
                 foreach (JProperty p in data.Properties())
@@ -552,6 +557,7 @@ public class SocketManager : SingletonMonoBehaviour<SocketManager>
                     }
                 }
             }
+            CurrentConfigSet = null;
             if (applied)
                 FileIOManager.SaveConfig();
         }

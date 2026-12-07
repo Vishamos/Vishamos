@@ -306,7 +306,7 @@ public class HumanoidBody : MonoBehaviour
         }
     }
 
-    // 한 손에만 무기를 들었을 때 반대 손 소켓을 WeaponGrip.supportPoint에 맞춘다(명세 10 w20∼w24). 팔 IK 계산은 SolveElbow를 같이 쓴다.
+    // game 캐릭터가 주무기만 들었을 때 반대 손 소켓을 WeaponGrip.supportPoint에 맞춘다(명세 10 w20∼w24). 팔 IK 계산은 SolveElbow를 같이 쓴다.
     // 위치·회전 목표는 손 뼈가 아니라 소켓이라 손 뼈와 소켓의 월드 상대 관계로 손 목표를 구한다
     private class SupportHandIK
     {
@@ -330,13 +330,13 @@ public class HumanoidBody : MonoBehaviour
 
         public void Apply(Quaternion space)
         {
-            GameObject left = sockets.GetHeld(WeaponData.EWeaponHand.left);
-            GameObject right = sockets.GetHeld(WeaponData.EWeaponHand.right);
-            if ((left && right) || (!left && !right))
+            if (sockets.HasSub)
                 return;
-
-            int holder = left ? 0 : 1;
-            WeaponGrip grip = GripOf(holder, left ? left : right);
+            int holder = (int)sockets.MainHand;
+            GameObject held = sockets.GetHeld(sockets.MainHand);
+            if (!held)
+                return;
+            WeaponGrip grip = GripOf(holder, held);
             if (!grip || !grip.SupportPoint)
                 return;
             float weight = Mathf.Clamp01(grip.SupportWeight);

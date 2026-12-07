@@ -105,12 +105,14 @@ public class GameInputMotion : MonoBehaviour
         [Tooltip(CodeTip)]
         public int code;
         public DetectInput detect;
-        [Tooltip("바꿀 구성 번호(무기 번호). 0 = 기본 Controller(맨손), 1 이상 = MotionProfile weapons 순서(1이 첫 항목)")]
+        [Tooltip("바꿀 구성 번호(주무기 번호). 0 = 기본 Controller(맨손), 1 이상 = MotionProfile weapons 순서(1이 첫 항목). 보조무기는 없음")]
         public int set;
 
         // 컨트롤러가 "weapon" 형식(무기 id 또는 null = 맨손)으로 보낸 항목. 받은 형식 그대로 답하려고 둔다(명세 10 w11c). 저장 에셋에는 없다
         [System.NonSerialized] public bool byName;
         [System.NonSerialized] public string weapon;
+        [System.NonSerialized] public bool hasSubKey; // sub_weapon 키가 있었음
+        [System.NonSerialized] public string subWeapon; // null = 보조무기 없음
     }
 
     private const string InputTip = "key = 게임컴 키보드, mouse = 게임컴 마우스 버튼, detect = 컨트롤러 화면 감지 값";
@@ -144,10 +146,12 @@ public class GameInputMotion : MonoBehaviour
 
     private SetKeyEntry[] setKeyList;
     private bool[] setKeyValid;
-    private int[] setKeyNumber; // 항목별 무기 번호. 이름 형식은 지금 weapons에서 찾은 번호, 없으면 -1
+    private int[] setKeyNumber; // 항목별 주무기 번호. 이름 형식은 지금 weapons에서 찾은 번호, 없으면 -1
+    private int[] setKeySub; // 항목별 보조무기 번호. 0 = 없음
     private RuntimeAnimatorController defaultController; // 구성 0. 캐릭터를 만들 때 Animator에 들어간 Controller(a35)
     private readonly HashSet<int> nameWarnedSets = new HashSet<int>(); // 없는 동작 이름 로그를 이미 남긴 구성(a28)
-    private int pendingSet = -1; // 이번 프레임에 눌린 구성 키
+    private int pendingSet = -1; // 이번 프레임에 눌린 구성 키의 주무기 번호
+    private int pendingSub;
 
     private MoveKeyMap? moveKeyList; // 받은 move_keys. null이면 인스펙터 값
     private readonly List<DetectState.Change> detectBuffer = new List<DetectState.Change>();
@@ -316,7 +320,8 @@ public class GameInputMotion : MonoBehaviour
             var entry = new SetKeyEntry { input = inputKind, code = c, detect = detect };
             bool hasSet = item.ContainsKey("set");
             bool hasWeapon = item.TryGetValue("weapon", out JToken weaponToken);
-            if (hasSet == hasWeapon)
+            bool hasSub = item.TryGetValue("sub_weapon", out JToken subToken);
+            if (hasSet == hasWeapon || (hasSet && hasSub))
                 return false;
             if (hasSet)
             {
@@ -330,6 +335,13 @@ public class GameInputMotion : MonoBehaviour
                     return false;
                 entry.byName = true;
                 entry.weapon = weapon;
+                if (hasSub)
+                {
+                    if (!TryParseNullableString(subToken, out string subWeapon))
+                        return false;
+                    entry.hasSubKey = true;
+                    entry.subWeapon = subWeapon;
+                }
             }
             list[i] = entry;
         }
@@ -435,7 +447,11 @@ public class GameInputMotion : MonoBehaviour
             var obj = new JObject();
             WriteInput(obj, e.input, e.code, e.detect);
             if (e.byName)
+            {
                 obj["weapon"] = e.weapon != null ? (JToken)e.weapon : JValue.CreateNull();
+                if (e.hasSubKey)
+                    obj["sub_weapon"] = e.subWeapon != null ? (JToken)e.subWeapon : JValue.CreateNull();
+            }
             else
                 obj["set"] = e.set;
             array.Add(obj);
@@ -503,14 +519,26 @@ public class GameInputMotion : MonoBehaviour
 
         setKeyValid = new bool[setKeyList.Length];
         setKeyNumber = new int[setKeyList.Length];
+        setKeySub = new int[setKeyList.Length];
         for (int i = 0; i < setKeyList.Length; i++)
         {
             SetKeyEntry e = setKeyList[i];
             int number = e.byName ? (e.weapon == null ? 0 : profile.FindWeapon(e.weapon)) : e.set;
             setKeyNumber[i] = number;
-            setKeyValid[i] = profile.IsWeaponUsable(number);
+            setKeyValid[i] = profile.IsMainUsable(number);
             if (!setKeyValid[i])
+            {
                 SocketManager.Report("warn", $"[모션] 구성 {(e.byName ? e.weapon : e.set.ToString())}: 쓸 수 없는 무기라 이 구성 키는 쓰지 않습니다.");
+                continue;
+            }
+            if (e.byName && e.subWeapon != null)
+            {
+                int sub = profile.FindWeapon(e.subWeapon);
+                if (sub >= 1 && profile.IsSubUsable(sub))
+                    setKeySub[i] = sub;
+                else
+                    SocketManager.Report("warn", $"[모션] 구성 {e.weapon}: 쓸 수 없는 보조무기 {e.subWeapon}라 주무기만 듭니다.");
+            }
         }
     }
 
@@ -682,7 +710,10 @@ public class GameInputMotion : MonoBehaviour
             {
                 SetKeyEntry e = setKeyList[i];
                 if (setKeyValid[i] && e.input == EActionInput.detect && DetectPressed(e.detect, c))
+                {
                     pendingSet = setKeyNumber[i];
+                    pendingSub = setKeySub[i];
+                }
             }
             for (int layer = 0; layer < activeEntry.Length; layer++)
             {
@@ -713,7 +744,11 @@ public class GameInputMotion : MonoBehaviour
             {
                 if (!setKeyValid[i]) continue;
                 SetKeyEntry e = setKeyList[i];
-                if (IsDown(e.input, e.code, input)) pendingSet = setKeyNumber[i];
+                if (IsDown(e.input, e.code, input))
+                {
+                    pendingSet = setKeyNumber[i];
+                    pendingSub = setKeySub[i];
+                }
             }
         }
         ApplyDetectChanges();
@@ -756,7 +791,7 @@ public class GameInputMotion : MonoBehaviour
         if (pendingSet < 0) return;
         int set = pendingSet;
         pendingSet = -1;
-        CharacterSwitcher.SetCurrentWeapon(set);
+        CharacterSwitcher.SetCurrentWeapon(set, pendingSub);
     }
 
     private bool IsStateEnded(int layer, int hash)
