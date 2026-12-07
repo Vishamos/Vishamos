@@ -14,6 +14,9 @@
 - 0-14 팔 IK 반대편 손(명세 02 m30c): 가슴 높이에서 손을 반대편으로 넘겨도 팔꿈치가 `defaultElbowAngle`로 유지되는지, 어깨 앞을 지날 때 튀지 않는지
 - 0-19 공간 `room` 연결(에디터): Room 프리팹 인스턴스를 씬 SpaceManager 아래에 놓고 `spaces[room].root`에 넣기. 0-18 확인 전에만 하면 됨(그 전엔 시작 경고 한 줄과 함께 목록에서 빠짐). 나중 프리팹 방식은 명세 09 s17 보류. 실행 확인 목록은 Vishamos-#16
 - 0-22 전환 없이 키 편집(명세 01 3.6v, 08 c17-1·c17-2, `098efb4`): 컨트롤러가 프리셋별 키 편집을 구현한 뒤, 방송 중이 아닌 프리셋의 키를 저장해도 화면 캐릭터·지금 키가 그대로인지, 그 프리셋으로 바꾸면 저장한 키가 쓰이는지, 지금 쓰는 프리셋의 키는 저장하면 바로 바뀌는지
+- 0-23 무기 에셋 연결(명세 10 w2·w5, `539b42d`, 에디터): Create › Vishamos에서 Weapon Type `Sword`·`Rifle`과 Weapon Data 2개(타입 지정)를 만들고, `Vishamos_Default_Anim`의 `Weapon Motions`에 Sword → `Anim_Sword`, Rifle → `Anim_Rifle`, `Weapons`에 검·총 순서로 넣기(옛 구성 번호 1·2와 같은 순서). 넣기 전에는 구성 키 1·2가 동작하지 않음
+- 0-24 손 소켓과 무기 프리팹(명세 10 w2·w8, 에디터): 모델 프리팹 루트에 `WeaponSockets`를 붙이고 양손 뼈 아래 빈 오브젝트를 `leftSocket`·`rightSocket`에 연결 → 무기 프리팹은 빈 루트를 쥐는 위치로 두고 그 아래에 메시 → Weapon Data `parts`에 프리팹과 손을 넣기. 먼저 오른손·왼손·양손 무기 하나씩(타입은 비워도 됨)으로 붙는지 확인. 그 뒤 명세 10 §6 표로 확인(`weapon`을 보내는 행은 컨트롤러 VishasController-#16 뒤)
+- 0-25 (보류: 0-24 확인 뒤) 두손 무기(명세 10 w20∼w24, 에디터): 무기 프리팹 루트에 `WeaponGrip`을 붙이고 자루의 받치는 자리에 빈 오브젝트를 만들어 `supportPoint`에 연결(받치는 손 소켓이 이 오브젝트와 같은 위치·방향이 됨) → 걷기·에임 중 손이 자루에서 떨어지지 않는지, 팔꿈치가 튀지 않는지. 대화 캐릭터 팔이 전과 같은지도 확인(팔꿈치 계산을 함께 쓰게 바뀜). 끄기는 `supportWeight` = 0
 - 0-21 점검에서 나온 결정(하나씩 답하면 명세·작업으로 옮김):
   ② MicManager·SimpleCharacter(옛 2D 캐릭터만 씀): 립싱크(Char-2) 전까지 끄거나 지울지(권장: SimpleCharacter·안 쓰는 MicManager.prefab 삭제, MicManager는 Char-2 때 다시)
   ③ `MainCharacter`·`TestCaptureCharacter.prefab`(어디서도 안 씀) 삭제 여부(권장: 삭제)

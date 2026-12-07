@@ -81,6 +81,6 @@
 
 | 항목 | 상태 | 커밋 |
 |---|---|---|
-| w1·w2·w5·w6·w11c·w13·w14(Controller) 무기 에셋·Controller 선택·이름으로 고르는 `set_keys`·`characters.get` | 미구현(Char-40) | - |
-| w3·w4·w7a·w8∼w12a·w14(오브젝트)·w15 손에 붙이기·`weapon` 키·대화 캐릭터 | 미구현(Char-41) | - |
-| w20∼w25 두손 무기 받치는 손 IK | 미구현(Char-42) | - |
+| w1·w2·w5·w6·w11c·w13·w14(Controller) 무기 에셋·Controller 선택·이름으로 고르는 `set_keys`·`characters.get` | 구현(컴파일 확인, 실행 미확인). 무기 번호 조회는 `MotionProfile`, 교체는 `CharacterSwitcher.SetWeapon`(구성 키·`weapon` 키 공용). 타입에 맞는 Controller가 없는 무기는 `characters.get`에서 `weapon` = id, `name` = `""` | `539b42d`, `76c5502` |
+| w3·w4·w7a·w8∼w12a·w14(오브젝트)·w15 손에 붙이기·`weapon` 키·대화 캐릭터 | 구현(컴파일 확인, 실행 미확인). 무기 번호는 `CharacterSwitcher`가 관리. 같은 손에 `parts` 항목이 둘이면 뒤 항목만 붙고, 프리팹이 빈 항목은 건너뜀 | `76c5502` |
+| w20∼w25 두손 무기 받치는 손 IK(`WeaponGrip`, `HumanoidBody.ApplySupportHand`) | 구현(컴파일 확인, 실행 미확인). 설정·실행 확인은 보류(2026-12-07 사용자 "두손무기는 좀 보류", 재개: 한손·양손 붙이기 확인 뒤). `WeaponGrip`이 없는 무기에는 아무것도 하지 않음. 팔꿈치 계산은 대화 캐릭터 팔 IK(02 m32)와 함께 씀. 팔이 거의 펴져 굽는 쪽이 정해지지 않으면 캐릭터 아래쪽으로 굽힘 | `8d9b337` |
