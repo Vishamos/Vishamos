@@ -41,6 +41,7 @@ public class HumanoidBody : MonoBehaviour
 
     private SpineChain spine;
     private ArmChain leftArm, rightArm;
+    private SupportHandIK supportHand; // WeaponSockets가 없으면 null
     private readonly HandTrack leftHand = new();
     private readonly HandTrack rightHand = new();
 
@@ -101,6 +102,9 @@ public class HumanoidBody : MonoBehaviour
             HumanBodyBones.RightUpperArm, HumanBodyBones.RightLowerArm, HumanBodyBones.RightHand, HumanBodyBones.RightThumbProximal,
             EBodyParts.right_shoulder, EBodyParts.right_elbow, EBodyParts.right_wrist, rightTwistBone);
         spine = new SpineChain(this, animator, toLocal);
+        WeaponSockets sockets = GetComponent<WeaponSockets>();
+        if (sockets)
+            supportHand = new SupportHandIK(sockets, animator);
 
         bodyFrontInv = Quaternion.Inverse(FileIOManager.GetBodyFront);
     }
@@ -177,6 +181,29 @@ public class HumanoidBody : MonoBehaviour
     {
         leftArm?.ApplyTwist(twistRatio);
         rightArm?.ApplyTwist(twistRatio);
+    }
+
+    // game 캐릭터의 받치는 손 IK(명세 10 w20∼w25). 에임 뒤·ApplyTwist 앞에 부른다
+    public void ApplySupportHand()
+    {
+        supportHand?.Apply(owner.transform.rotation);
+    }
+
+    // m32: 팔꿈치 위치 = 목표 방향 축 위의 점 + 폴 방향 높이. 폴은 FK가 놓은 팔꿈치 쪽(e), 팔이 펴져 정해지지 않으면 fallbackPerp
+    // offset은 어깨(s)에서 목표까지(m31 길이 제한 적용 후). 너무 가까우면 false
+    private static bool SolveElbow(Vector3 s, Vector3 e, float l1, float l2, Vector3 offset, Vector3 fallbackPerp, out Vector3 elbow)
+    {
+        elbow = default;
+        float dist = offset.magnitude;
+        if (dist < 1e-4f)
+            return false;
+        Vector3 axis = offset / dist;
+        float a = Mathf.Clamp((l1 * l1 - l2 * l2 + dist * dist) / (2f * dist), -l1, l1);
+        float h = Mathf.Sqrt(Mathf.Max(l1 * l1 - a * a, 0f));
+        Vector3 perp = (e - s) - axis * Vector3.Dot(e - s, axis);
+        perp = perp.sqrMagnitude < 1e-8f ? fallbackPerp : perp.normalized;
+        elbow = s + axis * a + perp * h;
+        return true;
     }
 
     // 놓침 페이드 단위(팔 뼈, 척추, 손) 하나의 이번 프레임 가중치. 0 = Animator 자세
@@ -276,6 +303,89 @@ public class HumanoidBody : MonoBehaviour
         {
             float[] w = body.spineWeights;
             return w != null && k < w.Length ? Mathf.Max(0f, w[k]) : 0f;
+        }
+    }
+
+    // 한 손에만 무기를 들었을 때 반대 손 소켓을 WeaponGrip.supportPoint에 맞춘다(명세 10 w20∼w24). 팔 IK 계산은 SolveElbow를 같이 쓴다.
+    // 위치·회전 목표는 손 뼈가 아니라 소켓이라 손 뼈와 소켓의 월드 상대 관계로 손 목표를 구한다
+    private class SupportHandIK
+    {
+        private readonly WeaponSockets sockets;
+        private readonly Transform[] upper = new Transform[2]; // 인덱스 = (int)WeaponData.EWeaponHand
+        private readonly Transform[] lower = new Transform[2];
+        private readonly Transform[] hand = new Transform[2];
+        private readonly GameObject[] cachedHeld = new GameObject[2];
+        private readonly WeaponGrip[] grips = new WeaponGrip[2];
+
+        public SupportHandIK(WeaponSockets sockets, Animator animator)
+        {
+            this.sockets = sockets;
+            upper[0] = animator.GetBoneTransform(HumanBodyBones.LeftUpperArm);
+            lower[0] = animator.GetBoneTransform(HumanBodyBones.LeftLowerArm);
+            hand[0] = animator.GetBoneTransform(HumanBodyBones.LeftHand);
+            upper[1] = animator.GetBoneTransform(HumanBodyBones.RightUpperArm);
+            lower[1] = animator.GetBoneTransform(HumanBodyBones.RightLowerArm);
+            hand[1] = animator.GetBoneTransform(HumanBodyBones.RightHand);
+        }
+
+        public void Apply(Quaternion space)
+        {
+            GameObject left = sockets.GetHeld(WeaponData.EWeaponHand.left);
+            GameObject right = sockets.GetHeld(WeaponData.EWeaponHand.right);
+            if ((left && right) || (!left && !right))
+                return;
+
+            int holder = left ? 0 : 1;
+            WeaponGrip grip = GripOf(holder, left ? left : right);
+            if (!grip || !grip.SupportPoint)
+                return;
+            float weight = Mathf.Clamp01(grip.SupportWeight);
+            if (weight <= 0f)
+                return;
+
+            int side = 1 - holder;
+            Transform socket = sockets.GetSocket((WeaponData.EWeaponHand)side);
+            Transform up = upper[side], low = lower[side], wrist = hand[side];
+            if (!socket || !up || !low || !wrist)
+                return;
+
+            Vector3 s = up.position;
+            Vector3 e = low.position;
+            Vector3 w = wrist.position;
+            float l1 = (e - s).magnitude;
+            float l2 = (w - e).magnitude;
+            if (l1 < 1e-4f || l2 < 1e-4f)
+                return;
+
+            // 소켓이 지지점에 오도록 손 뼈를 같은 회전·이동으로 옮긴 목표
+            Transform point = grip.SupportPoint;
+            Quaternion move = point.rotation * Quaternion.Inverse(socket.rotation);
+            Vector3 handTarget = point.position - move * (socket.position - w);
+            Quaternion handRot = wrist.rotation;
+            Quaternion handRotTarget = Quaternion.Slerp(handRot, move * handRot, weight);
+
+            Vector3 offset = Vector3.Lerp(w, handTarget, weight) - s;
+            float maxLen = (l1 + l2) * 0.98f; // m31
+            if (offset.sqrMagnitude > maxLen * maxLen)
+                offset = offset.normalized * maxLen;
+            if (!SolveElbow(s, e, l1, l2, offset, space * Vector3.down, out Vector3 elbow))
+                return;
+
+            up.rotation = Quaternion.FromToRotation(e - s, elbow - s) * up.rotation;
+            Vector3 e2 = low.position;
+            low.rotation = Quaternion.FromToRotation(wrist.position - e2, s + offset - e2) * low.rotation;
+            wrist.rotation = handRotTarget;
+        }
+
+        // 무기를 바꾼 프레임에 새 인스턴스일 때만 GetComponent
+        private WeaponGrip GripOf(int index, GameObject held)
+        {
+            if (!ReferenceEquals(cachedHeld[index], held))
+            {
+                cachedHeld[index] = held;
+                grips[index] = held.GetComponent<WeaponGrip>();
+            }
+            return grips[index];
         }
     }
 
@@ -559,16 +669,8 @@ public class HumanoidBody : MonoBehaviour
                 offset = offset.normalized * maxLen;
             Vector3 target = s + offset;
 
-            // m32: 팔꿈치 위치 = 목표 방향 축 위의 점 + 폴 방향 높이
-            float dist = offset.magnitude;
-            if (dist < 1e-4f)
+            if (!SolveElbow(s, e, l1, l2, offset, space * Vector3.down, out Vector3 elbow))
                 return false;
-            Vector3 axis = offset / dist;
-            float a = Mathf.Clamp((l1 * l1 - l2 * l2 + dist * dist) / (2f * dist), -l1, l1);
-            float h = Mathf.Sqrt(Mathf.Max(l1 * l1 - a * a, 0f));
-            Vector3 perp = (e - s) - axis * Vector3.Dot(e - s, axis);
-            perp = perp.sqrMagnitude < 1e-8f ? space * Vector3.down : perp.normalized;
-            Vector3 elbow = s + axis * a + perp * h;
 
             // m34·m35: IK 결과를 poseLerp로 따라간 뒤 뼈별 트래킹 가중치만큼 반영
             Quaternion fkUp = up.localRotation;

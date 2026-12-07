@@ -258,6 +258,10 @@ public class HumanoidCharacter : MonoBehaviour
         else if (head)
             head.Apply(space);
 
+        // 받치는 손은 game만, 에임(GameInputMotion, 순서 -10) 뒤·트위스트 앞(명세 10 w23·w25)
+        if (body && characterMode == ECharacterMode.game)
+            body.ApplySupportHand();
+
         // 손 자세가 정해진 뒤, 모드와 관계없이(명세 02 m17)
         if (body)
             body.ApplyTwist();
