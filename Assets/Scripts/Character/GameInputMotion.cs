@@ -41,7 +41,7 @@ public class GameInputMotion : MonoBehaviour
     // 아래 네 값은 MotionProfile·저장값을 매니저가 켜기 전에 넣는다(명세 08 c11). 인스펙터 항목이 아니다
     private MoveKeyMap moveKeys;
     private ActionEntry[] actions = new ActionEntry[0];
-    private RuntimeAnimatorController[] animSets = new RuntimeAnimatorController[0]; // 구성 번호 1 이상 = 목록 순서. 0은 기본 Controller
+    private MotionProfile profile; // 구성 번호 = 무기 번호(명세 10 w5). Controller·사용 가능 여부를 여기서 찾는다
     private SetKeyEntry[] setKeys = new SetKeyEntry[0];
 
     public enum EActionInput { key, mouse, detect }
@@ -105,8 +105,12 @@ public class GameInputMotion : MonoBehaviour
         [Tooltip(CodeTip)]
         public int code;
         public DetectInput detect;
-        [Tooltip("바꿀 구성 번호. 0 = 기본 Controller(맨손), 1 이상 = MotionProfile animSets 순서(1이 첫 항목)")]
+        [Tooltip("바꿀 구성 번호(무기 번호). 0 = 기본 Controller(맨손), 1 이상 = MotionProfile weapons 순서(1이 첫 항목)")]
         public int set;
+
+        // 컨트롤러가 "weapon" 형식(무기 id 또는 null = 맨손)으로 보낸 항목. 받은 형식 그대로 답하려고 둔다(명세 10 w11c). 저장 에셋에는 없다
+        [System.NonSerialized] public bool byName;
+        [System.NonSerialized] public string weapon;
     }
 
     private const string InputTip = "key = 게임컴 키보드, mouse = 게임컴 마우스 버튼, detect = 컨트롤러 화면 감지 값";
@@ -140,6 +144,7 @@ public class GameInputMotion : MonoBehaviour
 
     private SetKeyEntry[] setKeyList;
     private bool[] setKeyValid;
+    private int[] setKeyNumber; // 항목별 무기 번호. 이름 형식은 지금 weapons에서 찾은 번호, 없으면 -1
     private RuntimeAnimatorController defaultController; // 구성 0. 캐릭터를 만들 때 Animator에 들어간 Controller(a35)
     private readonly HashSet<int> nameWarnedSets = new HashSet<int>(); // 없는 동작 이름 로그를 이미 남긴 구성(a28)
     private int currentSet;
@@ -148,9 +153,9 @@ public class GameInputMotion : MonoBehaviour
     private MoveKeyMap? moveKeyList; // 받은 move_keys. null이면 인스펙터 값
     private readonly List<DetectState.Change> detectBuffer = new List<DetectState.Change>();
 
-    public void Configure(RuntimeAnimatorController[] animSets, ActionEntry[] actions, SetKeyEntry[] setKeys, MoveKeyMap moveKeys)
+    public void Configure(MotionProfile profile, ActionEntry[] actions, SetKeyEntry[] setKeys, MoveKeyMap moveKeys)
     {
-        this.animSets = animSets;
+        this.profile = profile;
         this.actions = actions;
         this.setKeys = setKeys;
         this.moveKeys = moveKeys;
@@ -295,7 +300,7 @@ public class GameInputMotion : MonoBehaviour
         return true;
     }
 
-    // 3.6p: set_keys. 항목 하나라도 틀리면 목록 전체를 적용하지 않는다
+    // 3.6p: set_keys. 항목 하나라도 틀리면 목록 전체를 적용하지 않는다. 항목마다 "set"과 "weapon" 중 하나만(명세 10 w11c)
     public static bool TryParseSetKeys(JToken value, out SetKeyEntry[] setKeys)
     {
         setKeys = null;
@@ -309,9 +314,25 @@ public class GameInputMotion : MonoBehaviour
                 return false;
             if (!TryParseInput(item, out EActionInput inputKind, out int c, out DetectInput detect))
                 return false;
-            if (!SocketManager.TryGetLong(item["set"], out long set) || set < 0 || set > int.MaxValue)
+            var entry = new SetKeyEntry { input = inputKind, code = c, detect = detect };
+            bool hasSet = item.ContainsKey("set");
+            bool hasWeapon = item.TryGetValue("weapon", out JToken weaponToken);
+            if (hasSet == hasWeapon)
                 return false;
-            list[i] = new SetKeyEntry { input = inputKind, code = c, detect = detect, set = (int)set };
+            if (hasSet)
+            {
+                if (!SocketManager.TryGetLong(item["set"], out long set) || set < 0 || set > int.MaxValue)
+                    return false;
+                entry.set = (int)set;
+            }
+            else
+            {
+                if (!TryParseNullableString(weaponToken, out string weapon))
+                    return false;
+                entry.byName = true;
+                entry.weapon = weapon;
+            }
+            list[i] = entry;
         }
         setKeys = list;
         return true;
@@ -414,7 +435,10 @@ public class GameInputMotion : MonoBehaviour
         {
             var obj = new JObject();
             WriteInput(obj, e.input, e.code, e.detect);
-            obj["set"] = e.set;
+            if (e.byName)
+                obj["weapon"] = e.weapon != null ? (JToken)e.weapon : JValue.CreateNull();
+            else
+                obj["set"] = e.set;
             array.Add(obj);
         }
         return array;
@@ -472,32 +496,42 @@ public class GameInputMotion : MonoBehaviour
         ResolveSetKeys();
     }
 
-    // 명세 06 a36: animSets에 없는 번호는 경고하고 그 항목만 쓰지 않는다
+    // 명세 06 a36, 10 w6·w11c: 목록에 없거나 쓸 수 없는 무기는 경고하고 그 항목만 쓰지 않는다
     private void ResolveSetKeys()
     {
         if (activeEntry == null) return;
 
         setKeyValid = new bool[setKeyList.Length];
+        setKeyNumber = new int[setKeyList.Length];
         for (int i = 0; i < setKeyList.Length; i++)
         {
-            int set = setKeyList[i].set;
-            setKeyValid[i] = set == 0 || (set <= animSets.Length && animSets[set - 1]);
+            SetKeyEntry e = setKeyList[i];
+            int number = e.byName ? (e.weapon == null ? 0 : profile.FindWeapon(e.weapon)) : e.set;
+            setKeyNumber[i] = number;
+            setKeyValid[i] = profile.IsWeaponUsable(number);
             if (!setKeyValid[i])
-                SocketManager.Report("warn", $"[모션] 구성 {set}: animSets에 없는 번호라 이 구성 키는 쓰지 않습니다. 번호를 확인하세요.");
+                SocketManager.Report("warn", $"[모션] 구성 {(e.byName ? e.weapon : e.set.ToString())}: 쓸 수 없는 무기라 이 구성 키는 쓰지 않습니다.");
         }
     }
 
-    // 명세 06 a36·a36-1: Controller를 바로 바꾼다. 진행 중 동작은 되돌림 없이 취소하고 동작 레이어 가중치는 0
-    private void ApplySet(int set)
+    public int CurrentWeapon => currentSet;
+
+    // 명세 06 a36·a36-1, 10 w14: 무기 번호로 바꾼다(구성 키·컨트롤러 weapon 키 공용). 쓸 수 없으면 false. 같은 번호면 아무것도 하지 않는다.
+    // Controller가 달라질 때만 대입하고 진행 중 동작은 되돌림 없이 취소·동작 레이어 가중치는 0. 같으면 이동·동작이 이어진다
+    public bool SetWeapon(int weapon)
     {
-        if (set == currentSet) return;
-        animator.runtimeAnimatorController = set == 0 ? defaultController : animSets[set - 1];
-        Debug.Log($"[모션] 구성 {currentSet} → {set}"); // 명세 06 a20: 컨트롤러 log로는 보내지 않음
-        currentSet = set;
+        if (!animator || activeEntry == null || !profile.TryGetController(weapon, defaultController, out RuntimeAnimatorController controller))
+            return false;
         pendingSet = -1;
+        if (weapon == currentSet) return true;
+        Debug.Log($"[모션] 구성 {currentSet} → {weapon}"); // 명세 06 a20: 컨트롤러 log로는 보내지 않음
+        currentSet = weapon;
+        if (animator.runtimeAnimatorController == controller) return true;
+        animator.runtimeAnimatorController = controller;
         InitControllerState();
         ResolveActions();
         ClearActionLayerWeights();
+        return true;
     }
 
     private void ClearActionLayerWeights()
@@ -653,7 +687,7 @@ public class GameInputMotion : MonoBehaviour
             {
                 SetKeyEntry e = setKeyList[i];
                 if (setKeyValid[i] && e.input == EActionInput.detect && DetectPressed(e.detect, c))
-                    pendingSet = e.set;
+                    pendingSet = setKeyNumber[i];
             }
             for (int layer = 0; layer < activeEntry.Length; layer++)
             {
@@ -684,7 +718,7 @@ public class GameInputMotion : MonoBehaviour
             {
                 if (!setKeyValid[i]) continue;
                 SetKeyEntry e = setKeyList[i];
-                if (IsDown(e.input, e.code, input)) pendingSet = e.set;
+                if (IsDown(e.input, e.code, input)) pendingSet = setKeyNumber[i];
             }
         }
         ApplyDetectChanges();
@@ -727,7 +761,7 @@ public class GameInputMotion : MonoBehaviour
         if (pendingSet < 0) return;
         int set = pendingSet;
         pendingSet = -1;
-        ApplySet(set);
+        SetWeapon(set);
     }
 
     private bool IsStateEnded(int layer, int hash)

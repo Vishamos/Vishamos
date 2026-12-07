@@ -134,6 +134,8 @@ public class CharacterSwitcher : MonoBehaviour
         if (animator && profile.Controller)
             animator.runtimeAnimatorController = profile.Controller;
 
+        profile.WarnDuplicateWeapons(preset.Id);
+
         HumanoidCharacter character = obj.GetComponent<HumanoidCharacter>();
         if (character)
             character.SetMode(profile.Mode);
@@ -159,7 +161,7 @@ public class CharacterSwitcher : MonoBehaviour
             return;
         }
         LoadKeys(preset, game, out var actions, out var setKeys, out var moveKeys);
-        motion.Configure(profile.AnimSets, actions, setKeys, moveKeys);
+        motion.Configure(profile, actions, setKeys, moveKeys);
     }
 
     // (프리셋, 게임)의 키 목록 3종. 게임이 있는데 저장값이 없으면 빈 목록, 게임이 없으면 MotionProfile 기본(c17)
@@ -271,28 +273,28 @@ public class CharacterSwitcher : MonoBehaviour
                 continue;
             MotionProfile profile = preset.Motion;
             var sets = new JArray();
-            if (profile.Mode == ECharacterMode.game)
+            bool isGame = profile.Mode == ECharacterMode.game;
+            int count = profile.WeaponCount;
+            MotionProfile.SetActionNames[] collected = profile.CollectedSets;
+            if (isGame && collected.Length != count)
+                Debug.LogWarning($"[캐릭터] {preset.Id} 동작 이름 목록이 구성과 맞지 않음");
+            for (int i = 0; i < count; i++)
             {
-                int count = 1 + profile.AnimSets.Length;
-                MotionProfile.SetActionNames[] collected = profile.CollectedSets;
-                if (collected.Length != count)
-                    Debug.LogWarning($"[캐릭터] {preset.Id} 동작 이름 목록이 구성과 맞지 않음");
-                for (int i = 0; i < count; i++)
+                // 명세 10 w13: 0번과 빈 칸은 weapon null, 쓸 수 없는 무기는 name ""·actions []
+                string weaponId = profile.GetWeaponId(i);
+                var actions = new JArray();
+                if (isGame && profile.IsWeaponUsable(i) && collected.Length == count)
                 {
-                    RuntimeAnimatorController controller = i == 0 ? profile.Controller : profile.AnimSets[i - 1];
-                    var actions = new JArray();
-                    if (i < collected.Length && collected.Length == count)
-                    {
-                        foreach (MotionProfile.ActionName n in collected[i].names)
-                            actions.Add(new JObject { ["layer"] = n.layer, ["state"] = n.state });
-                    }
-                    sets.Add(new JObject
-                    {
-                        ["set"] = i,
-                        ["name"] = controller ? controller.name : "",
-                        ["actions"] = actions,
-                    });
+                    foreach (MotionProfile.ActionName n in collected[i].names)
+                        actions.Add(new JObject { ["layer"] = n.layer, ["state"] = n.state });
                 }
+                sets.Add(new JObject
+                {
+                    ["set"] = i,
+                    ["weapon"] = weaponId != null ? (JToken)weaponId : JValue.CreateNull(),
+                    ["name"] = i == 0 ? "맨손" : profile.IsWeaponUsable(i) ? weaponId : "",
+                    ["actions"] = actions,
+                });
             }
             characters.Add(new JObject
             {

@@ -39,12 +39,16 @@ public class MotionProfileCollector : IPreprocessBuildWithReport
     {
         var serialized = new SerializedObject(profile);
         SerializedProperty sets = serialized.FindProperty("collectedSets");
-        SerializedProperty animSets = serialized.FindProperty("animSets");
-        int count = 1 + animSets.arraySize;
+        int count = profile.WeaponCount;
 
+        // 대화 캐릭터는 Controller를 바꾸지 않으므로 이름을 모으지 않는다(명세 10 w13)
         var wanted = new List<(string layer, string state)>[count];
         for (int i = 0; i < count; i++)
-            wanted[i] = Gather(i == 0 ? profile.Controller : profile.AnimSets[i - 1]);
+        {
+            wanted[i] = new List<(string layer, string state)>();
+            if (profile.Mode == ECharacterMode.game && profile.TryGetController(i, profile.Controller, out RuntimeAnimatorController controller))
+                wanted[i] = Gather(controller);
+        }
 
         if (!Differs(sets, wanted))
             return;
