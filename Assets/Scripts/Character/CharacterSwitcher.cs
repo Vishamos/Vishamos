@@ -375,7 +375,7 @@ public class CharacterSwitcher : MonoBehaviour
                     ["weapon"] = weaponId != null ? (JToken)weaponId : JValue.CreateNull(),
                     ["name"] = i == 0 ? "맨손" : weaponId ?? "",
                     ["slot"] = data ? data.Slot.ToString() : "main",
-                    ["allow_sub"] = data ? data.AllowSub : true,
+                    ["allow_sub"] = i == 0 || (data && data.AllowSub),
                     ["actions"] = actions,
                 });
             }
