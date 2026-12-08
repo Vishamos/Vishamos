@@ -14,8 +14,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::MotionProfile
   mode: 0
   controller: {fileID: 9100000, guid: 02b51217802a20146ba8c98c90fadcab, type: 2}
-  weaponMotions: []
-  weapons: []
   actions: []
   setKeys: []
   moveKeys:
@@ -32,7 +30,5 @@ MonoBehaviour:
   highReach: 0.3
   deskDrop: 0.6
   deskRecover: 0.5
-  fingerMinSeg: 0.4
-  fingerTipMinSeg: 0.2
-  collectedSets:
-  - names: []
+  fingerMinSeg: 0
+  fingerTipMinSeg: 0

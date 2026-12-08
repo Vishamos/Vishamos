@@ -46,9 +46,9 @@ public class MotionProfile : ScriptableObject
 
     [Header("손가락 마디 최소 길이 (명세 02 m38). 0이면 끔")]
     [Tooltip("뿌리·중간 마디 길이가 손목→중지 뿌리 거리의 이 비율보다 짧으면 z를 늘려 맞춘다")]
-    [SerializeField] [Min(0f)] private float fingerMinSeg = 0.4f;
+    [SerializeField] [Min(0f)] private float fingerMinSeg = 0f;
     [Tooltip("끝마디 최소 길이 비율")]
-    [SerializeField] [Min(0f)] private float fingerTipMinSeg = 0.2f;
+    [SerializeField] [Min(0f)] private float fingerTipMinSeg = 0f;
 
     public ECharacterMode Mode => mode;
     public RuntimeAnimatorController Controller => controller;

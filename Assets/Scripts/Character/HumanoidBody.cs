@@ -780,8 +780,11 @@ public class HumanoidBody : MonoBehaviour
                 return;
 
             Vector3[] p = visible ? FingerPoints() : track.Pos;
+            Quaternion delta = handDelta; // 기본 자세 → 트래킹 회전. 손에서 시작해 마디마다 이어 간다
             for (int i = 0; i < fingers.Length; i++)
             {
+                if (i % 3 == 0)
+                    delta = handDelta;
                 ref FingerBone finger = ref fingers[i];
                 if (!finger.Bone.Transform)
                     continue;
@@ -792,10 +795,10 @@ public class HumanoidBody : MonoBehaviour
                     Vector3 dir = body.bodyFrontInv * (p[finger.To] - p[finger.From]);
                     if (dir.sqrMagnitude >= 1e-10f)
                     {
-                        // 손 회전을 먼저 적용한 자세에서 출발해 남은 방향 차이만 더한다.
-                        // 기본 자세에서 바로 돌리면 손의 비틀림(roll)을 물려받지 못해 마디 메시가 꼬인다.
-                        Vector3 handRestDir = handDelta * finger.RestDir;
-                        target = space * (Quaternion.FromToRotation(handRestDir, dir) * handDelta * finger.Bone.RestRot);
+                        // 앞 마디(뿌리는 손) 회전에서 출발해 남은 방향 차이만 더한다(명세 02 m21).
+                        // 손에서 바로 돌리면 굽힘 합이 180°에 가까울 때 최단 회전의 축이 흔들려 마디 메시가 꼬인다.
+                        delta = Quaternion.FromToRotation(delta * finger.RestDir, dir) * delta;
+                        target = space * (delta * finger.Bone.RestRot);
                         hasTarget = true;
                     }
                 }
