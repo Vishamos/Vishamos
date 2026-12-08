@@ -5,7 +5,7 @@ using UnityEngine;
 
 // 컨트롤러 키 space·space_pose로 공간(배경)을 켜고 끄고, 캐릭터 위치를 공간 기준점에 맞춘다. 명세 09 s2∼s9·s11·s15·s16, 01 §3.6r·3.6u.
 // 배치: 씬에 하나. 방송 화면에 아무것도 띄우지 않는다(안전 규칙 1).
-public class SpaceManager : MonoBehaviour
+public class SpaceManager : SingletonMonoBehaviour<SpaceManager>
 {
     [Serializable]
     private class SpaceEntry
@@ -29,24 +29,11 @@ public class SpaceManager : MonoBehaviour
     [Tooltip("공간 루트에 SpaceRoot·characterPoint가 없을 때 쓰는 캐릭터 기준점(SpaceManager/CharacterPoint)")]
     [SerializeField] private Transform defaultCharacterPoint;
 
-    private static SpaceManager instance;
-
     private bool initialized;
     private int current = -1;
     private Pose currentPose;
 
-    private void Awake()
-    {
-        instance = this;
-    }
-
-    private void OnDestroy()
-    {
-        if (instance == this)
-            instance = null;
-    }
-
-    private void Start()
+    protected override void OnStart()
     {
         Init();
     }
@@ -189,13 +176,13 @@ public class SpaceManager : MonoBehaviour
     {
         position = default;
         rotation = Quaternion.identity;
-        if (!instance)
+        if (!Instance)
             return false;
-        instance.Init();
-        Transform point = instance.CurrentPoint();
+        Instance.Init();
+        Transform point = Instance.CurrentPoint();
         if (!point)
             return false;
-        Pose p = instance.currentPose;
+        Pose p = Instance.currentPose;
         position = point.position + point.rotation * new Vector3(p.x, p.y, p.z);
         rotation = point.rotation * Quaternion.Euler(0f, p.yaw, 0f);
         return true;
@@ -243,10 +230,10 @@ public class SpaceManager : MonoBehaviour
     {
         SocketManager.RegisterMessageHandler("spaces.get", 41, _ =>
         {
-            if (instance)
+            if (Instance)
             {
-                instance.Init();
-                SocketManager.SendToController("spaces.get", instance.BuildSpaceList());
+                Instance.Init();
+                SocketManager.SendToController("spaces.get", Instance.BuildSpaceList());
             }
             return true;
         });
@@ -258,32 +245,32 @@ public class SpaceManager : MonoBehaviour
     {
         SocketManager.RegisterConfigKey("space", value =>
         {
-            if (!instance)
+            if (!Instance)
                 return CharacterSwitcher.NoManager(nameof(SpaceManager), "space");
             string id = SocketManager.AsString(value);
-            if (id == null || !instance.TrySwitch(id, out bool changed))
+            if (id == null || !Instance.TrySwitch(id, out bool changed))
                 return SocketManager.EConfigResult.Invalid;
             return changed ? SocketManager.EConfigResult.Applied : SocketManager.EConfigResult.Handled;
         }, () =>
         {
-            if (!instance)
+            if (!Instance)
                 return null;
-            instance.Init();
-            return instance.current >= 0 ? (JToken)instance.spaces[instance.current].id : null;
+            Instance.Init();
+            return Instance.current >= 0 ? (JToken)Instance.spaces[Instance.current].id : null;
         }, order: SocketManager.SpaceConfigOrder);
         SocketManager.RegisterConfigKey("space_pose", value =>
         {
-            if (!instance)
+            if (!Instance)
                 return CharacterSwitcher.NoManager(nameof(SpaceManager), "space_pose");
-            if (!instance.TrySetPose(value))
+            if (!Instance.TrySetPose(value))
                 return SocketManager.EConfigResult.Invalid;
             return SocketManager.EConfigResult.Applied;
         }, () =>
         {
-            if (!instance)
+            if (!Instance)
                 return null;
-            instance.Init();
-            return instance.current >= 0 ? instance.currentPose.ToJson() : null;
+            Instance.Init();
+            return Instance.current >= 0 ? Instance.currentPose.ToJson() : null;
         }, order: SocketManager.SpacePoseConfigOrder);
     }
 }

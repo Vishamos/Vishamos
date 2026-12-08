@@ -5,7 +5,7 @@ using UnityEngine;
 
 // 컨트롤러 키 character·motion으로 화면의 캐릭터와 움직임을 바꾸고, 캐릭터 설정을 저장한다. 명세 08 c1·c3∼c5·c7·c10∼c20, 01 §3.6n·3.6t·3.6u·3.6x.
 // 배치: 씬에 하나. 방송 화면에 아무것도 띄우지 않는다(안전 규칙 1).
-public class CharacterSwitcher : MonoBehaviour
+public class CharacterSwitcher : SingletonMonoBehaviour<CharacterSwitcher>
 {
     private delegate bool TryParse<T>(JToken value, out T result);
 
@@ -14,8 +14,6 @@ public class CharacterSwitcher : MonoBehaviour
     [Tooltip("처음 띄울 캐릭터의 프리셋 id(컨트롤러 character 값과 같은 문자열). 저장된 마지막 캐릭터가 있으면 그것이 먼저. 비면 목록 첫 항목")]
     [SerializeField] private string startCharacter;
     [SerializeField] private Transform spawnPoint; // 캐릭터를 만들 부모이자 위치·회전. 비우면 이 오브젝트
-
-    private static CharacterSwitcher instance;
 
     private GameObject holder; // 꺼 둔 임시 부모. 여기서 값을 넣은 뒤 spawnPoint로 옮겨야 컴포넌트가 값을 받은 채 초기화된다(c11)
     private GameObject currentObject;
@@ -29,20 +27,9 @@ public class CharacterSwitcher : MonoBehaviour
     private WeaponSockets currentSockets;
     private bool socketWarned;
 
-    public static int CurrentWeapon => instance ? instance.currentWeapon : 0;
+    public static int CurrentWeapon => Instance ? Instance.currentWeapon : 0;
 
-    private void Awake()
-    {
-        instance = this;
-    }
-
-    private void OnDestroy()
-    {
-        if (instance == this)
-            instance = null;
-    }
-
-    private void Start()
+    protected override void OnStart()
     {
         rootLocked = FileIOManager.SavedRootLocked ?? true;
         game = FileIOManager.LastGame;
@@ -167,7 +154,7 @@ public class CharacterSwitcher : MonoBehaviour
     // Controller는 game 캐릭터만 주무기가 바뀔 때 바꾸고, 손의 오브젝트는 모든 캐릭터가 달라진 손만 바꾼다
     public static bool SetCurrentWeapon(int weapon, int sub)
     {
-        return instance && instance.SetWeapon(weapon, sub);
+        return Instance && Instance.SetWeapon(weapon, sub);
     }
 
     private bool SetWeapon(int weapon, int sub)
@@ -336,25 +323,25 @@ public class CharacterSwitcher : MonoBehaviour
     // 명세 09 s7: 공간·조정 값이 바뀌면 지금 캐릭터를 다시 놓는다
     public static void PlaceCurrent()
     {
-        if (!instance || !instance.currentObject || !instance.currentPreset)
+        if (!Instance || !Instance.currentObject || !Instance.currentPreset)
             return;
         if (SpaceManager.TryGetCharacterPose(out Vector3 position, out Quaternion rotation))
-            instance.currentObject.transform.SetPositionAndRotation(position, rotation * instance.currentPreset.Model.transform.rotation);
+            Instance.currentObject.transform.SetPositionAndRotation(position, rotation * Instance.currentPreset.Model.transform.rotation);
     }
 
     // 명세 08 c13·c14. 값만 바꾸고 파일은 config.set 처리 뒤 SocketManager가 쓴다. save는 F10처럼 config.set 밖에서 바뀔 때
     public static bool SetRootLocked(bool locked, bool save = false)
     {
-        if (!instance)
+        if (!Instance)
             return false;
-        instance.rootLocked = locked;
+        Instance.rootLocked = locked;
         FileIOManager.SetRootLocked(locked);
         if (save)
             FileIOManager.SaveConfig();
         return true;
     }
 
-    public static bool? RootLocked => instance ? instance.rootLocked : null;
+    public static bool? RootLocked => Instance ? Instance.rootLocked : null;
 
     // 컨트롤러로 가는 log는 SocketManager의 고정 문구를 쓰고, Unity 로그에만 원인을 남긴다
     public static SocketManager.EConfigResult NoManager(string manager, string key)
@@ -366,8 +353,8 @@ public class CharacterSwitcher : MonoBehaviour
     // 지금 프리셋의 받은 목록을 받은 형식 그대로 저장한다(c13). 파일은 config.set 처리 뒤 SocketManager가 쓴다
     public static void SavePresetKey(string key, JToken value)
     {
-        if (instance && instance.currentPreset)
-            FileIOManager.SetPresetKey(instance.currentPreset.Id, instance.game, key, value);
+        if (Instance && Instance.currentPreset)
+            FileIOManager.SetPresetKey(Instance.currentPreset.Id, Instance.game, key, value);
     }
 
     // 명세 08 c18·c18-1: 유효한 프리셋만, presets 순서. 동작 이름은 CharacterPreset에 모아 둔 것(c19)
@@ -442,8 +429,8 @@ public class CharacterSwitcher : MonoBehaviour
     {
         SocketManager.RegisterMessageHandler("characters.get", 41, _ =>
         {
-            if (instance)
-                SocketManager.SendToController("characters.get", instance.BuildCharacterList());
+            if (Instance)
+                SocketManager.SendToController("characters.get", Instance.BuildCharacterList());
             return true;
         });
     }
@@ -454,89 +441,89 @@ public class CharacterSwitcher : MonoBehaviour
     {
         SocketManager.RegisterConfigKey("character", value =>
         {
-            if (!instance)
+            if (!Instance)
                 return NoManager(nameof(CharacterSwitcher), "character");
             string id = SocketManager.AsString(value);
-            if (id == null || !instance.TrySwitch(id, SocketManager.AsString(SocketManager.CurrentConfigSet?["motion"]), out bool changed))
+            if (id == null || !Instance.TrySwitch(id, SocketManager.AsString(SocketManager.CurrentConfigSet?["motion"]), out bool changed))
                 return SocketManager.EConfigResult.Invalid;
             return changed ? SocketManager.EConfigResult.Applied : SocketManager.EConfigResult.Handled;
-        }, () => instance && instance.currentPreset ? (JToken)instance.currentPreset.Id : null, order: 0);
+        }, () => Instance && Instance.currentPreset ? (JToken)Instance.currentPreset.Id : null, order: 0);
         SocketManager.RegisterConfigKey("motion", value =>
         {
-            if (!instance)
+            if (!Instance)
                 return NoManager(nameof(CharacterSwitcher), "motion");
-            if (!instance.currentObject)
+            if (!Instance.currentObject)
             {
                 SocketManager.Report("warn", "[설정] 캐릭터가 없어 motion을 처리하지 못함");
                 return SocketManager.EConfigResult.Handled;
             }
-            if (!TryParseMotion(SocketManager.AsString(value), out ECharacterMode mode) || !instance.currentPreset.Supports(mode))
+            if (!TryParseMotion(SocketManager.AsString(value), out ECharacterMode mode) || !Instance.currentPreset.Supports(mode))
                 return SocketManager.EConfigResult.Invalid;
-            if (mode == instance.currentMode)
+            if (mode == Instance.currentMode)
                 return SocketManager.EConfigResult.Handled;
-            instance.Switch(instance.currentPreset, mode);
+            Instance.Switch(Instance.currentPreset, mode);
             return SocketManager.EConfigResult.Applied;
-        }, () => instance && instance.currentObject ? (JToken)MotionName(instance.currentMode) : null, order: 1);
+        }, () => Instance && Instance.currentObject ? (JToken)MotionName(Instance.currentMode) : null, order: 1);
         SocketManager.RegisterConfigKey("game", value =>
         {
             bool isNull = value.Type == JTokenType.Null;
             string id = isNull ? null : SocketManager.AsString(value);
-            if (!instance)
+            if (!Instance)
                 return NoManager(nameof(CharacterSwitcher), "game");
             if (!isNull && string.IsNullOrEmpty(id))
                 return SocketManager.EConfigResult.Invalid;
-            if (instance.game == id)
+            if (Instance.game == id)
                 return SocketManager.EConfigResult.Handled;
-            instance.SetGame(id);
+            Instance.SetGame(id);
             return SocketManager.EConfigResult.Applied;
-        }, () => instance && instance.game != null ? (JToken)instance.game : JValue.CreateNull(), order: 2);
+        }, () => Instance && Instance.game != null ? (JToken)Instance.game : JValue.CreateNull(), order: 2);
         // 명세 10 w11a·w12a: id 문자열 또는 null(맨손). config.json에는 저장하지 않는다(Handled).
         // 같은 config.set의 sub_weapon이 맞으면 함께 적용하고, 없으면 보조무기 없음
         SocketManager.RegisterConfigKey("weapon", value =>
         {
-            if (!instance)
+            if (!Instance)
                 return NoManager(nameof(CharacterSwitcher), "weapon");
-            if (!instance.currentObject)
+            if (!Instance.currentObject)
             {
                 SocketManager.Report("warn", "[설정] 캐릭터가 없어 weapon을 처리하지 못함");
                 return SocketManager.EConfigResult.Handled;
             }
-            if (!instance.TryParseWeapon(value, false, out int weapon))
+            if (!Instance.TryParseWeapon(value, false, out int weapon))
                 return SocketManager.EConfigResult.Invalid;
             int sub = 0;
             JToken subToken = SocketManager.CurrentConfigSet?["sub_weapon"];
-            if (subToken != null && !instance.TryParseWeapon(subToken, true, out sub))
+            if (subToken != null && !Instance.TryParseWeapon(subToken, true, out sub))
                 sub = 0; // 틀린 sub_weapon은 sub_weapon 처리기가 알린다
-            return instance.SetWeapon(weapon, sub) ? SocketManager.EConfigResult.Handled : SocketManager.EConfigResult.Invalid;
+            return Instance.SetWeapon(weapon, sub) ? SocketManager.EConfigResult.Handled : SocketManager.EConfigResult.Invalid;
         }, () =>
         {
-            if (!instance || !instance.currentObject)
+            if (!Instance || !Instance.currentObject)
                 return null;
-            string id = instance.currentPreset.GetWeaponId(instance.currentWeapon);
+            string id = Instance.currentPreset.GetWeaponId(Instance.currentWeapon);
             return id != null ? (JToken)id : JValue.CreateNull();
         }, order: SocketManager.WeaponConfigOrder);
         SocketManager.RegisterConfigKey("sub_weapon", value =>
         {
-            if (!instance)
+            if (!Instance)
                 return NoManager(nameof(CharacterSwitcher), "sub_weapon");
-            if (!instance.currentObject)
+            if (!Instance.currentObject)
             {
                 SocketManager.Report("warn", "[설정] 캐릭터가 없어 sub_weapon을 처리하지 못함");
                 return SocketManager.EConfigResult.Handled;
             }
             JToken weaponToken = SocketManager.CurrentConfigSet?["weapon"];
-            if (weaponToken != null && !instance.TryParseWeapon(weaponToken, false, out _))
+            if (weaponToken != null && !Instance.TryParseWeapon(weaponToken, false, out _))
                 return SocketManager.EConfigResult.Handled; // weapon이 틀리면 sub_weapon도 적용하지 않는다
-            if (!instance.TryParseWeapon(value, true, out int sub))
+            if (!Instance.TryParseWeapon(value, true, out int sub))
                 return SocketManager.EConfigResult.Invalid;
             if (weaponToken != null)
                 return SocketManager.EConfigResult.Handled; // weapon 처리기가 함께 적용했다
-            return instance.SetWeapon(instance.currentWeapon, sub) ? SocketManager.EConfigResult.Handled : SocketManager.EConfigResult.Invalid;
+            return Instance.SetWeapon(Instance.currentWeapon, sub) ? SocketManager.EConfigResult.Handled : SocketManager.EConfigResult.Invalid;
         }, () =>
         {
-            if (!instance || !instance.currentObject)
+            if (!Instance || !Instance.currentObject)
                 return null;
-            string id = instance.currentPreset.GetWeaponId(instance.currentSub);
+            string id = Instance.currentPreset.GetWeaponId(Instance.currentSub);
             return id != null ? (JToken)id : JValue.CreateNull();
         }, order: SocketManager.SubWeaponConfigOrder);
     }
