@@ -2,9 +2,9 @@
 
 ## 현재 진행 (갱신: 2026-12-08)
 - 진행 중: 없음
-- 마지막 완료: Char-47(`CharacterManager` 이름 변경), Char-49 `612ebd6`(손가락 굽힘 배율, 실행 확인 전)
+- 마지막 완료: Char-47(`CharacterManager` 이름 변경), Char-49 `612ebd6`(손가락 굽힘 배율, 기본 1로 둠)
 - 대기: 없음
-- 다음: 주먹 배율 확인(plan_review 0-16) 결과로 기본값 정하기, 그 뒤 security·push. qa(2026-12-08)는 높음·중간 결함 없음
+- 다음: `CharacterManager` 실행 확인(plan_review 0-30), 그 뒤 security·push. qa(2026-12-08)는 높음·중간 결함 없음
 
 ## 영역
 Net(연결), Data(수신 데이터), Char(캐릭터 적용, 테스트 구현), Space(공간), Doc(문서), Fix(명세 밖 버그), QA(검증 도구) / 다음 번호: Net-10, Data-9, Char-50, Space-2, Doc-10, Fix-14, QA-2
