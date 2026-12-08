@@ -91,6 +91,9 @@ public class HumanoidCharacter : MonoBehaviour
         return part;
     }
 
+    // 체크를 끈 부위는 없는 것으로 본다(명세 02 m26a). 플레이 중에도 바로 반영
+    private static bool IsOn(Behaviour part) => part && part.enabled;
+
     private void OnDestroy()
     {
         if (BodyReceiveManager.Instance)
@@ -134,7 +137,7 @@ public class HumanoidCharacter : MonoBehaviour
 
     public void Recenter()
     {
-        if (!root)
+        if (!IsOn(root))
         {
             ReportUnused("루트 위치 기준 저장을");
             return;
@@ -144,7 +147,7 @@ public class HumanoidCharacter : MonoBehaviour
 
     public void RecenterHead()
     {
-        if (!head)
+        if (!IsOn(head))
         {
             ReportUnused("머리 정면 보정을");
             return;
@@ -154,7 +157,7 @@ public class HumanoidCharacter : MonoBehaviour
 
     public void RecenterBody()
     {
-        if (!body)
+        if (!IsOn(body))
         {
             ReportUnused("몸 정면 보정을");
             return;
@@ -209,12 +212,10 @@ public class HumanoidCharacter : MonoBehaviour
     // 명세 08 c14: 전역 값은 호출한 쪽이 이미 바꿨다. 지금 캐릭터에 루트가 있으면 반영한다
     private void ApplyRootLocked(bool value)
     {
-        if (!root)
-        {
+        if (root)
+            root.Locked = value;
+        if (!IsOn(root))
             ReportUnused("루트 고정을");
-            return;
-        }
-        root.Locked = value;
     }
 
     private void OnEnable()
@@ -242,28 +243,28 @@ public class HumanoidCharacter : MonoBehaviour
         Quaternion space = transform.rotation;
         bool bodyLost = IsBodyLost();
 
-        if (root)
+        if (IsOn(root))
             root.Apply(space);
 
         if (characterMode == ECharacterMode.tracking) // game은 Body 트래킹 계산을 하지 않는다(명세 06 a6)
         {
             // 상체를 팔보다 먼저 돌린다. 팔은 상체의 자식이라, 팔을 먼저 놓고 상체를 돌리면 팔이 한 번 더 돌아간다.
-            if (body)
+            if (IsOn(body))
                 body.ApplySpine(space, bodyLost);
-            if (head)
+            if (IsOn(head))
                 head.Apply(space);
-            if (body)
+            if (IsOn(body))
                 body.ApplyArms(space, bodyLost); // 손·손가락 포함
         }
-        else if (head)
+        else if (IsOn(head))
             head.Apply(space);
 
         // 받치는 손은 game만, 에임(GameInputMotion, 순서 -10) 뒤·트위스트 앞(명세 10 w23·w25)
-        if (body && characterMode == ECharacterMode.game)
+        if (IsOn(body) && characterMode == ECharacterMode.game)
             body.ApplySupportHand();
 
         // 손 자세가 정해진 뒤, 모드와 관계없이(명세 02 m17)
-        if (body)
+        if (IsOn(body))
             body.ApplyTwist();
     }
 

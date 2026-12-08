@@ -24,6 +24,7 @@ public class HumanoidRoot : MonoBehaviour
     private Vector3 rootMoveVelocity; // SmoothDamp 내부 속도
 
     private HumanoidBody body;
+    private bool BodyOn => body && body.enabled; // 명세 02 m26a
     private bool lockRoot = true; // 루트 이동 막기(xyz 전체). 매니저가 켜기 전에 전역 값을 넣는다(명세 08 c14)
 
     public bool Locked
@@ -88,8 +89,8 @@ public class HumanoidRoot : MonoBehaviour
         if (!frame.RootValid)
             return;
 
-        bool useFilter = body && (body.UseFilter || body.UseRootFilter);
-        rootPos = body
+        bool useFilter = BodyOn && (body.UseFilter || body.UseRootFilter);
+        rootPos = BodyOn
             ? rootFilter.Filter(frame.Root, frame.TimestampMs, useFilter, body.MinCutoff, body.Beta)
             : frame.Root;
         hasRoot = true;
@@ -125,7 +126,7 @@ public class HumanoidRoot : MonoBehaviour
         if (!lockRoot && (!hasRoot || needOrigin))
             return;
 
-        Quaternion frontInv = body ? body.FrontInv : Quaternion.identity;
+        Quaternion frontInv = BodyOn ? body.FrontInv : Quaternion.identity;
         Vector3 move = lockRoot ? Vector3.zero : Vector3.Scale(frontInv * (rootPos - rootOrigin), rootScale);
 
         // 목표에서 rootDeadZone 넘게 벗어날 때만 목표를 옮기고, 실제 위치는 목표를 천천히 따라간다.

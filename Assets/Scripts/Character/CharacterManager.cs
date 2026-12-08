@@ -216,7 +216,7 @@ public class CharacterManager : SingletonMonoBehaviour<CharacterManager>
         return number >= 1 && (isSub ? currentPreset.IsSubUsable(number) : currentPreset.IsMainUsable(number));
     }
 
-    // 명세 08 c11·c13: 값은 저장값, 없으면 에셋 기본값
+    // 명세 08 c11·c13: 키 목록은 저장값, 없으면 빈 목록
     private void Configure(GameObject obj, CharacterPreset preset, ECharacterMode mode)
     {
         MotionProfile profile = preset.GetMotion(mode);
@@ -245,21 +245,18 @@ public class CharacterManager : SingletonMonoBehaviour<CharacterManager>
             Debug.LogWarning($"[캐릭터] {preset.Id}: 모델 루트에 GameInputMotion이 없어 게임 입력(이동·동작·구성 키)을 받지 않습니다.");
             return;
         }
-        LoadKeys(preset, profile, game, out var actions, out var setKeys, out var moveKeys);
+        LoadKeys(preset, game, out var actions, out var setKeys, out var moveKeys);
         motion.Configure(preset, mode, actions, setKeys, moveKeys);
     }
 
-    // (프리셋, 게임)의 키 목록 3종. 게임이 있는데 저장값이 없으면 빈 목록, 게임이 없으면 profile 기본(c17)
-    private void LoadKeys(CharacterPreset preset, MotionProfile profile, string game, out GameInputMotion.ActionEntry[] actions,
+    // (프리셋, 게임)의 키 목록 3종. 저장값이 없으면 빈 목록(c17)
+    private void LoadKeys(CharacterPreset preset, string game, out GameInputMotion.ActionEntry[] actions,
         out GameInputMotion.SetKeyEntry[] setKeys, out GameInputMotion.MoveKeyMap moveKeys)
     {
-        bool hasGame = game != null;
-        actions = LoadSaved<GameInputMotion.ActionEntry[]>(preset.Id, game, "action_keys", GameInputMotion.TryParseActions,
-            hasGame ? new GameInputMotion.ActionEntry[0] : profile.Actions);
-        setKeys = LoadSaved<GameInputMotion.SetKeyEntry[]>(preset.Id, game, "set_keys", GameInputMotion.TryParseSetKeys,
-            hasGame ? new GameInputMotion.SetKeyEntry[0] : profile.SetKeys);
+        actions = LoadSaved<GameInputMotion.ActionEntry[]>(preset.Id, game, "action_keys", GameInputMotion.TryParseActions, new GameInputMotion.ActionEntry[0]);
+        setKeys = LoadSaved<GameInputMotion.SetKeyEntry[]>(preset.Id, game, "set_keys", GameInputMotion.TryParseSetKeys, new GameInputMotion.SetKeyEntry[0]);
         moveKeys = LoadSaved<GameInputMotion.MoveKeyMap>(preset.Id, game, "move_keys", GameInputMotion.TryParseMoveKeys,
-            hasGame ? new GameInputMotion.MoveKeyMap { forward = new int[0], back = new int[0], left = new int[0], right = new int[0] } : profile.MoveKeys);
+            new GameInputMotion.MoveKeyMap { forward = new int[0], back = new int[0], left = new int[0], right = new int[0] });
     }
 
     // 저장값이 없으면 기본값, 형식이 틀리면 그 키만 기본값(c16·c17). 시작 때는 컨트롤러가 연결 전이라 Unity 로그만 쓴다
@@ -415,7 +412,7 @@ public class CharacterManager : SingletonMonoBehaviour<CharacterManager>
         FileIOManager.SetLastGame(id);
         if (!currentMotion)
             return;
-        LoadKeys(currentPreset, currentPreset.GetMotion(currentMode), game, out var actions, out var setKeys, out var moveKeys);
+        LoadKeys(currentPreset, game, out var actions, out var setKeys, out var moveKeys);
         currentMotion.SetSetKeys(setKeys);
         if (currentMode != ECharacterMode.game)
             return;

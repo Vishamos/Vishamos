@@ -38,7 +38,7 @@ public class GameInputMotion : MonoBehaviour
     [Header("동작 (a32∼a34)")]
     [SerializeField] [Min(0f)] private float actionFade = 0.15f; // 전환·레이어 가중치 변화 시간(초)
 
-    // 아래 값은 에셋·저장값을 매니저가 켜기 전에 넣는다(명세 08 c11). 인스펙터 항목이 아니다
+    // 아래 값은 저장값을 매니저가 켜기 전에 넣는다(명세 08 c11). 인스펙터 항목이 아니다
     private MoveKeyMap moveKeys;
     private ActionEntry[] actions = new ActionEntry[0];
     private ECharacterMode mode;
@@ -48,77 +48,51 @@ public class GameInputMotion : MonoBehaviour
     public enum EActionInput { key, mouse, detect }
     public enum EActionType { once, hold }
 
-    // 명세 06 a42. Unity 직렬화는 null 문자열을 못 담으므로 null 여부를 따로 둔다
-    [System.Serializable]
+    // 명세 06 a42. valueIsNull·fromIsNull = 감지 없음(null)
     public struct DetectInput
     {
-        [Tooltip("감지 묶음 이름. 컨트롤러 preset의 감지 항목 이름과 같게(예: Equip)")]
         public string group;
-        [Tooltip("묶음 값이 이 값으로 바뀐 순간이 '눌림', 다른 값으로 바뀐 순간이 '뗌'(예: EquipSword)")]
         public string value;
-        [Tooltip("켜면 '감지 없음(null)'으로 바뀐 순간을 눌림으로 본다. 이때 value는 쓰지 않는다")]
         public bool valueIsNull;
-        [Tooltip("켜면 직전 값이 from일 때만 눌림으로 본다. 끄면 직전 값을 보지 않는다")]
         public bool useFrom;
-        [Tooltip("눌림으로 볼 직전 값(예: Ready)")]
         public string from;
-        [Tooltip("켜면 직전 값이 '감지 없음(null)'일 때만 눌림으로 본다")]
         public bool fromIsNull;
 
         public string Value => valueIsNull ? null : value;
         public string From => fromIsNull ? null : from;
     }
 
-    [System.Serializable]
     public struct MoveKeyMap
     {
-        [Tooltip(MoveTip)]
         public int[] forward;
-        [Tooltip(MoveTip)]
         public int[] back;
-        [Tooltip(MoveTip)]
         public int[] left;
-        [Tooltip(MoveTip)]
         public int[] right;
     }
 
-    [System.Serializable]
     public struct ActionEntry
     {
-        [Tooltip(InputTip)]
         public EActionInput input;
-        [Tooltip(CodeTip)]
         public int code;
         public DetectInput detect;
-        [Tooltip("동작 상태가 있는 Animator 레이어 이름(예: Base Layer, Action). Base가 아닌 레이어는 동작 중에만 가중치를 1로 올린다")]
         public string layer;
-        [Tooltip("그 레이어에서 재생할 상태 이름(예: Once1). 하위 상태 머신 안이면 Sub.Once1처럼 경로로")]
         public string state;
-        [Tooltip("once = 한 번 재생하고 끝나면 원래 상태로. hold = 누르는 동안 유지하고 떼면 원래 상태로")]
         public EActionType type;
     }
 
-    [System.Serializable]
     public struct SetKeyEntry
     {
-        [Tooltip(InputTip)]
         public EActionInput input;
-        [Tooltip(CodeTip)]
         public int code;
         public DetectInput detect;
-        [Tooltip("바꿀 구성 번호(주무기 번호). 0 = 기본 Controller(맨손), 1 이상 = CharacterPreset weapons 순서(1이 첫 항목). 보조무기는 없음")]
         public int set;
 
-        // 컨트롤러가 "weapon" 형식(무기 id 또는 null = 맨손)으로 보낸 항목. 받은 형식 그대로 답하려고 둔다(명세 10 w11c). 저장 에셋에는 없다
-        [System.NonSerialized] public bool byName;
-        [System.NonSerialized] public string weapon;
-        [System.NonSerialized] public bool hasSubKey; // sub_weapon 키가 있었음
-        [System.NonSerialized] public string subWeapon; // null = 보조무기 없음
+        // 컨트롤러가 "weapon" 형식(무기 id 또는 null = 맨손)으로 보낸 항목. 받은 형식 그대로 답하려고 둔다(명세 10 w11c).
+        public bool byName;
+        public string weapon;
+        public bool hasSubKey; // sub_weapon 키가 있었음
+        public string subWeapon; // null = 보조무기 없음
     }
-
-    private const string InputTip = "key = 게임컴 키보드, mouse = 게임컴 마우스 버튼, detect = 컨트롤러 화면 감지 값";
-    private const string CodeTip = "key: Windows 가상 키 코드(예: W 87, 1 49, Space 32). mouse: 1 왼쪽, 2 오른쪽, 3 가운데, 4·5 옆 버튼";
-    private const string MoveTip = "이 방향으로 걷는 키의 Windows 가상 키 코드 목록(예: W 87, ↑ 38). 비우면 이 방향은 쓰지 않는다";
 
     [System.Serializable]
     private struct AimBone
