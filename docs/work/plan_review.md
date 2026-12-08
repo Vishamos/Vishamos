@@ -52,11 +52,6 @@
 - 할 일: Silhouette/Normal 머티리얼을 번갈아 적용하기
 - 볼 것: 림이 보이는지, 어느 쪽이 나은지
 
-**0-30 `CharacterManager` 이름 변경 확인** (Char-47)
-- 볼 것:
-  - `CharacterManager.prefab`의 `presets`·`spawnPoint`·`startCharacter`가 그대로인지
-  - 플레이에서 캐릭터가 뜨는지
-
 ### 4. 때가 되면
 
 **0-31 마이크 뽑기** (립싱크 Char-2 때)
