@@ -25,19 +25,6 @@
   - 찡그릴 때 주름이 나오는지
   - 눈동자가 시선을 따르는지
 
-**0-34 목 옆으로 밀기** (명세 02 m15∼m15c)
-- 할 일:
-  1. `Vishamos_Default_Track`의 `Neck Shift Weight`를 1, `Neck Shift Max Angle`을 30, `Neck Shift Tilt Length`를 0.15로 되돌리기
-  2. 몸과 얼굴이 모두 잡힌 상태에서 바로 앉아 F8(누르기 전에는 목이 밀리지 않음)
-  3. 고개를 세운 채 목만 좌우로 밀기
-  4. 상체만 좌우로 옮기기
-  5. 고개만 좌우로 돌리기
-  6. 고개만 갸웃하기
-- 볼 것:
-  - 3에서 같은 쪽으로 충분히 밀리고 머리는 서 있는지
-  - 4∼6에서 목이 따로 밀리지 않는지
-- 조절: 3은 `Neck Shift Weight`(0이면 끔), 4는 `Neck Shift Body Weight`·`Neck Shift Smooth Time`, 5는 `Neck Shift Turn Length`, 6은 `Neck Shift Tilt Length`
-
 ### 2. 때가 되면
 
 **0-27 감지 키** (화면 감지로 무기·동작을 바꾸게 되면, 명세 07 4.5p)
