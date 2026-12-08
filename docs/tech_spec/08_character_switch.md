@@ -61,8 +61,8 @@
 | 항목 | 상태 | 커밋 |
 |---|---|---|
 | c1·c3·c5·c7·c10·c11 프리셋 구조(`CharacterPreset`·`MotionProfile` 에셋, `CharacterManager` `presets`·`spawnPoint`·`startCharacter`, 꺼 둔 임시 부모에 만들어 값 주입 뒤 `spawnPoint` 아래로 옮겨 켬) | 구현(컴파일 확인, 실행 미확인). 회전은 `spawnPoint` 회전 × 프리팹 루트 회전. 같은 id는 아무것도 안 함. `MotionProfile.controller`가 비면 프리팹 Controller. 무기 목록·조회는 `CharacterPreset`, 옛 `motion` 칸은 `animatorMotion`이 이어받음 | `b2a9559`, `3413fe3` |
-| c4·c12∼c16 저장(`LastCharacter`·`RootLocked`·`Characters`, F10 포함) | 구현(컴파일 확인, 실행 미확인). `FileIOManager`가 모르는 키를 보존하며 다시 씀(`Outfits`는 읽지 않고 보존) | `2ea3f34` |
-| c6 의상 | 미구현(Char-23 보류) | - |
+| c4·c12∼c16 저장(`LastCharacter`·`RootLocked`·`Characters`, F10 포함) | 구현(컴파일 확인, 실행 미확인). `FileIOManager`가 모르는 키를 보존하며 다시 씀 | `2ea3f34` |
+| c6∼c6b 의상(`outfits`, `outfit` 키, `Outfits` 저장) | 구현(컴파일 확인, 실행 미확인) | `0a0f229` |
 | c17 게임별 키 목록(`game`, `CharacterGames`·`LastGame`) | 구현(컴파일 확인, 실행 미확인). 처리 순서는 `RegisterConfigKey`의 `order`(character 0, motion 1, game 2, 목록 3 … space_pose 7) | `fe35dc6` |
 | c18∼c19 캐릭터 목록(`characters.get`, 동작 이름 자동 모으기) | 구현(컴파일 확인, 실행 미확인). `MotionProfileCollector`(Editor)가 플레이 진입·빌드 직전에 `CharacterPreset`마다 모음 | `fc698f6`, `3413fe3` |
 | c20 움직임(`motion`, `LastMotion`) | 구현. 2026-12-08 사용자 확인: 트래킹 ↔ 애니메이터 전환. 다시 켰을 때 유지는 미확인. `character`만 받아 움직임이 바뀐 때도 `LastMotion`을 저장 | `3413fe3` |
