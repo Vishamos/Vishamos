@@ -8,18 +8,20 @@
 
 ### 1. Body 트래킹만 켜고
 
-**0-16 손가락 꼬임·꺾임** (먼저. `b49a96d`, 명세 02 m21·m38)
-- 준비: `Vishamos_Default_Track`의 `fingerMinSeg`·`fingerTipMinSeg`를 0으로 둔다
-- 할 일:
+**0-16 손가락 관절 제한** (먼저. `b01bbc1`, 명세 02 m21·m38·m39)
+- 준비: `Vishamos_Default_Track`의 `fingerHinge`가 켜져 있고 `fingerMinSeg`·`fingerTipMinSeg`가 0인지 보기
+- 할 일(왼손·오른손 모두):
   1. 편 손(손등·손바닥)
   2. 엄지·검지·새끼만 편 손
   3. 폈다가 천천히 쥐기
   4. 주먹을 카메라 쪽으로 내밀기
+  5. 2번 손 모양에서 `fingerHinge`를 껐다 켜며 비교
 - 볼 것:
-  - 편 손가락이 꺾이지 않는지
-  - 쥘수록 마디가 축 둘레로 꼬이지 않는지
-  - 카메라 쪽 주먹이 찌그러지는지(찌그러지면 마디 길이 실측으로 m38을 다시 정함)
-  - 편 손부터 꼬여 있으면 알려 주기(손목 회전·Body 수신값을 따로 봄)
+  - 손바닥 쪽으로 굽는지(손등 쪽으로 굽으면 바로 끄고 알리기)
+  - 마디가 옆으로 휘거나 뒤로 꺾이지 않는지
+  - 쥘 때 갑자기 펴지거나 튀지 않는지
+  - 손가락이 너무 모이면 `fingerSpread`를 올려 보기
+  - 엄지도 제한할지
 
 **0-14 팔 IK 반대편 손** (명세 02 m30c)
 - 할 일: 가슴 높이에서 손을 반대편으로 넘기기
@@ -69,7 +71,7 @@
 1. 플레이를 끄고 씬·프리팹을 저장하기
 2. Project 창에서 `Assets/Scripts/Character/CharacterSwitcher.cs`를 `CharacterManager`로 이름 바꾸기
 3. 씬·프리팹을 저장하지 말고 Claude에게 알리기(클래스 이름과 참조를 바꿈)
-4. 컴파일이 끝나면 `CharacterSwitcher.prefab`의 `presets`·`spawnPoint`·`startCharacter`가 그대로인지, 플레이에서 캐릭터가 뜨는지 보기
+4. 컴파일이 끝나면 `CharacterManager.prefab`의 `presets`·`spawnPoint`·`startCharacter`가 그대로인지, 플레이에서 캐릭터가 뜨는지 보기
 
 ### 4. 때가 되면
 
