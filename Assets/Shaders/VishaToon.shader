@@ -14,6 +14,7 @@ Shader "Vishamos/Toon"
         [Header(Outline)]
         _OutlineColor ("Outline Color", Color) = (0.1, 0.08, 0.12, 1)
         _OutlineWidth ("Outline Width", Range(0, 10)) = 1
+        _OutlineDepthOffset ("Outline Depth Offset m", Range(0, 0.1)) = 0.02
 
         [Header(Rim)]
         _RimColor ("Rim Color (A = Strength)", Color) = (1, 1, 1, 0.5)
@@ -45,6 +46,7 @@ Shader "Vishamos/Toon"
             half _AmbientStrength;
             half4 _OutlineColor;
             float _OutlineWidth;
+            float _OutlineDepthOffset;
             half4 _RimColor;
             half _RimWidth;
             half _RimSoftness;
@@ -111,7 +113,7 @@ Shader "Vishamos/Toon"
             half SilhouetteRimMask(float2 pixelPosition, float3 positionWS, half3 normalWS)
             {
                 float3 normalVS = TransformWorldToViewDir(normalWS);
-                float2 directionCS = mul((float2x2)UNITY_MATRIX_P, normalVS.xy);
+                float2 directionCS = mul((float2x2)UNITY_MATRIX_P, normalVS.xy) * _ScreenParams.xy;
             #if UNITY_UV_STARTS_AT_TOP
                 directionCS.y = -directionCS.y;
             #endif
@@ -209,6 +211,12 @@ Shader "Vishamos/Toon"
                 float cameraDistance = min(length(GetCameraPositionWS() - positionWS), OutlineMaxDistance);
                 positionWS += normalWS * (_OutlineWidth * OutlineScale * cameraDistance);
                 output.positionCS = TransformWorldToHClip(positionWS);
+
+                // 명세 05 §3d. 화면 위치는 그대로 두고 깊이만 민다
+                float3 positionVS = TransformWorldToView(positionWS);
+                positionVS.z -= _OutlineDepthOffset;
+                float4 pushedCS = TransformWViewToHClip(positionVS);
+                output.positionCS.z = pushedCS.z / pushedCS.w * output.positionCS.w;
                 return output;
             }
 
