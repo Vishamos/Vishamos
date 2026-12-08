@@ -3,13 +3,13 @@ using System.Collections.Generic;
 using Newtonsoft.Json.Linq;
 using UnityEngine;
 
-// 컨트롤러 키 character·motion으로 화면의 캐릭터와 움직임을 바꾸고, 캐릭터 설정을 저장한다. 명세 08 c1·c3∼c5·c7·c10∼c20, 01 §3.6n·3.6t·3.6u·3.6x.
+// 컨트롤러 키 character·motion·outfit으로 화면의 캐릭터·움직임·의상을 바꾸고, 캐릭터 설정을 저장한다. 명세 08 c1·c3∼c7·c10∼c20, 01 §3.6n·3.6q·3.6t·3.6u·3.6x.
 // 배치: 씬에 하나. 방송 화면에 아무것도 띄우지 않는다(안전 규칙 1).
 public class CharacterManager : SingletonMonoBehaviour<CharacterManager>
 {
     private delegate bool TryParse<T>(JToken value, out T result);
 
-    [Tooltip("컨트롤러가 고를 수 있는 캐릭터. id·model이 비었거나 움직임이 하나도 없는 프리셋은 목록에서 빠진다(characters.get에도 안 나옴)")]
+    [Tooltip("컨트롤러가 고를 수 있는 캐릭터. id가 비었거나 쓸 수 있는 의상·움직임이 하나도 없는 프리셋은 목록에서 빠진다(characters.get에도 안 나옴)")]
     [SerializeField] private CharacterPreset[] presets = new CharacterPreset[0];
     [Tooltip("처음 띄울 캐릭터의 프리셋 id(컨트롤러 character 값과 같은 문자열). 저장된 마지막 캐릭터가 있으면 그것이 먼저. 비면 목록 첫 항목")]
     [SerializeField] private string startCharacter;
@@ -18,6 +18,7 @@ public class CharacterManager : SingletonMonoBehaviour<CharacterManager>
     private GameObject holder; // 꺼 둔 임시 부모. 여기서 값을 넣은 뒤 spawnPoint로 옮겨야 컴포넌트가 값을 받은 채 초기화된다(c11)
     private GameObject currentObject;
     private CharacterPreset currentPreset;
+    private CharacterPreset.Outfit currentOutfit;
     private ECharacterMode currentMode; // 지금 움직임(c20)
     private bool rootLocked = true; // 전역 값(c14)
     private string game; // 전역 값(c17). null이면 게임 지정 없음
@@ -38,7 +39,10 @@ public class CharacterManager : SingletonMonoBehaviour<CharacterManager>
         WarnDuplicateIds();
         foreach (CharacterPreset preset in presets)
             if (preset)
+            {
                 preset.WarnMotionMode();
+                preset.WarnDuplicateOutfits();
+            }
 
         int index = -1;
         string saved = FileIOManager.LastCharacter;
@@ -58,10 +62,10 @@ public class CharacterManager : SingletonMonoBehaviour<CharacterManager>
             index = FirstValid();
         if (index < 0)
         {
-            Debug.LogWarning("[캐릭터] 사용할 수 있는 CharacterPreset(id·모델·움직임 하나 이상)이 목록에 없습니다.");
+            Debug.LogWarning("[캐릭터] 사용할 수 있는 CharacterPreset(id, 의상·움직임 하나 이상)이 목록에 없습니다.");
             return;
         }
-        Spawn(presets[index], PickMode(presets[index], SavedMode()));
+        Spawn(presets[index], PickOutfit(presets[index], null), PickMode(presets[index], SavedMode()));
     }
 
     private static string MotionName(ECharacterMode mode) => mode == ECharacterMode.game ? "animator" : "tracking";
@@ -84,6 +88,17 @@ public class CharacterManager : SingletonMonoBehaviour<CharacterManager>
             return wanted;
         return wanted == ECharacterMode.game ? ECharacterMode.tracking : ECharacterMode.game;
     }
+
+    // 요청한 의상 → 지금 의상과 같은 id → 저장값 → 첫 항목(c6b)
+    private CharacterPreset.Outfit PickOutfit(CharacterPreset preset, string wanted)
+    {
+        return preset.FindOutfit(wanted)
+            ?? preset.FindOutfit(currentOutfit?.Id)
+            ?? preset.FindOutfit(FileIOManager.GetOutfit(preset.Id))
+            ?? preset.FirstOutfit();
+    }
+
+    private static string RequestedOutfit() => SocketManager.AsString(SocketManager.CurrentConfigSet?["outfit"]);
 
     private void WarnDuplicateIds()
     {
@@ -113,7 +128,7 @@ public class CharacterManager : SingletonMonoBehaviour<CharacterManager>
     }
 
     // 컴포넌트가 초기화되기 전(꺼 둔 부모 아래)에 에셋·저장값을 넣고 spawnPoint 아래로 옮겨 켠다(c3·c11)
-    private void Spawn(CharacterPreset preset, ECharacterMode mode)
+    private void Spawn(CharacterPreset preset, CharacterPreset.Outfit outfit, ECharacterMode mode)
     {
         if (!holder)
         {
@@ -122,7 +137,7 @@ public class CharacterManager : SingletonMonoBehaviour<CharacterManager>
             holder.transform.SetParent(transform, false);
         }
 
-        GameObject obj = Instantiate(preset.Model, holder.transform);
+        GameObject obj = Instantiate(outfit.Model, holder.transform);
         Configure(obj, preset, mode);
 
         Transform t = obj.transform;
@@ -130,18 +145,19 @@ public class CharacterManager : SingletonMonoBehaviour<CharacterManager>
         if (SpaceManager.TryGetCharacterPose(out Vector3 position, out Quaternion rotation))
         {
             // 공간 기준점(명세 09 s7). 꺼 둔 부모 아래에서 월드 위치를 정한 뒤 옮긴다
-            t.SetPositionAndRotation(position, rotation * preset.Model.transform.rotation);
+            t.SetPositionAndRotation(position, rotation * outfit.Model.transform.rotation);
             t.SetParent(parent, true);
         }
         else
         {
             t.localPosition = Vector3.zero;
-            t.localRotation = preset.Model.transform.rotation; // 프리팹 자신의 방향(예: y 180°)은 spawnPoint 기준으로 유지
+            t.localRotation = outfit.Model.transform.rotation; // 프리팹 자신의 방향(예: y 180°)은 spawnPoint 기준으로 유지
             t.SetParent(parent, false);
         }
 
         currentObject = obj;
         currentPreset = preset;
+        currentOutfit = outfit;
         currentMode = mode;
         currentWeapon = 0;
         currentSub = 0;
@@ -280,15 +296,15 @@ public class CharacterManager : SingletonMonoBehaviour<CharacterManager>
         CharacterPreset preset = presets[index];
         if (!TryParseMotion(motion, out ECharacterMode mode) || !preset.Supports(mode))
             mode = PickMode(preset, currentPreset ? currentMode : SavedMode());
-        Switch(preset, mode);
+        Switch(preset, PickOutfit(preset, RequestedOutfit()), mode);
         changed = true;
         return true;
     }
 
     // 지금 캐릭터를 없애고 새로 만든다(c3)
-    private void Switch(CharacterPreset preset, ECharacterMode mode)
+    private void Switch(CharacterPreset preset, CharacterPreset.Outfit outfit, ECharacterMode mode)
     {
-        string oldLabel = currentPreset ? $"{currentPreset.Id}({MotionName(currentMode)})" : null;
+        string oldLabel = currentPreset ? CurrentLabel() : null;
         long start = System.Diagnostics.Stopwatch.GetTimestamp();
         if (currentObject)
         {
@@ -296,11 +312,23 @@ public class CharacterManager : SingletonMonoBehaviour<CharacterManager>
             currentObject.SetActive(false);
             Destroy(currentObject);
         }
-        Spawn(preset, mode);
+        Spawn(preset, outfit, mode);
         float spawnMs = (System.Diagnostics.Stopwatch.GetTimestamp() - start) * 1000f / System.Diagnostics.Stopwatch.Frequency;
         FileIOManager.SetLastCharacter(preset.Id);
         FileIOManager.SetLastMotion(MotionName(mode));
-        StartCoroutine(LogSwitch(oldLabel, $"{preset.Id}({MotionName(mode)})", spawnMs));
+        FileIOManager.SetOutfit(preset.Id, outfit.Id);
+        StartCoroutine(LogSwitch(oldLabel, CurrentLabel(), spawnMs));
+    }
+
+    private string CurrentLabel() => $"{currentPreset.Id}/{currentOutfit.Id}({MotionName(currentMode)})";
+
+    // 의상만 바꾸면 무기를 유지한다(c6a)
+    private void SwitchOutfit(CharacterPreset.Outfit outfit)
+    {
+        int weapon = currentWeapon;
+        int sub = currentSub;
+        Switch(currentPreset, outfit, currentMode);
+        SetWeapon(weapon, sub);
     }
 
     // 교체 프레임(Destroy 포함)과 다음 프레임(새 캐릭터 Start 포함)의 길이를 함께 남긴다(c7)
@@ -319,7 +347,7 @@ public class CharacterManager : SingletonMonoBehaviour<CharacterManager>
         if (!Instance || !Instance.currentObject || !Instance.currentPreset)
             return;
         if (SpaceManager.TryGetCharacterPose(out Vector3 position, out Quaternion rotation))
-            Instance.currentObject.transform.SetPositionAndRotation(position, rotation * Instance.currentPreset.Model.transform.rotation);
+            Instance.currentObject.transform.SetPositionAndRotation(position, rotation * Instance.currentOutfit.Model.transform.rotation);
     }
 
     // 명세 08 c13·c14. 값만 바꾸고 파일은 config.set 처리 뒤 SocketManager가 쓴다. save는 F10처럼 config.set 밖에서 바뀔 때
@@ -390,11 +418,15 @@ public class CharacterManager : SingletonMonoBehaviour<CharacterManager>
                     ["actions"] = actions,
                 });
             }
+            var outfits = new JArray();
+            foreach (CharacterPreset.Outfit outfit in preset.Outfits)
+                if (preset.FindOutfit(outfit.Id) == outfit)
+                    outfits.Add(outfit.Id);
             characters.Add(new JObject
             {
                 ["id"] = preset.Id,
                 ["motions"] = motions,
-                ["outfits"] = new JArray(),
+                ["outfits"] = outfits,
                 ["sets"] = sets,
             });
         }
@@ -454,7 +486,7 @@ public class CharacterManager : SingletonMonoBehaviour<CharacterManager>
                 return SocketManager.EConfigResult.Invalid;
             if (mode == Instance.currentMode)
                 return SocketManager.EConfigResult.Handled;
-            Instance.Switch(Instance.currentPreset, mode);
+            Instance.Switch(Instance.currentPreset, Instance.PickOutfit(Instance.currentPreset, RequestedOutfit()), mode);
             return SocketManager.EConfigResult.Applied;
         }, () => Instance && Instance.currentObject ? (JToken)MotionName(Instance.currentMode) : null, order: 1);
         SocketManager.RegisterConfigKey("game", value =>
@@ -470,6 +502,24 @@ public class CharacterManager : SingletonMonoBehaviour<CharacterManager>
             Instance.SetGame(id);
             return SocketManager.EConfigResult.Applied;
         }, () => Instance && Instance.game != null ? (JToken)Instance.game : JValue.CreateNull(), order: 2);
+        // character·motion이 같은 config.set의 outfit을 이미 적용했으면 여기서는 같은 의상이라 아무것도 하지 않는다(c6b)
+        SocketManager.RegisterConfigKey("outfit", value =>
+        {
+            if (!Instance)
+                return NoManager(nameof(CharacterManager), "outfit");
+            if (!Instance.currentObject)
+            {
+                SocketManager.Report("warn", "[설정] 캐릭터가 없어 outfit을 처리하지 못함");
+                return SocketManager.EConfigResult.Handled;
+            }
+            CharacterPreset.Outfit outfit = Instance.currentPreset.FindOutfit(SocketManager.AsString(value));
+            if (outfit == null)
+                return SocketManager.EConfigResult.Invalid;
+            if (outfit == Instance.currentOutfit)
+                return SocketManager.EConfigResult.Handled;
+            Instance.SwitchOutfit(outfit);
+            return SocketManager.EConfigResult.Applied;
+        }, () => Instance && Instance.currentObject ? (JToken)Instance.currentOutfit.Id : null, order: 2);
         // 명세 10 w11a·w12a: id 문자열 또는 null(맨손). config.json에는 저장하지 않는다(Handled).
         // 같은 config.set의 sub_weapon이 맞으면 함께 적용하고, 없으면 보조무기 없음
         SocketManager.RegisterConfigKey("weapon", value =>

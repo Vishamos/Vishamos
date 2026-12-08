@@ -112,6 +112,11 @@ public class FileIOManager : SingletonMonoBehaviour<FileIOManager>
         entry[key] = value.DeepClone();
     }
 
+    public static string GetOutfit(string presetId) =>
+        extra["Outfits"] is JObject all && all[presetId] is JValue { Type: JTokenType.String } v ? (string)v : null;
+
+    public static void SetOutfit(string presetId, string outfitId) => EnsureObject(extra, "Outfits")[presetId] = outfitId;
+
     // 공간 설정 저장(명세 09 s15). 값만 바꾸고 파일은 SaveConfig가 쓴다
     public static string LastSpace =>
         extra["LastSpace"] is JValue { Type: JTokenType.String } v ? (string)v : null;

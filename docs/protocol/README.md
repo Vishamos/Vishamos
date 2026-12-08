@@ -5,7 +5,7 @@ Vishamos(버추얼 캐릭터, 시그니처 11)가 컨트롤러(VishasController,
 - 기준: 기술 명세 [`docs/tech_spec/01_synapse_link.md`](../tech_spec/01_synapse_link.md) §3.1, §3.6. 이 문서는 컨트롤러가 지킬 부분만 옮긴 것이다. 둘이 다르면 명세가 맞고, 이 문서를 고친다.
 - 접속·등록·헤더 `[to, from]`·에러 규칙과 `config.get`·`config.set`·`log`의 `type`·`data` 형식은 VishaSynapse 프로토콜(`Vishamos/VishaSynapse`의 `docs/protocol/README.md`) §5b를 따른다. 이 문서는 Vishamos가 쓰는 키와 동작이다.
 - 상태: 구현됨(2026-11-30), 컨트롤러 연동 실행 확인 전.
-- 갱신: 2026-11-30 (처음 작성, `body_stats` 추가), 2026-12-01 (§2 `upper_mode`·`away`·`stance_keys`), 2026-12-01 (§2 `character`·`action_keys`·`set_keys` 추가, `upper_mode`·`stance_keys` 삭제), 2026-12-02 (§2 `outfit` 추가, warn에 동작 이름·구성 번호 없음, 대화 캐릭터 경고 추가), 2026-12-02 (§1 `detect.state`, §2 `move_keys`·`"input":"detect"`, §2.2 추가), 2026-12-03 (§2 `root_locked`·`character`·`outfit`·`action_keys`·`set_keys`·`move_keys`를 Vishamos가 저장), 2026-12-03 (§2 `game` 추가, 게임 입력 목록을 캐릭터·게임별로 저장, 없는 동작 이름 warn 삭제), 2026-12-03 (§1·§2.3 `characters.get` 추가), 2026-12-05 (§1·§2·§2.4 `space`·`space_pose`·`spaces.get` 추가), 2026-12-05 (§2 `away` 삭제. 자리비움은 Vishamos 자동 판정만), 2026-12-07 (§1·§2.5 `keys.get`·`keys.set` 추가), 2026-12-07 (§2 `weapon` 추가, `set_keys` 항목을 무기 이름으로도 씀, §2.3 `sets`에 `weapon` 추가·`name`이 무기 이름으로 바뀜·대화 캐릭터도 `sets`를 채움), 2026-12-07 (주무기·보조무기: §2 `sub_weapon` 추가, `set_keys` 항목에 `sub_weapon`, §2.3 `sets`에 `slot`·`allow_sub`), 2026-12-07 (§2 `motion` 추가, `set_keys`를 트래킹에서도 받음, §2.3 `mode` 대신 `motions`, §1·§2.6 컨트롤러 `obs.input.key` 추가), 2026-12-08 (§1·§2.5 `keys.get`·`keys.set` 삭제. 절 번호 2.5는 비워 둠), 2026-12-08 (§2 `root_locked`는 캐릭터가 없어도 저장·읽기. 동작은 2026-12-05부터 같음), 2026-12-08 (§3 연결 중 생긴 로그만 보냄. 도착할 수 없던 끊김 이유·재접속 중단·설정 파일 오류를 빼고 설정 저장 실패를 적음. 동작은 같음)
+- 갱신: 2026-11-30 (처음 작성, `body_stats` 추가), 2026-12-01 (§2 `upper_mode`·`away`·`stance_keys`), 2026-12-01 (§2 `character`·`action_keys`·`set_keys` 추가, `upper_mode`·`stance_keys` 삭제), 2026-12-02 (§2 `outfit` 추가, warn에 동작 이름·구성 번호 없음, 대화 캐릭터 경고 추가), 2026-12-02 (§1 `detect.state`, §2 `move_keys`·`"input":"detect"`, §2.2 추가), 2026-12-03 (§2 `root_locked`·`character`·`outfit`·`action_keys`·`set_keys`·`move_keys`를 Vishamos가 저장), 2026-12-03 (§2 `game` 추가, 게임 입력 목록을 캐릭터·게임별로 저장, 없는 동작 이름 warn 삭제), 2026-12-03 (§1·§2.3 `characters.get` 추가), 2026-12-05 (§1·§2·§2.4 `space`·`space_pose`·`spaces.get` 추가), 2026-12-05 (§2 `away` 삭제. 자리비움은 Vishamos 자동 판정만), 2026-12-07 (§1·§2.5 `keys.get`·`keys.set` 추가), 2026-12-07 (§2 `weapon` 추가, `set_keys` 항목을 무기 이름으로도 씀, §2.3 `sets`에 `weapon` 추가·`name`이 무기 이름으로 바뀜·대화 캐릭터도 `sets`를 채움), 2026-12-07 (주무기·보조무기: §2 `sub_weapon` 추가, `set_keys` 항목에 `sub_weapon`, §2.3 `sets`에 `slot`·`allow_sub`), 2026-12-07 (§2 `motion` 추가, `set_keys`를 트래킹에서도 받음, §2.3 `mode` 대신 `motions`, §1·§2.6 컨트롤러 `obs.input.key` 추가), 2026-12-08 (§1·§2.5 `keys.get`·`keys.set` 삭제. 절 번호 2.5는 비워 둠), 2026-12-08 (§2 `root_locked`는 캐릭터가 없어도 저장·읽기. 동작은 2026-12-05부터 같음), 2026-12-08 (§3 연결 중 생긴 로그만 보냄. 도착할 수 없던 끊김 이유·재접속 중단·설정 파일 오류를 빼고 설정 저장 실패를 적음. 동작은 같음), 2026-12-08 (§2 `outfit` 동작: 캐릭터별 저장, 무기 유지. §2.3 `outfits`를 채움)
 
 ---
 
@@ -36,7 +36,7 @@ Vishamos(버추얼 캐릭터, 시그니처 11)가 컨트롤러(VishasController,
 | `character` | 문자열. 화면에 낼 캐릭터(체형) id(Vishamos 인스펙터 목록). `motion` 없이 보내면 지금 움직임을 유지하고, 새 캐릭터가 지원하지 않으면 지원하는 쪽이 된다. 바꾸면 캐릭터 안의 실행 상태(구성 번호 등)는 새로 시작하고, `action_keys`·`set_keys`·`move_keys`는 그 캐릭터와 지금 `game`에 저장된 값(`outfit`은 아래 예외). 목록에 없는 id면 `[설정] character 값이 잘못됨` | 있음 | 저장. 켤 때 마지막 캐릭터(없으면 Vishamos 시작 캐릭터) | 바로 |
 | `motion` | `"tracking"`(트래킹) 또는 `"animator"`(애니메이터: 게임컴 입력으로 이동·에임·동작). 캐릭터와 따로 고른다. 바꾸면 캐릭터를 새로 만들어 무기는 맨손이 되므로 `weapon`을 함께 보낸다. 형식이 틀리거나 그 캐릭터의 `motions`(§2.3)에 없으면 `[설정] motion 값이 잘못됨` | 캐릭터가 있을 때만 | 저장. 처음은 `tracking`(지원하지 않으면 `animator`) | 바로 |
 | `game` | 문자열(1자 이상) 또는 `null`. 지금 게임 id(컨트롤러 preset이 정함). `action_keys`·`set_keys`·`move_keys`를 캐릭터·게임 쌍마다 저장하고 불러오는 데 쓴다. 바꾸면 그 쌍에 저장된 목록을 쓰고, 저장된 것이 없으면 빈 목록(키를 눌러도 동작 없음). `null`이면 캐릭터별 목록(없으면 빈 목록). 캐릭터를 바꿔도 유지 | 있음 | 저장. 처음은 `null` | 바로 |
-| `outfit` | 문자열. 지금 캐릭터의 의상 id(캐릭터 인스펙터 목록). 목록에 없는 id면 `[설정] outfit 값이 잘못됨`. `character`를 바꿀 때 새 캐릭터에 같은 의상 id가 있으면 그 의상을 유지하고, 없으면 새 캐릭터의 시작 의상 | 캐릭터가 있을 때만 | 저장(모델별). 처음은 캐릭터 시작 의상 | 바로 |
+| `outfit` | 문자열. 지금 캐릭터의 의상 id(§2.3 `outfits`). 의상만 바꾸면 무기는 유지하고 나머지 실행 상태는 새로 시작한다. 목록에 없는 id면 `[설정] outfit 값이 잘못됨`. `character`를 바꿀 때 새 캐릭터에 같은 의상 id가 있으면 그 의상을 유지하고, 없으면 새 캐릭터에 저장된 의상, 그것도 없으면 첫 의상 | 캐릭터가 있을 때만 | 저장(캐릭터별). 처음은 그 캐릭터 목록의 첫 의상 | 바로 |
 | `action_keys` | 배열. 항목 `{"input":"key"\|"mouse","code":정수,"layer":"레이어 이름","state":"상태 이름","type":"once"\|"hold"}`: 게임컴 입력(키보드 rawcode 0∼255, 마우스 버튼 1∼5)을 누르면 캐릭터 Animator의 그 레이어·상태 동작을 재생. `once`는 끝나면, `hold`는 입력을 떼면 원래 상태로 돌아감. 게임 캐릭터에서만 동작. 형식이 틀린 항목이 하나라도 있으면 전체 거부(이름이 지금 구성의 Animator에 없는 항목은 그 구성에서만 건너뜀, log 없음. 구성마다 Animator가 달라 같은 입력에 구성별로 다른 상태를 둘 수 있음) | 캐릭터가 있을 때만 | 저장(캐릭터·`game`별). 처음은 빈 목록 | 바로 |
 | `set_keys` | 배열. 항목 `{"input":"key"\|"mouse","code":정수,"weapon":"주무기 id"\|null,"sub_weapon":"보조무기 id"\|null}`: 입력을 누르면 그 주무기(`null`은 맨손)와 보조무기(`null`이거나 없으면 보조무기 없음)로 바뀌고 다른 구성 키까지 유지. 항목 하나가 무기 프리셋 하나다. `"weapon"` 대신 `"set":정수`(§2.3 `sets`의 번호, 0 맨손, 보조무기 없음)도 된다. `weapon`과 `set`은 항목마다 하나만 있어야 하고, 둘 다 있거나 없거나 `set`에 `sub_weapon`이 붙으면 형식 오류. 이름으로 보내면 Vishamos에서 무기 순서를 바꿔도 같은 무기를 가리킨다. 받은 형식 그대로 저장하고 답한다. 목록에 없는 이름·번호는 형식 오류가 아니며 그 항목만 쓰지 않고 log warn(§3). 보조무기만 쓸 수 없으면 log warn 뒤 주무기만 든다. 두 움직임 모두에서 동작한다(`tracking`에서는 손의 무기만 바뀜). 항목 하나라도 범위 밖이면 전체 거부 | 캐릭터가 있을 때만 | 저장(캐릭터·`game`별). 처음은 빈 목록 | 바로 |
 | `move_keys` | 객체 `{"forward":[정수…],"back":[…],"left":[…],"right":[…]}`: 방향마다 게임컴 키보드 rawcode(0∼255) 목록. 그중 하나라도 누르면 그 방향으로 이동. 빈 배열인 방향은 쓰지 않음(예: 좌우만 쓰는 게임). 네 방향 모두 있어야 함. 게임 캐릭터에서만 동작. 하나라도 범위 밖이면 전체 거부 | 캐릭터가 있을 때만 | 저장(캐릭터·`game`별). 처음은 빈 목록 | 바로 |
@@ -50,7 +50,7 @@ Vishamos(버추얼 캐릭터, 시그니처 11)가 컨트롤러(VishasController,
 - 이 문서에서 "게임 캐릭터"는 움직임이 `animator`인 캐릭터, "대화 캐릭터"는 `tracking`인 캐릭터다. `action_keys`·`move_keys`는 `animator`일 때만 `config.get` 답에 있다.
 - 캐릭터가 없으면(교체·로딩 중) `motion`·`recenter`·`outfit`·`action_keys`·`set_keys`·`move_keys`·`weapon`·`sub_weapon`은 적용하지 않고 log warn `[설정] 캐릭터가 없어 <키>를 처리하지 못함`을 보낸다. 대화 캐릭터에 `action_keys`·`move_keys`를 보내면 `[설정] 게임 캐릭터가 없어 <키>를 처리하지 못함`.
 - `action_keys`·`set_keys` 항목의 입력 부분(`"input":"key"|"mouse","code":정수`)은 화면 감지로 바꿀 수 있다: `{"input":"detect","group":"묶음 이름","value":"보낼 값"|null}`, 선택 `"from":"보낼 값"|null`(§2.2).
-- preset을 고를 때는 `character`·`motion`·`game`과 `action_keys`·`set_keys`·`move_keys`(`tracking`이면 `set_keys`만)를 같은 `config.set`에 함께 보낸다. `outfit`·`weapon`·`sub_weapon`도 함께 보낼 수 있다. Vishamos는 `character` → `motion` → `game` → 목록 → `weapon` → `sub_weapon` → `space` → `space_pose` 순서로 처리한다(메시지 안의 키 순서와 관계없이). 캐릭터와 공간을 함께 바꿀 때도 같은 `config.set`에 보내면 된다. 이미 저장된 목록을 쓰려면 목록 없이 `character`·`game`만 보내도 된다. 목록의 레이어·상태 이름은 그 캐릭터의 구성별 Animator에 맞춰져 있어야 한다.
+- preset을 고를 때는 `character`·`motion`·`game`과 `action_keys`·`set_keys`·`move_keys`(`tracking`이면 `set_keys`만)를 같은 `config.set`에 함께 보낸다. `outfit`·`weapon`·`sub_weapon`도 함께 보낼 수 있다. Vishamos는 `character` → `motion` → `game`·`outfit` → 목록 → `weapon` → `sub_weapon` → `space` → `space_pose` 순서로 처리한다(메시지 안의 키 순서와 관계없이). 캐릭터와 공간을 함께 바꿀 때도 같은 `config.set`에 보내면 된다. 이미 저장된 목록을 쓰려면 목록 없이 `character`·`game`만 보내도 된다. 목록의 레이어·상태 이름은 그 캐릭터의 구성별 Animator에 맞춰져 있어야 한다.
 - `root_locked`는 Vishamos 창의 F10으로도 바뀐다. 컨트롤러 화면은 `config.get`으로 다시 읽어 맞춘다.
 
 ### 2.1 보정 (`recenter`)
@@ -79,11 +79,11 @@ Vishamos(버추얼 캐릭터, 시그니처 11)가 컨트롤러(VishasController,
 컨트롤러가 `character`·`outfit`·`weapon`·`sub_weapon`·`action_keys`·`set_keys`에 넣을 값을 고르기 위한 읽기 전용 목록이다. 저장하지 않고 바꿀 수 없다. 실행 중에는 바뀌지 않으므로 연결마다 한 번 받으면 된다.
 ```json
 {"characters":[
-  {"id":"slim","motions":["tracking"],"outfits":[],
+  {"id":"slim","motions":["tracking"],"outfits":["default"],
    "sets":[
      {"set":0,"weapon":null,"slot":"main","allow_sub":true,"name":"맨손","actions":[]},
      {"set":1,"weapon":"나무창","slot":"main","allow_sub":false,"name":"나무창","actions":[]}]},
-  {"id":"fighter","motions":["tracking","animator"],"outfits":[],
+  {"id":"fighter","motions":["tracking","animator"],"outfits":["default","coat"],
    "sets":[
      {"set":0,"weapon":null,"slot":"main","allow_sub":true,"name":"맨손","actions":[{"layer":"Base Layer","state":"Idle"},{"layer":"Action","state":"Punch"}]},
      {"set":1,"weapon":"나무창","slot":"main","allow_sub":false,"name":"나무창","actions":[{"layer":"Action","state":"Thrust"}]},
@@ -91,7 +91,7 @@ Vishamos(버추얼 캐릭터, 시그니처 11)가 컨트롤러(VishasController,
      {"set":3,"weapon":"방패","slot":"sub","allow_sub":true,"name":"방패","actions":[]}]}]}
 ```
 - `characters`: Vishamos 캐릭터 목록 순서. `id`는 `character` 값, `motions`는 그 캐릭터에서 `motion`에 넣을 수 있는 값(하나 이상).
-- `outfits`: `outfit`에 넣을 수 있는 id. 의상 기능이 생기기 전까지 빈 배열.
+- `outfits`: `outfit`에 넣을 수 있는 id(하나 이상).
 - `sets`: 그 캐릭터가 고를 수 있는 무기(움직임과 관계없이 같음). `weapon`은 `weapon` 키와 `set_keys`의 `weapon`에 넣을 값(`null`은 맨손), `set`은 `set_keys`의 `set` 값, `name`은 표시 이름. `actions`는 그 무기를 들었을 때 `action_keys`의 `layer`·`state`로 쓸 수 있는 이름. `actions`는 `motion`이 `animator`일 때만 쓰고, `animator`를 지원하지 않는 캐릭터는 항상 빈 배열이다.
 - `slot`: `main` 주무기로만, `sub` 보조무기로만, `both` 둘 다(같은 무기를 양손에 들어도 됨). `allow_sub`: 이 무기를 주무기로 들 때 보조무기를 함께 들 수 있는지. `false`면 보조무기를 고르지 못하게 한다. `slot`이 `sub`이면 `allow_sub`는 뜻이 없고 `actions`는 빈 배열이며 `set_keys`의 `set`·`weapon`에 쓸 수 없다.
 - `name`이 `""`인 항목은 쓸 수 없는 무기다(번호만 유지, `actions`는 빈 배열). 고를 목록에서 뺀다. 맨손은 `set` 0 하나뿐이므로 `weapon`이 `null`이어도 `name`이 `""`이면 맨손이 아니다.

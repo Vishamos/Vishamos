@@ -492,7 +492,7 @@ public class SocketManager : SingletonMonoBehaviour<SocketManager>
     }
     // 명세 01 §3.6r. set은 값 검사·적용, get은 config.get 답에 넣을 현재 값(null이면 뺌. 없으면 쓰기 전용).
     // 처리기는 메인 스레드에서 불린다. 같은 키를 다시 등록하면 처리기만 바꾼다(도메인 다시 읽기를 끈 플레이 모드)
-    // order가 작을수록 config.set 한 메시지 안에서 먼저 처리한다: 0 character, 1 motion, 2 game, 3 나머지(08 c5·c17, 01 3.6t·3.6x)
+    // order가 작을수록 config.set 한 메시지 안에서 먼저 처리한다: 0 character, 1 motion, 2 game·outfit, 3 나머지(08 c5·c17, 01 3.6t·3.6x)
     // 명세 09 s9·10 w12a: 목록 키(3) 뒤에 weapon(4), sub_weapon(5), space(6), space_pose(7)
     public const int OtherConfigOrder = 3;
     public const int WeaponConfigOrder = 4;

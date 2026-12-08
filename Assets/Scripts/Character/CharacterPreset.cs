@@ -2,14 +2,14 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Serialization;
 
-// 캐릭터 = 모델 프리팹 + 무기 목록 + 움직임별 모션 구성. 에디터에서 만드는 읽기 전용 정의다(명세 08 c10·c11).
+// 캐릭터(체형) = 의상별 모델 프리팹 + 무기 목록 + 움직임별 모션 구성. 에디터에서 만드는 읽기 전용 정의다(명세 08 c10·c11).
 [CreateAssetMenu(fileName = "CharacterPreset", menuName = "Vishamos/Character Preset")]
 public class CharacterPreset : ScriptableObject
 {
     [Tooltip("컨트롤러 config.set의 character 값과 똑같이 적는다(대소문자·공백 포함). 저장 키이기도 해서 바꾸면 이전 저장값을 못 씀")]
     [SerializeField] private string id;
-    [Tooltip("모델 프리팹. 비면 이 프리셋은 목록에서 빠진다")]
-    [SerializeField] private GameObject model;
+    [Tooltip("같은 체형의 의상(명세 08 c6). 첫 항목이 처음 의상. id나 프리팹이 빈 항목은 빠지고, 쓸 수 있는 의상이 없으면 이 프리셋도 목록에서 빠진다")]
+    [SerializeField] private Outfit[] outfits = new Outfit[0];
     [Tooltip("이 캐릭터가 쓰는 무기(주무기·보조무기 공용, 두 움직임 공용). 무기 번호 1 = 첫 항목, 0 = 맨손(기본 Controller, 든 것 없음). 빈 칸은 쓸 수 없는 무기")]
     [SerializeField] private WeaponData[] weapons = new WeaponData[0];
     [Tooltip("움직임 tracking의 모션 구성(mode가 tracking인 것). 비우면 이 움직임을 지원하지 않는다. 두 칸 모두 비면 이 프리셋은 목록에서 빠진다")]
@@ -17,6 +17,18 @@ public class CharacterPreset : ScriptableObject
     [Tooltip("움직임 animator의 모션 구성(mode가 game인 것). 비우면 이 움직임을 지원하지 않는다. 두 칸 모두 비면 이 프리셋은 목록에서 빠진다")]
     [FormerlySerializedAs("motion")]
     [SerializeField] private MotionProfile animatorMotion;
+
+    [System.Serializable]
+    public class Outfit
+    {
+        [Tooltip("컨트롤러 outfit 값과 똑같이 적는다. 저장값이기도 해서 바꾸면 이전 선택을 못 씀")]
+        [SerializeField] private string id;
+        [SerializeField] private GameObject model;
+
+        public string Id => id;
+        public GameObject Model => model;
+        public bool IsValid => !string.IsNullOrEmpty(id) && model;
+    }
 
     // 명세 08 c19: 에디터가 구성(무기 번호 0 = 맨손, 1+ = weapons)마다 모아 둔 (레이어, 상태) 이름. 빌드에서는 Controller를 읽을 수 없어 저장해 둔다
     [System.Serializable]
@@ -36,11 +48,38 @@ public class CharacterPreset : ScriptableObject
     [SerializeField] private SetActionNames[] collectedSets = new SetActionNames[0];
 
     public string Id => id;
-    public GameObject Model => model;
+    public Outfit[] Outfits => outfits;
     public WeaponData[] Weapons => weapons;
     public int WeaponCount => 1 + weapons.Length;
     public SetActionNames[] CollectedSets => collectedSets;
-    public bool IsValid => !string.IsNullOrEmpty(id) && model && (Supports(ECharacterMode.tracking) || Supports(ECharacterMode.game));
+    public bool IsValid => !string.IsNullOrEmpty(id) && FirstOutfit() != null && (Supports(ECharacterMode.tracking) || Supports(ECharacterMode.game));
+
+    // 쓸 수 있는 의상이 없으면 null
+    public Outfit FirstOutfit()
+    {
+        foreach (Outfit outfit in outfits)
+            if (outfit.IsValid)
+                return outfit;
+        return null;
+    }
+
+    public Outfit FindOutfit(string outfitId)
+    {
+        foreach (Outfit outfit in outfits)
+            if (outfit.IsValid && outfit.Id == outfitId)
+                return outfit;
+        return null;
+    }
+
+    public void WarnDuplicateOutfits()
+    {
+        foreach (Outfit outfit in outfits)
+            if (outfit.IsValid && FindOutfit(outfit.Id) != outfit)
+            {
+                Debug.LogWarning($"[캐릭터] {id}: 같은 id의 의상이 둘 이상이라 첫 항목만 씁니다: {outfit.Id}. CharacterPreset outfits의 id를 고치세요.");
+                return;
+            }
+    }
 
     // 칸과 모드가 다른 MotionProfile은 빈 것으로 본다(명세 08 c10)
     public MotionProfile GetMotion(ECharacterMode mode)
