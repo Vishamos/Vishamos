@@ -3,7 +3,7 @@
 ## 현재 진행 (갱신: 2026-12-08)
 - 진행 중: 없음
 - 마지막 완료: 01 3.6d·3.6m 정리 `6517a11`(연결 중 생긴 로그만 보냄), Char-47 `4107e90`, Char-49 `612ebd6`
-- 대기: 사용자 질문 "캐릭터 루트에 컴포넌트가 너무 많이 쌓이는데 괜찮은지"(답 전). 확인한 것: `Vishamos.prefab` 루트에 Animator + 스크립트 10개. `BodyColliderShape`는 자식 오브젝트에 붙여도 `HumanoidBody`가 찾지만, `OnDrawGizmos`가 Animator를 자식에서만 찾아 플레이 전에는 Gizmo가 안 보임(부모도 찾게 고치면 됨). `CharacterManager`·`HumanoidCharacter`는 다른 부위를 루트의 `GetComponent`로 찾아 그냥 옮기면 안 됨
+- 대기: 사용자 0-15 확인(plan_review 1절). 캐릭터 루트 컴포넌트는 그대로 두고, `BodyColliderShape`만 자식 오브젝트에 붙이도록 안내함
 - 다음: plan_review 1절 0-15(`BodyColliderShape` 붙인 뒤 머리 묻힘) 결과 반영, 3절 결정(⑤·⑦·⑧·⑨). security는 `a82eaf4`까지 생략(새 통신·프로세스·권한 변경 없음), 다음 push 전에는 그 뒤 커밋만 봄
 
 ## 영역

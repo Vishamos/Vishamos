@@ -95,7 +95,9 @@ public class BodyColliderShape : MonoBehaviour
         Camera cam = Camera.current;
         if (!cam || cam.cameraType != CameraType.SceneView)
             return;
-        Animator anim = animator ? animator : GetComponentInChildren<Animator>();
+        Animator anim = animator ? animator : GetComponentInParent<Animator>();
+        if (!anim)
+            anim = GetComponentInChildren<Animator>();
         if (!anim)
             return;
 
