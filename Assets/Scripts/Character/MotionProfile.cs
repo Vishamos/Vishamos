@@ -1,6 +1,6 @@
 using UnityEngine;
 
-// 모션 구성 에셋. 에디터에서 만드는 읽기 전용 정의라 실행 중에는 값을 쓰지 않는다(명세 08 c10·c11, 06 a5).
+// 모션 구성 에셋. 에디터에서 만드는 읽기 전용 정의라 실행 중에는 값을 쓰지 않는다(명세 08 c10·c11, 06 a5, 02 m26b).
 [CreateAssetMenu(fileName = "MotionProfile", menuName = "Vishamos/Motion Profile")]
 public class MotionProfile : ScriptableObject
 {
@@ -8,6 +8,56 @@ public class MotionProfile : ScriptableObject
     [SerializeField] private ECharacterMode mode = ECharacterMode.tracking;
     [Tooltip("기본 Animator Controller. 비우면 모델 프리팹의 것을 쓴다")]
     [SerializeField] private RuntimeAnimatorController controller;
+
+    [Header("필터 (One Euro)")]
+    [Tooltip("몸 점·루트·손 떨림 필터. 끄면 받은 값 그대로")]
+    [SerializeField] private bool useFilter = false;
+    [Tooltip("useFilter가 꺼져 있어도 루트만 거른다")]
+    [SerializeField] private bool useRootFilter = false;
+    [Tooltip("작을수록 떨림이 줄고 느려진다")]
+    [SerializeField] [Range(0.01f, 5f)] private float minCutoff = 1f;
+    [Tooltip("클수록 빠른 움직임을 덜 늦춘다(몸 점·루트)")]
+    [SerializeField] [Range(0f, 10f)] private float beta = 0f;
+    [Tooltip("손 점용 beta")]
+    [SerializeField] [Range(0f, 10f)] private float handBeta = 0f;
+
+    [Header("몸 점·팔 놓침")]
+    [Tooltip("visibility가 이 값을 넘는 점만 쓴다. 0.5 근처는 추측값이라 크게 튄다")]
+    [SerializeField] [Range(0f, 1f)] private float visibleThreshold = 0.65f;
+    [Tooltip("안 보인 뒤 Animator 자세로 가기 시작할 때까지(초)")]
+    [SerializeField] [Min(0f)] private float armDownDelay = 0.5f;
+    [Tooltip("Animator 자세로 가기·돌아오기에 걸리는 시간(초)")]
+    [SerializeField] [Min(0.01f)] private float armDownDuration = 0.5f;
+
+    [Header("상체·손")]
+    [Tooltip("상체 회전을 얼마나 반영할지(0 = 고정)")]
+    [SerializeField] [Range(0f, 1f)] private float chestWeight = 1f;
+    [Tooltip("척추 뼈별 비중(Spine, Chest, UpperChest 순). 모델에 없는 뼈는 빼고 나머지로 다시 나눈다")]
+    [SerializeField] private float[] spineWeights = { 0.3f, 0.35f, 0.35f };
+    [Tooltip("손 뼈(손목) 회전")]
+    [SerializeField] private bool applyHands = true;
+    [Tooltip("손가락 마디 회전")]
+    [SerializeField] private bool applyFingers = true;
+
+    [Header("아래팔 트위스트본")]
+    [Tooltip("손의 아래팔 축 비틀림 중 트위스트본이 받는 비율(명세 02 m17)")]
+    [SerializeField] [Range(0f, 1f)] private float twistRatio = 0.5f;
+
+    [Header("머리 (Face)")]
+    [Tooltip("Face 머리 회전 적용")]
+    [SerializeField] private bool applyHead = true;
+    [Tooltip("머리 회전 중 목이 받는 비율. 나머지는 Head")]
+    [SerializeField] [Range(0f, 1f)] private float neckWeight = 0.4f;
+    [Tooltip("game만. 0이면 머리가 에임만 따른다(명세 06 a39-1)")]
+    [SerializeField] [Range(0f, 1f)] private float gameHeadFaceWeight = 1f;
+
+    [Header("루트 위치")]
+    [Tooltip("축별 이동 배율. 0이면 그 축 이동을 끈다")]
+    [SerializeField] private Vector3 rootScale = Vector3.one;
+    [Tooltip("목표에서 이만큼(m, 배율 적용 후) 벗어나야 목표를 옮긴다")]
+    [SerializeField] [Min(0f)] private float rootDeadZone = 0.1f;
+    [Tooltip("목표까지 따라가는 시간(초)")]
+    [SerializeField] [Min(0.01f)] private float rootSmoothTime = 0.3f;
 
     [Header("팔 IK 테스트 (명세 02 m28∼m34). tracking 캐릭터만. 값은 매 프레임 읽으므로 플레이 중 조절 가능")]
     [Tooltip("켜면 FK 뒤에 팔을 화면 평면 투본 IK로 다시 맞춘다")]
@@ -58,6 +108,25 @@ public class MotionProfile : ScriptableObject
 
     public ECharacterMode Mode => mode;
     public RuntimeAnimatorController Controller => controller;
+    public bool UseFilter => useFilter;
+    public bool UseRootFilter => useRootFilter;
+    public float MinCutoff => minCutoff;
+    public float Beta => beta;
+    public float HandBeta => handBeta;
+    public float VisibleThreshold => visibleThreshold;
+    public float ArmDownDelay => armDownDelay;
+    public float ArmDownDuration => armDownDuration;
+    public float ChestWeight => chestWeight;
+    public float[] SpineWeights => spineWeights;
+    public bool ApplyHands => applyHands;
+    public bool ApplyFingers => applyFingers;
+    public float TwistRatio => twistRatio;
+    public bool ApplyHead => applyHead;
+    public float NeckWeight => neckWeight;
+    public float GameHeadFaceWeight => gameHeadFaceWeight;
+    public Vector3 RootScale => rootScale;
+    public float RootDeadZone => rootDeadZone;
+    public float RootSmoothTime => rootSmoothTime;
     public bool ArmIK => armIK;
     public float PersonArmLength => personArmLength;
     public float NearReach => nearReach;

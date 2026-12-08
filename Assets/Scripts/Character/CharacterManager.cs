@@ -229,11 +229,7 @@ public class CharacterManager : SingletonMonoBehaviour<CharacterManager>
 
         HumanoidCharacter character = obj.GetComponent<HumanoidCharacter>();
         if (character)
-            character.SetMode(mode);
-
-        HumanoidBody body = obj.GetComponent<HumanoidBody>();
-        if (body)
-            body.SetMotionProfile(profile);
+            character.SetMotion(profile);
 
         HumanoidRoot root = obj.GetComponent<HumanoidRoot>();
         if (root)

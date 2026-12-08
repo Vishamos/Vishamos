@@ -7,37 +7,13 @@ public class HumanoidBody : MonoBehaviour
 {
     private const int BodyPointCount = (int)EBodyParts.max;
 
-    [Header("필터 (One Euro, 이슈 #4)")]
-    [SerializeField] private bool useFilter = false;     // 몸 점·루트·손. 끄면 받은 값 그대로
-    [SerializeField] private bool useRootFilter = false; // useFilter가 꺼져 있어도 루트만 거른다
-    [SerializeField] [Range(0.01f, 5f)] private float minCutoff = 1f;
-    [SerializeField] [Range(0.0f, 10f)] private float beta = 0f;
-
-    [Header("몸 점")]
-    // 이 값을 넘는 점만 쓴다. 0.5 근처는 MediaPipe 추측값이라 크게 튄다(이슈 #2, 2026-11-23 실측). 화면을 보며 맞춘다
-    [SerializeField] [Range(0.0f, 1f)] private float visibleThreshold = 0.65f;
     // 카메라가 정면이 아닐 때: 모니터를 보고 바로 앉아 누르면 어깨선의 좌우 회전·기울기를 정면으로 저장(config.json)
     [SerializeField] private InputAction bodyRecenterAction = new("Recenter Body", InputActionType.Button, "<Keyboard>/f7");
-
-    [Header("팔 놓침")]
-    [SerializeField] [Min(0f)] private float armDownDelay = 0.5f;            // 안 보인 뒤 Animator 자세로 가기 시작할 때까지(초)
-    [SerializeField] [Min(0.01f)] private float armDownDuration = 0.5f;      // Animator 자세로 가기·돌아오기에 걸리는 시간(초)
-
-    [Header("상체")]
-    [SerializeField] [Range(0.0f, 1f)] private float chestWeight = 1f; // 상체 회전을 얼마나 반영할지 (0 = 고정)
-    // 척추 뼈별 비중 (Spine, Chest, UpperChest 순). 모델에 없는 뼈는 빼고 나머지로 다시 나눈다.
-    [SerializeField] private float[] spineWeights = { 0.3f, 0.35f, 0.35f };
-
-    [Header("손")]
-    [SerializeField] [Range(0.0f, 10f)] private float handBeta = 0f;
-    [SerializeField] private bool applyHands = true;   // 손 뼈(손목) 회전
-    [SerializeField] private bool applyFingers = true; // 손가락 마디 회전
 
     [Header("아래팔 트위스트본 (명세 02 m17)")]
     // Humanoid Avatar에 없는 뼈라 직접 연결한다. 아래팔의 자식·손과 형제. 비우면 그쪽은 끈다
     [SerializeField] private Transform leftTwistBone;
     [SerializeField] private Transform rightTwistBone;
-    [SerializeField] [Range(0.0f, 1f)] private float twistRatio = 0.5f; // 손의 아래팔 축 비틀림 중 트위스트본이 받는 비율
 
     private SpineChain spine;
     private ArmChain leftArm, rightArm;
@@ -52,13 +28,9 @@ public class HumanoidBody : MonoBehaviour
     private Quaternion bodyFrontInv = Quaternion.identity; // 몸·손·루트 방향에 곱한다
 
     private HumanoidCharacter owner;
-    private MotionProfile motion; // 팔 IK 값(명세 02 m34). 매 프레임 읽는다
+    private MotionProfile motion; // 조절 값(명세 02 m26b). 매 프레임 읽는다
     private BodyColliderShape bodyShape; // 명세 02 m37b. 없으면 몸 충돌 끔
 
-    public bool UseFilter => useFilter;
-    public bool UseRootFilter => useRootFilter;
-    public float MinCutoff => minCutoff;
-    public float Beta => beta;
     public Quaternion FrontInv => bodyFrontInv;
 
     private void Awake()
@@ -78,14 +50,10 @@ public class HumanoidBody : MonoBehaviour
         bodyRecenterAction.Disable();
     }
 
-    public void SetMotionProfile(MotionProfile profile)
-    {
-        motion = profile;
-    }
-
     public void Init(HumanoidCharacter owner, Animator animator, Quaternion toLocal)
     {
         this.owner = owner;
+        motion = owner.Motion;
         bodyShape = GetComponentInChildren<BodyColliderShape>();
         if (!bodyShape)
             bodyShape = GetComponentInParent<BodyColliderShape>();
@@ -138,12 +106,12 @@ public class HumanoidBody : MonoBehaviour
             return;
         }
 
-        bodyFilter.Filter(frame.PosePosition, bodyPos, frame.TimestampMs, useFilter, minCutoff, beta);
+        bodyFilter.Filter(frame.PosePosition, bodyPos, frame.TimestampMs, motion.UseFilter, motion.MinCutoff, motion.Beta);
         for (int i = 0; i < BodyPointCount; i++)
-            bodyVisible[i] = frame.PoseVisibility[i] > visibleThreshold;
+            bodyVisible[i] = frame.PoseVisibility[i] > motion.VisibleThreshold;
 
-        leftHand.Update(frame.LeftHandDetected, frame.LeftHand, frame.TimestampMs, useFilter, minCutoff, handBeta);
-        rightHand.Update(frame.RightHandDetected, frame.RightHand, frame.TimestampMs, useFilter, minCutoff, handBeta);
+        leftHand.Update(frame.LeftHandDetected, frame.LeftHand, frame.TimestampMs, motion.UseFilter, motion.MinCutoff, motion.HandBeta);
+        rightHand.Update(frame.RightHandDetected, frame.RightHand, frame.TimestampMs, motion.UseFilter, motion.MinCutoff, motion.HandBeta);
     }
 
     // 기본 자세의 어깨선은 +x(ShoulderFrame = identity)이므로, 지금 어깨선 좌표계가 곧 카메라의 어긋남이다
@@ -179,8 +147,8 @@ public class HumanoidBody : MonoBehaviour
     // 모드와 관계없이 팔·손 적용이 모두 끝난 뒤 매 프레임 부른다(명세 02 m17)
     public void ApplyTwist()
     {
-        leftArm?.ApplyTwist(twistRatio);
-        rightArm?.ApplyTwist(twistRatio);
+        leftArm?.ApplyTwist(motion.TwistRatio);
+        rightArm?.ApplyTwist(motion.TwistRatio);
     }
 
     // game 캐릭터의 받치는 손 IK(명세 10 w20∼w25). 에임 뒤·ApplyTwist 앞에 부른다
@@ -209,7 +177,7 @@ public class HumanoidBody : MonoBehaviour
     // 놓침 페이드 단위(팔 뼈, 척추, 손) 하나의 이번 프레임 가중치. 0 = Animator 자세
     private float FadeWeight(ref LostFade fade, bool tracked)
     {
-        fade.Update(tracked, armDownDelay, armDownDuration);
+        fade.Update(tracked, motion.ArmDownDelay, motion.ArmDownDuration);
         return (1f - fade.Return) * owner.UpperWeightLimit;
     }
 
@@ -273,7 +241,7 @@ public class HumanoidBody : MonoBehaviour
                 else
                 {
                     delta = ShoulderFrame(right) * shoulderRestFrameInv; // 기본 어깨선 → 트래킹 어깨선
-                    delta = Quaternion.Slerp(Quaternion.identity, delta, body.chestWeight);
+                    delta = Quaternion.Slerp(Quaternion.identity, delta, body.motion.ChestWeight);
                 }
             }
 
@@ -301,7 +269,7 @@ public class HumanoidBody : MonoBehaviour
 
         private float Weight(int k)
         {
-            float[] w = body.spineWeights;
+            float[] w = body.motion.SpineWeights;
             return w != null && k < w.Length ? Mathf.Max(0f, w[k]) : 0f;
         }
     }
@@ -752,7 +720,7 @@ public class HumanoidBody : MonoBehaviour
         // 안 보이는 동안의 트래킹 자세는 부모 기준으로 두므로 팔이 움직여도 손이 아래팔에 붙어 간다.
         private void ApplyHand(bool visible, Quaternion handDelta, Quaternion space, float weight)
         {
-            if (!hand.Transform || !body.applyHands)
+            if (!hand.Transform || !body.motion.ApplyHands)
                 return;
             Quaternion target = space * (handDelta * hand.RestRot);
             body.Blend(ref hand, visible, target, weight);
@@ -858,7 +826,7 @@ public class HumanoidBody : MonoBehaviour
         // 뿌리 → 끝 순서로 적용한다. 각 마디에 절대 회전을 넣으므로 부모 마디의 영향은 덮어써진다.
         private void ApplyFingers(bool visible, Quaternion handDelta, Quaternion space, float weight)
         {
-            if (!body.applyFingers)
+            if (!body.motion.ApplyFingers)
                 return;
 
             Vector3[] p = visible ? FingerPoints() : track.Pos;

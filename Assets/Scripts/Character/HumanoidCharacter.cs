@@ -16,7 +16,9 @@ public class HumanoidCharacter : MonoBehaviour
     // 매 화면 프레임 뼈 회전을 목표 쪽으로 이 시간 상수(초)로 따라가게 한다. 0이면 끔. 지연이 대략 이만큼 늘어난다
     [SerializeField] [Range(0f, 0.2f)] private float poseSmoothTime = 0.05f;
 
-    private ECharacterMode characterMode = ECharacterMode.tracking; // 매니저가 MotionProfile의 모드를 켜기 전에 넣는다. 실행 중에 바꾸지 않는다(명세 06 a5, 08 c11)
+    // 매니저가 켜기 전에 넣는다. 실행 중에 바꾸지 않는다(명세 06 a5, 08 c11)
+    private MotionProfile motion;
+    private ECharacterMode characterMode = ECharacterMode.tracking;
 
     private HumanoidBody body;
     private HumanoidHead head;
@@ -32,7 +34,14 @@ public class HumanoidCharacter : MonoBehaviour
     private float poseLerp = 1f; // 이번 프레임의 보간 비율 (LateUpdate에서 계산)
 
     public ECharacterMode Mode => characterMode;
-    public void SetMode(ECharacterMode mode) => characterMode = mode;
+    public MotionProfile Motion => motion;
+
+    public void SetMotion(MotionProfile profile)
+    {
+        motion = profile;
+        characterMode = profile.Mode;
+    }
+
     public float UpperWeightLimit => upperWeightLimit;
     public float PoseLerp => poseLerp;
     public bool HasController => animator.runtimeAnimatorController != null;
@@ -62,6 +71,9 @@ public class HumanoidCharacter : MonoBehaviour
             return;
         }
 
+        if (!motion) // 매니저 없이 씬에 직접 놓은 경우 기본값으로
+            motion = ScriptableObject.CreateInstance<MotionProfile>();
+
         // 기본 자세를 이 오브젝트 기준으로 저장한다. 오브젝트를 옮기거나 돌려도 그대로 맞는다.
         // Start는 첫 Animator 평가 전에 불리므로 Controller가 있어도 기준은 모델 기본 자세(T자세)다(명세 06 a19).
         Quaternion toLocal = Quaternion.Inverse(transform.rotation);
@@ -70,7 +82,7 @@ public class HumanoidCharacter : MonoBehaviour
         if (head)
             head.Init(this, animator, toLocal);
         if (root)
-            root.Init(body);
+            root.Init(body, motion);
         if (away)
             away.Init(animator, characterMode);
 

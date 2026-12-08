@@ -5,10 +5,6 @@ using UnityEngine.InputSystem;
 // 동작은 명세 02: 머리 m11·m12·m23, 머리 정면 보정 m10.
 public class HumanoidHead : MonoBehaviour
 {
-    [Header("머리 (Face)")]
-    [SerializeField] private bool applyHead = true;
-    [SerializeField] [Range(0f, 1f)] private float neckWeight = 0.4f; // 나머지는 Head
-    [SerializeField] [Range(0f, 1f)] private float gameHeadFaceWeight = 1f; // game 캐릭터만. 0이면 에임만 따름(명세 06 a39-1)
     [SerializeField] private InputAction headRecenterAction = new("Recenter Head", InputActionType.Button, "<Keyboard>/f8");
 
     private TrackedBone neck, head;
@@ -17,6 +13,7 @@ public class HumanoidHead : MonoBehaviour
     private FaceLostFade faceFade; // Return 0 = Face 자세, 1 = Animator 자세. 시작은 1(명세 06 a8, 02 m25)
 
     private HumanoidCharacter owner;
+    private MotionProfile motion; // 조절 값(명세 02 m26b). 매 프레임 읽는다
 
     private void Awake()
     {
@@ -37,6 +34,7 @@ public class HumanoidHead : MonoBehaviour
     public void Init(HumanoidCharacter owner, Animator animator, Quaternion toLocal)
     {
         this.owner = owner;
+        motion = owner.Motion;
         if (enabled)
             headRecenterAction.Enable();
         faceFade = FaceLostFade.Find(this);
@@ -66,7 +64,7 @@ public class HumanoidHead : MonoBehaviour
     public void Apply(Quaternion space)
     {
         FaceReceiveManager face = FaceReceiveManager.Instance;
-        if (!applyHead || !head.Transform || !face || face.State == EReceiveState.None)
+        if (!motion.ApplyHead || !head.Transform || !face || face.State == EReceiveState.None)
             return;
 
         if (!HumanoidCharacter.IsFaceLost())
@@ -80,8 +78,8 @@ public class HumanoidHead : MonoBehaviour
         // Face 가중치: 끊기면 Animator 머리 자세로(명세 06 a17)
         float weight = (1f - faceFade.Return) * owner.FaceWeightLimit * (1f - owner.AwayBlend);
         if (neck.Transform && mode == ECharacterMode.tracking) // game은 목을 에임이 맡는다(명세 06 a39)
-            neck.Blend(true, space * (Quaternion.Slerp(Quaternion.identity, headLast, neckWeight) * neck.RestRot), weight, owner.PoseLerp, owner.HasController);
-        float headWeight = mode == ECharacterMode.game ? weight * gameHeadFaceWeight : weight;
+            neck.Blend(true, space * (Quaternion.Slerp(Quaternion.identity, headLast, motion.NeckWeight) * neck.RestRot), weight, owner.PoseLerp, owner.HasController);
+        float headWeight = mode == ECharacterMode.game ? weight * motion.GameHeadFaceWeight : weight;
         head.Blend(true, space * (headLast * head.RestRot), headWeight, owner.PoseLerp, owner.HasController);
     }
 }
