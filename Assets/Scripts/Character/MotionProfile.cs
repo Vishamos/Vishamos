@@ -51,8 +51,16 @@ public class MotionProfile : ScriptableObject
     [Tooltip("tracking만. 목 옆으로 밀기 세기(명세 02 m15a). 0이면 끔")]
     [SerializeField] [Range(0f, 3f)] private float neckShiftWeight = 1f;
     [Tooltip("목 옆으로 밀기 최대 각도")]
-    [SerializeField] [Range(0f, 45f)] private float neckShiftMaxAngle = 20f;
-    [Tooltip("고개를 갸웃할 때 귀가 옆으로 움직인 만큼을 빼는 길이(m). 갸웃할 때 목이 같은 쪽으로 더 밀리면 키우고, 반대쪽으로 밀리면 줄인다")]
+    [SerializeField] [Range(0f, 45f)] private float neckShiftMaxAngle = 30f;
+    [Tooltip("머리 이동에서 상체 이동(Body 루트)을 빼는 비율. 상체만 옮길 때 목이 같은 쪽으로 밀리면 키우고, 반대쪽으로 밀리면 줄인다")]
+    [SerializeField] [Range(0f, 2f)] private float neckShiftBodyWeight = 1f;
+    [Tooltip("이보다 작은 이동(m)은 무시한다")]
+    [SerializeField] [Range(0f, 0.05f)] private float neckShiftDeadZone = 0.01f;
+    [Tooltip("목 밀기가 따라가는 시간(초). 상체를 빨리 옮길 때 목이 튀면 키운다")]
+    [SerializeField] [Range(0f, 0.5f)] private float neckShiftSmoothTime = 0.1f;
+    [Tooltip("고개를 좌우로 돌릴 때 얼굴이 옆으로 움직인 만큼을 빼는 길이(m). 돌린 쪽으로 목이 밀리면 키우고, 반대쪽으로 밀리면 줄인다")]
+    [SerializeField] [Range(0f, 0.3f)] private float neckShiftTurnLength = 0.08f;
+    [Tooltip("고개를 갸웃할 때 얼굴이 옆으로 움직인 만큼을 빼는 길이(m). 갸웃할 때 목이 같은 쪽으로 더 밀리면 키우고, 반대쪽으로 밀리면 줄인다")]
     [SerializeField] [Range(0f, 0.3f)] private float neckShiftTiltLength = 0.15f;
     [Tooltip("game만. 0이면 머리가 에임만 따른다(명세 06 a39-1)")]
     [SerializeField] [Range(0f, 1f)] private float gameHeadFaceWeight = 1f;
@@ -131,6 +139,10 @@ public class MotionProfile : ScriptableObject
     public float NeckWeight => neckWeight;
     public float NeckShiftWeight => neckShiftWeight;
     public float NeckShiftMaxAngle => neckShiftMaxAngle;
+    public float NeckShiftBodyWeight => neckShiftBodyWeight;
+    public float NeckShiftDeadZone => neckShiftDeadZone;
+    public float NeckShiftSmoothTime => neckShiftSmoothTime;
+    public float NeckShiftTurnLength => neckShiftTurnLength;
     public float NeckShiftTiltLength => neckShiftTiltLength;
     public float GameHeadFaceWeight => gameHeadFaceWeight;
     public Vector3 RootScale => rootScale;

@@ -50,11 +50,22 @@ public class FileIOManager : SingletonMonoBehaviour<FileIOManager>
     // 몸 정면 보정(카메라가 정면에서 벗어난 각도)
     public static Quaternion GetBodyFront => ValidRotation(cfg != null ? cfg.BodyFront : Quaternion.identity);
 
-    public static void SaveFaceFront(Quaternion front)
+    // 목 옆으로 밀기 기준 위치(명세 02 m15c)
+    public static bool TryGetNeckShiftOrigin(out Vector3 head, out Vector3 root)
+    {
+        head = cfg?.FaceOrigin ?? Vector3.zero;
+        root = cfg?.FaceOriginRoot ?? Vector3.zero;
+        return cfg != null && cfg.HasFaceOrigin;
+    }
+
+    public static void SaveFaceFront(Quaternion front, bool hasOrigin, Vector3 head, Vector3 root)
     {
         if (cfg == null)
             return; // 읽지 못한 설정 파일을 덮어쓰지 않는다
         cfg.FaceFront = front;
+        cfg.HasFaceOrigin = hasOrigin;
+        cfg.FaceOrigin = head;
+        cfg.FaceOriginRoot = root;
         WriteFile();
     }
 
@@ -208,4 +219,7 @@ public class SynapseConfig
     public float RegisterTimeoutSeconds = 10f;
     public Quaternion FaceFront = Quaternion.identity;
     public Quaternion BodyFront = Quaternion.identity;
+    public bool HasFaceOrigin;
+    public Vector3 FaceOrigin;
+    public Vector3 FaceOriginRoot;
 }

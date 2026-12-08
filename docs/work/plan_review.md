@@ -17,27 +17,26 @@
   - `Apply Head`를 끄면 머리가 트래킹을 따르지 않고, 켜면 다시 따르는지
   - 몸·머리 움직임이 전과 같은지
 
-**0-33 의상 목록** (명세 08 c6∼c6b)
+**0-33 레이튼 프리팹 보완** (명세 08 c6, 04 1b)
 - 할 일:
-  1. `Vishamos_Layton` 프리팹 보완: Eye 메시에 `EyeGazeUvDriver`, 양손 뼈 아래 `WeaponL`·`WeaponR`(기존 값 복사)과 `WeaponSockets` 연결, `FaceExpression` 마지막 `browDown` 줄의 Renderer를 주름 메시로
-  2. 무기를 든 채 컨트롤러 프리셋(의상만 다르게)으로 의상 바꾸기. 의상 칸은 Vishamos가 연결돼 있을 때만 보임
-  3. 껐다 켜기
+  1. `Vishamos_Layton` 루트 `FaceExpression`의 마지막 `browDown` 줄 Renderer를 레이튼의 `Wrinkle_Mesh`로 바꾸기(지금은 위 줄과 같은 얼굴 메시)
+  2. 레이튼의 `Eye_Mesh`에 `EyeGazeUvDriver`를 붙이고 `Max Offset`을 기본 의상과 같은 X 0.5, Y -0.5로 하기
 - 볼 것:
-  - 의상이 바뀌고 무기가 그대로인지
-  - 레이튼의 표정·시선·손·무기 위치가 맞는지
-  - 다시 켜도 마지막 의상인지
+  - 찡그릴 때 주름이 나오는지
+  - 눈동자가 시선을 따르는지
 
-**0-34 목 옆으로 밀기** (명세 02 m15∼m15b)
-- 할 일: 트래킹으로 다음을 하나씩 하기
-  1. 정면 보고 가만히 있기
-  2. 고개를 세운 채 목만 좌우로 밀기
-  3. 고개만 갸웃하기
+**0-34 목 옆으로 밀기** (명세 02 m15∼m15c)
+- 할 일:
+  1. `Vishamos_Default_Track`의 `Neck Shift Weight`를 1, `Neck Shift Max Angle`을 30, `Neck Shift Tilt Length`를 0.15로 되돌리기
+  2. 몸과 얼굴이 모두 잡힌 상태에서 바로 앉아 F8(누르기 전에는 목이 밀리지 않음)
+  3. 고개를 세운 채 목만 좌우로 밀기
   4. 상체만 좌우로 옮기기
+  5. 고개만 좌우로 돌리기
+  6. 고개만 갸웃하기
 - 볼 것:
-  - 1에서 목이 기울거나 떨리지 않는지
-  - 2에서 같은 쪽으로 밀리고 머리는 서 있는지
-  - 3·4에서 목이 따로 밀리지 않는지
-- 조절: `Vishamos_Default_Track`의 `Neck Shift Weight`(0이면 끔), `Neck Shift Max Angle`, `Neck Shift Tilt Length`
+  - 3에서 같은 쪽으로 충분히 밀리고 머리는 서 있는지
+  - 4∼6에서 목이 따로 밀리지 않는지
+- 조절: 3은 `Neck Shift Weight`(0이면 끔), 4는 `Neck Shift Body Weight`·`Neck Shift Smooth Time`, 5는 `Neck Shift Turn Length`, 6은 `Neck Shift Tilt Length`
 
 ### 2. 때가 되면
 
