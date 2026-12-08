@@ -17,8 +17,8 @@ Assets/Scripts/
     Data/GameInputReceiveManager.cs 게임컴 입력(from 121)과 컨트롤러 감지 키(from 41, F13∼F24): rawcode별 키·버튼 상태와 이번 프레임 눌림·뗌, 휠, 마우스 속도(px/초). MainScene `Input` 오브젝트
     Data/BodyReceiveManager.cs      Body v2 검증·해석·보관(BodyFrame), 항상 미러, FrameId 이벤트, 수신 상태. EBodyParts·EHandParts
   Character/
-    SimpleCharacter.cs        2D 스프라이트 캐릭터의 마이크 입 움직임
-    MainCharacter.cs          [테스트] Body 점 필터 + 에디터 기즈모 표시(몸·손·루트). 빌드에는 안 나옴
+    SimpleCharacter.cs        2D 스프라이트 캐릭터의 마이크 입 움직임. 립싱크(Char-2) 전까지 그대로 둠(2026-12-08 사용자)
+    MainCharacter.cs          [테스트] Body 점 필터 + 에디터 기즈모 표시(몸·손·루트). 빌드에는 안 나옴. 지금 안 쓰지만 그대로 둠(2026-12-08 사용자)
     HumanoidCharacter.cs      [테스트] Humanoid 모델에 Body 적용: 팔·척추·손·손가락(FromToRotation), 루트 위치(원점·배율·F9·F10)
     HandTrack.cs              손 21점 필터(손별 초기화, 반복 값 건너뜀). HumanoidCharacter가 씀
     LostFade.cs               놓침 복귀 계산 구조체(hold 뒤 duration에 걸쳐 0→1, SmoothStep). 팔·척추·손·Face 쪽이 씀(명세 02 m25)

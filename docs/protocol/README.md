@@ -5,7 +5,7 @@ Vishamos(버추얼 캐릭터, 시그니처 11)가 컨트롤러(VishasController,
 - 기준: 기술 명세 [`docs/tech_spec/01_synapse_link.md`](../tech_spec/01_synapse_link.md) §3.1, §3.6. 이 문서는 컨트롤러가 지킬 부분만 옮긴 것이다. 둘이 다르면 명세가 맞고, 이 문서를 고친다.
 - 접속·등록·헤더 `[to, from]`·에러 규칙과 `config.get`·`config.set`·`log`의 `type`·`data` 형식은 VishaSynapse 프로토콜(`Vishamos/VishaSynapse`의 `docs/protocol/README.md`) §5b를 따른다. 이 문서는 Vishamos가 쓰는 키와 동작이다.
 - 상태: 구현됨(2026-11-30), 컨트롤러 연동 실행 확인 전.
-- 갱신: 2026-11-30 (처음 작성, `body_stats` 추가), 2026-12-01 (§2 `upper_mode`·`away`·`stance_keys`), 2026-12-01 (§2 `character`·`action_keys`·`set_keys` 추가, `upper_mode`·`stance_keys` 삭제), 2026-12-02 (§2 `outfit` 추가, warn에 동작 이름·구성 번호 없음, 대화 캐릭터 경고 추가), 2026-12-02 (§1 `detect.state`, §2 `move_keys`·`"input":"detect"`, §2.2 추가), 2026-12-03 (§2 `root_locked`·`character`·`outfit`·`action_keys`·`set_keys`·`move_keys`를 Vishamos가 저장), 2026-12-03 (§2 `game` 추가, 게임 입력 목록을 캐릭터·게임별로 저장, 없는 동작 이름 warn 삭제), 2026-12-03 (§1·§2.3 `characters.get` 추가), 2026-12-05 (§1·§2·§2.4 `space`·`space_pose`·`spaces.get` 추가), 2026-12-05 (§2 `away` 삭제. 자리비움은 Vishamos 자동 판정만), 2026-12-07 (§1·§2.5 `keys.get`·`keys.set` 추가), 2026-12-07 (§2 `weapon` 추가, `set_keys` 항목을 무기 이름으로도 씀, §2.3 `sets`에 `weapon` 추가·`name`이 무기 이름으로 바뀜·대화 캐릭터도 `sets`를 채움), 2026-12-07 (주무기·보조무기: §2 `sub_weapon` 추가, `set_keys` 항목에 `sub_weapon`, §2.3 `sets`에 `slot`·`allow_sub`), 2026-12-07 (§2 `motion` 추가, `set_keys`를 트래킹에서도 받음, §2.3 `mode` 대신 `motions`, §1·§2.6 컨트롤러 `obs.input.key` 추가), 2026-12-08 (§1·§2.5 `keys.get`·`keys.set` 삭제. 절 번호 2.5는 비워 둠)
+- 갱신: 2026-11-30 (처음 작성, `body_stats` 추가), 2026-12-01 (§2 `upper_mode`·`away`·`stance_keys`), 2026-12-01 (§2 `character`·`action_keys`·`set_keys` 추가, `upper_mode`·`stance_keys` 삭제), 2026-12-02 (§2 `outfit` 추가, warn에 동작 이름·구성 번호 없음, 대화 캐릭터 경고 추가), 2026-12-02 (§1 `detect.state`, §2 `move_keys`·`"input":"detect"`, §2.2 추가), 2026-12-03 (§2 `root_locked`·`character`·`outfit`·`action_keys`·`set_keys`·`move_keys`를 Vishamos가 저장), 2026-12-03 (§2 `game` 추가, 게임 입력 목록을 캐릭터·게임별로 저장, 없는 동작 이름 warn 삭제), 2026-12-03 (§1·§2.3 `characters.get` 추가), 2026-12-05 (§1·§2·§2.4 `space`·`space_pose`·`spaces.get` 추가), 2026-12-05 (§2 `away` 삭제. 자리비움은 Vishamos 자동 판정만), 2026-12-07 (§1·§2.5 `keys.get`·`keys.set` 추가), 2026-12-07 (§2 `weapon` 추가, `set_keys` 항목을 무기 이름으로도 씀, §2.3 `sets`에 `weapon` 추가·`name`이 무기 이름으로 바뀜·대화 캐릭터도 `sets`를 채움), 2026-12-07 (주무기·보조무기: §2 `sub_weapon` 추가, `set_keys` 항목에 `sub_weapon`, §2.3 `sets`에 `slot`·`allow_sub`), 2026-12-07 (§2 `motion` 추가, `set_keys`를 트래킹에서도 받음, §2.3 `mode` 대신 `motions`, §1·§2.6 컨트롤러 `obs.input.key` 추가), 2026-12-08 (§1·§2.5 `keys.get`·`keys.set` 삭제. 절 번호 2.5는 비워 둠), 2026-12-08 (§2 `root_locked`는 캐릭터가 없어도 저장·읽기. 동작은 2026-12-05부터 같음)
 
 ---
 
@@ -31,7 +31,7 @@ Vishamos(버추얼 캐릭터, 시그니처 11)가 컨트롤러(VishasController,
 |---|---|---|---|---|
 | `reconnect_sec` | 수, 0 초과 60 이하 | 있음 | 저장 | 다음 재접속부터 |
 | `register_timeout_sec` | 수, 0 초과 60 이하 | 있음 | 저장 | 다음 등록부터 |
-| `root_locked` | `true`/`false`. 루트(캐릭터 위치) 이동 고정 | 캐릭터가 있을 때만 | 저장(캐릭터와 관계없는 값 하나). 처음 켤 때 `true` | 바로 |
+| `root_locked` | `true`/`false`. 루트(캐릭터 위치) 이동 고정 | 있음 | 저장(캐릭터와 관계없는 값 하나). 처음 켤 때 `true` | 바로 |
 | `recenter` | `"body"`·`"head"`·`"root"` (§2.1) | 없음(쓰기 전용) | 보정 값은 Vishamos가 저장 | 바로 |
 | `character` | 문자열. 화면에 낼 캐릭터(체형) id(Vishamos 인스펙터 목록). `motion` 없이 보내면 지금 움직임을 유지하고, 새 캐릭터가 지원하지 않으면 지원하는 쪽이 된다. 바꾸면 캐릭터 안의 실행 상태(구성 번호 등)는 새로 시작하고, `action_keys`·`set_keys`·`move_keys`는 그 캐릭터와 지금 `game`에 저장된 값(`outfit`은 아래 예외). 목록에 없는 id면 `[설정] character 값이 잘못됨` | 있음 | 저장. 켤 때 마지막 캐릭터(없으면 Vishamos 시작 캐릭터) | 바로 |
 | `motion` | `"tracking"`(트래킹) 또는 `"animator"`(애니메이터: 게임컴 입력으로 이동·에임·동작). 캐릭터와 따로 고른다. 바꾸면 캐릭터를 새로 만들어 무기는 맨손이 되므로 `weapon`을 함께 보낸다. 형식이 틀리거나 그 캐릭터의 `motions`(§2.3)에 없으면 `[설정] motion 값이 잘못됨` | 캐릭터가 있을 때만 | 저장. 처음은 `tracking`(지원하지 않으면 `animator`) | 바로 |
@@ -48,7 +48,7 @@ Vishamos(버추얼 캐릭터, 시그니처 11)가 컨트롤러(VishasController,
 
 - 값이 형식·범위를 벗어난 키는 적용하지 않고 log warn `[설정] <키> 값이 잘못됨`을 보낸다. 같은 메시지의 나머지 키는 적용한다.
 - 이 문서에서 "게임 캐릭터"는 움직임이 `animator`인 캐릭터, "대화 캐릭터"는 `tracking`인 캐릭터다. `action_keys`·`move_keys`는 `animator`일 때만 `config.get` 답에 있다.
-- 캐릭터가 없으면(교체·로딩 중) `motion`·`root_locked`·`recenter`·`outfit`·`action_keys`·`set_keys`·`move_keys`·`weapon`·`sub_weapon`은 적용하지 않고 log warn `[설정] 캐릭터가 없어 <키>를 처리하지 못함`을 보낸다. 대화 캐릭터에 `action_keys`·`move_keys`를 보내면 `[설정] 게임 캐릭터가 없어 <키>를 처리하지 못함`.
+- 캐릭터가 없으면(교체·로딩 중) `motion`·`recenter`·`outfit`·`action_keys`·`set_keys`·`move_keys`·`weapon`·`sub_weapon`은 적용하지 않고 log warn `[설정] 캐릭터가 없어 <키>를 처리하지 못함`을 보낸다. 대화 캐릭터에 `action_keys`·`move_keys`를 보내면 `[설정] 게임 캐릭터가 없어 <키>를 처리하지 못함`.
 - `action_keys`·`set_keys` 항목의 입력 부분(`"input":"key"|"mouse","code":정수`)은 화면 감지로 바꿀 수 있다: `{"input":"detect","group":"묶음 이름","value":"보낼 값"|null}`, 선택 `"from":"보낼 값"|null`(§2.2).
 - preset을 고를 때는 `character`·`motion`·`game`과 `action_keys`·`set_keys`·`move_keys`(`tracking`이면 `set_keys`만)를 같은 `config.set`에 함께 보낸다. `outfit`·`weapon`·`sub_weapon`도 함께 보낼 수 있다. Vishamos는 `character` → `motion` → `game` → 목록 → `weapon` → `sub_weapon` → `space` → `space_pose` 순서로 처리한다(메시지 안의 키 순서와 관계없이). 캐릭터와 공간을 함께 바꿀 때도 같은 `config.set`에 보내면 된다. 이미 저장된 목록을 쓰려면 목록 없이 `character`·`game`만 보내도 된다. 목록의 레이어·상태 이름은 그 캐릭터의 구성별 Animator에 맞춰져 있어야 한다.
 - `root_locked`는 Vishamos 창의 F10으로도 바뀐다. 컨트롤러 화면은 `config.get`으로 다시 읽어 맞춘다.
