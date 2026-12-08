@@ -32,3 +32,11 @@ MonoBehaviour:
   deskRecover: 0.5
   fingerMinSeg: 0
   fingerTipMinSeg: 0
+  fingerHinge: 1
+  fingerRootBack: 20
+  fingerRootMaxBend: 90
+  fingerSpread: 20
+  fingerMidMaxBend: 110
+  fingerTipMaxBend: 80
+  fingerMidBendGain: 1
+  fingerTipBendGain: 1
