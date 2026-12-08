@@ -63,6 +63,10 @@ public class MotionProfile : ScriptableObject
     [SerializeField] [Range(0f, 180f)] private float fingerMidMaxBend = 110f;
     [Tooltip("끝마디 최대 굽힘(도)")]
     [SerializeField] [Range(0f, 180f)] private float fingerTipMaxBend = 80f;
+    [Tooltip("중간 마디 굽힘 배율(명세 02 m39f). 1 = 그대로. 곱한 뒤 최대 굽힘으로 자른다")]
+    [SerializeField] [Range(1f, 3f)] private float fingerMidBendGain = 1f;
+    [Tooltip("끝마디 굽힘 배율. 1 = 그대로")]
+    [SerializeField] [Range(1f, 3f)] private float fingerTipBendGain = 1f;
 
     public ECharacterMode Mode => mode;
     public RuntimeAnimatorController Controller => controller;
@@ -86,4 +90,6 @@ public class MotionProfile : ScriptableObject
     public float FingerSpread => fingerSpread;
     public float FingerMidMaxBend => fingerMidMaxBend;
     public float FingerTipMaxBend => fingerTipMaxBend;
+    public float FingerMidBendGain => fingerMidBendGain;
+    public float FingerTipBendGain => fingerTipBendGain;
 }

@@ -815,10 +815,12 @@ public class HumanoidBody : MonoBehaviour
             return fingerPoints;
         }
 
-        // 명세 02 m39b∼m39d. prev = 앞 마디(뿌리는 손)의 적용된 회전, dir = 목표 방향(캐릭터 기준)
-        private static Quaternion HingeDelta(int segment, ref FingerBone finger, MotionProfile profile, Quaternion prev, Vector3 dir)
+        // 명세 02 m39b∼m39g. measure = 배율을 안 건 앞 마디 회전(굽힘 측정 기준, 이 마디 것으로 갱신해 돌려줌),
+        // applied = 배율을 건 앞 마디 회전(뿌리는 손). 반환값 = 이 마디의 적용 회전. dir = 목표 방향(캐릭터 기준)
+        private static Quaternion HingeDelta(int segment, ref FingerBone finger, MotionProfile profile, ref Quaternion measure, Quaternion applied, Vector3 dir)
         {
             bool root = segment == 0;
+            Quaternion prev = measure;
             Vector3 d = Quaternion.Inverse(prev) * dir.normalized; // 기본 자세 좌표
             float dk = Mathf.Clamp(Vector3.Dot(d, finger.K), -1f, 1f);
             float bend;
@@ -840,11 +842,17 @@ public class HumanoidBody : MonoBehaviour
             finger.LastBend = bend;
 
             if (!root)
-                return prev * Quaternion.AngleAxis(bend - finger.RestBend, finger.K);
+            {
+                measure = prev * Quaternion.AngleAxis(bend - finger.RestBend, finger.K);
+                float max = segment == 1 ? profile.FingerMidMaxBend : profile.FingerTipMaxBend;
+                float gain = segment == 1 ? profile.FingerMidBendGain : profile.FingerTipBendGain;
+                return applied * Quaternion.AngleAxis(Mathf.Min(bend * gain, max) - finger.RestBend, finger.K);
+            }
 
             float spread = Mathf.Clamp(Mathf.Asin(dk) * Mathf.Rad2Deg, -profile.FingerSpread, profile.FingerSpread)
                 * Mathf.Max(0f, Mathf.Cos(bend * Mathf.Deg2Rad));
-            return prev * Quaternion.AngleAxis(bend, finger.K) * Quaternion.AngleAxis(-spread, finger.N);
+            measure = applied * Quaternion.AngleAxis(bend, finger.K) * Quaternion.AngleAxis(-spread, finger.N);
+            return measure;
         }
 
         // 뿌리 → 끝 순서로 적용한다. 각 마디에 절대 회전을 넣으므로 부모 마디의 영향은 덮어써진다.
@@ -855,12 +863,13 @@ public class HumanoidBody : MonoBehaviour
 
             Vector3[] p = visible ? FingerPoints() : track.Pos;
             Quaternion delta = handDelta; // 기본 자세 → 트래킹 회전. 손에서 시작해 마디마다 이어 간다
+            Quaternion measure = handDelta; // 배율을 걸지 않은 회전(명세 02 m39g)
             MotionProfile profile = body.motion;
             bool hinge = profile && profile.FingerHinge;
             for (int i = 0; i < fingers.Length; i++)
             {
                 if (i % 3 == 0)
-                    delta = handDelta;
+                    delta = measure = handDelta;
                 ref FingerBone finger = ref fingers[i];
                 if (!finger.Bone.Transform)
                     continue;
@@ -874,7 +883,7 @@ public class HumanoidBody : MonoBehaviour
                         // 앞 마디(뿌리는 손) 회전에서 출발해 남은 방향 차이만 더한다(명세 02 m21).
                         // 손에서 바로 돌리면 굽힘 합이 180°에 가까울 때 최단 회전의 축이 흔들려 마디 메시가 꼬인다.
                         if (hinge && finger.Hinge)
-                            delta = HingeDelta(i % 3, ref finger, profile, delta, dir);
+                            delta = HingeDelta(i % 3, ref finger, profile, ref measure, delta, dir);
                         else
                             delta = Quaternion.FromToRotation(delta * finger.RestDir, dir) * delta;
                         target = space * (delta * finger.Bone.RestRot);
