@@ -50,6 +50,20 @@ public class MotionProfile : ScriptableObject
     [Tooltip("끝마디 최소 길이 비율")]
     [SerializeField] [Min(0f)] private float fingerTipMinSeg = 0f;
 
+    [Header("손가락 관절 제한 (명세 02 m39). 끄면 m21 그대로")]
+    [Tooltip("검지·중지·약지·새끼 마디를 굽힘 방향(과 뿌리의 제한된 벌림)으로만 돌린다. 엄지는 제외")]
+    [SerializeField] private bool fingerHinge = true;
+    [Tooltip("뿌리 마디가 뒤로 젖혀지는 최대 각(도)")]
+    [SerializeField] [Range(0f, 90f)] private float fingerRootBack = 20f;
+    [Tooltip("뿌리 마디 최대 굽힘(도)")]
+    [SerializeField] [Range(0f, 180f)] private float fingerRootMaxBend = 90f;
+    [Tooltip("뿌리 마디 좌우 벌림 최대 각(도)")]
+    [SerializeField] [Range(0f, 90f)] private float fingerSpread = 20f;
+    [Tooltip("중간 마디 최대 굽힘(도)")]
+    [SerializeField] [Range(0f, 180f)] private float fingerMidMaxBend = 110f;
+    [Tooltip("끝마디 최대 굽힘(도)")]
+    [SerializeField] [Range(0f, 180f)] private float fingerTipMaxBend = 80f;
+
     public ECharacterMode Mode => mode;
     public RuntimeAnimatorController Controller => controller;
     public GameInputMotion.ActionEntry[] Actions => actions;
@@ -66,4 +80,10 @@ public class MotionProfile : ScriptableObject
     public float DeskRecover => deskRecover;
     public float FingerMinSeg => fingerMinSeg;
     public float FingerTipMinSeg => fingerTipMinSeg;
+    public bool FingerHinge => fingerHinge;
+    public float FingerRootBack => fingerRootBack;
+    public float FingerRootMaxBend => fingerRootMaxBend;
+    public float FingerSpread => fingerSpread;
+    public float FingerMidMaxBend => fingerMidMaxBend;
+    public float FingerTipMaxBend => fingerTipMaxBend;
 }

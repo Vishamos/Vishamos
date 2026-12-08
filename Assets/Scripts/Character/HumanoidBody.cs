@@ -410,6 +410,10 @@ public class HumanoidBody : MonoBehaviour
             public TrackedBone Bone;
             public Vector3 RestDir;    // 캐릭터 기준
             public int From, To;      // EHandParts 번호. 트래킹 방향 = Pos[To] − Pos[From]
+            public bool Hinge;        // 명세 02 m39: 관절 제한을 쓸 수 있는 손가락(엄지 제외, 세 마디와 축이 모두 있음)
+            public Vector3 K, N;      // 굽힘 축(+ = 손바닥 쪽)과 손바닥 방향, 기본 자세 좌표(m39a)
+            public float RestBend;    // 앞 마디 대비 기본 자세에서 이미 굽은 각(도)
+            public float LastBend;    // 직전 굽힘(도). 투영이 짧을 때 유지(m39d)
         }
 
         private readonly HumanoidBody body;
@@ -498,9 +502,47 @@ public class HumanoidBody : MonoBehaviour
                 handRestFrameInv = Quaternion.Inverse(HandFrame(
                     toLocal * (middle.position - handBone.position),
                     toLocal * (index.position - little.position)));
+                CaptureHingeAxes(toLocal * (middle.position - handBone.position),
+                    toLocal * (index.position - little.position), firstFinger == HumanBodyBones.RightThumbProximal);
             }
             else
                 Debug.LogWarning($"[Humanoid] {handId}: 손 또는 검지·중지·새끼 뿌리 뼈가 없어 손 뼈는 움직이지 않습니다.");
+        }
+
+        // 명세 02 m39a: 손가락마다 굽힘 축 k = cross(r, n). 오른손의 손바닥 쪽 = cross(손목→중지 뿌리, 새끼 뿌리→검지 뿌리), 왼손은 반대
+        private void CaptureHingeAxes(Vector3 forward, Vector3 side, bool rightHand)
+        {
+            Vector3 palm = Vector3.Cross(forward, side);
+            if (!rightHand)
+                palm = -palm;
+
+            for (int f = 1; f < 5; f++)
+            {
+                int i = f * 3;
+                if (!fingers[i].Bone.Transform || !fingers[i + 1].Bone.Transform || !fingers[i + 2].Bone.Transform)
+                    continue;
+                Vector3 r = fingers[i].RestDir.normalized;
+                Vector3 n = palm - r * Vector3.Dot(palm, r);
+                if (r.sqrMagnitude < 0.5f || n.sqrMagnitude < 1e-8f)
+                    continue;
+                n.Normalize();
+                Vector3 k = Vector3.Cross(r, n).normalized;
+
+                Vector3 a1 = Vector3.ProjectOnPlane(fingers[i].RestDir, k);
+                Vector3 a2 = Vector3.ProjectOnPlane(fingers[i + 1].RestDir, k);
+                Vector3 a3 = Vector3.ProjectOnPlane(fingers[i + 2].RestDir, k);
+                if (a1.sqrMagnitude < 1e-10f || a2.sqrMagnitude < 1e-10f || a3.sqrMagnitude < 1e-10f)
+                    continue;
+
+                for (int s = 0; s < 3; s++)
+                {
+                    fingers[i + s].Hinge = true;
+                    fingers[i + s].K = k;
+                    fingers[i + s].N = n;
+                }
+                fingers[i + 1].RestBend = Vector3.SignedAngle(a1, a2, k);
+                fingers[i + 2].RestBend = Vector3.SignedAngle(a2, a3, k);
+            }
         }
 
         private static ArmBone CaptureArmBone(Animator animator, Quaternion toLocal,
@@ -773,6 +815,38 @@ public class HumanoidBody : MonoBehaviour
             return fingerPoints;
         }
 
+        // 명세 02 m39b∼m39d. prev = 앞 마디(뿌리는 손)의 적용된 회전, dir = 목표 방향(캐릭터 기준)
+        private static Quaternion HingeDelta(int segment, ref FingerBone finger, MotionProfile profile, Quaternion prev, Vector3 dir)
+        {
+            bool root = segment == 0;
+            Vector3 d = Quaternion.Inverse(prev) * dir.normalized; // 기본 자세 좌표
+            float dk = Mathf.Clamp(Vector3.Dot(d, finger.K), -1f, 1f);
+            float bend;
+            if (1f - dk * dk < 0.04f) // 축에 수직인 면으로의 투영 길이 < 0.2
+                bend = finger.LastBend;
+            else
+            {
+                float total;
+                if (root)
+                    total = Mathf.Atan2(Vector3.Dot(d, finger.N), Vector3.Dot(d, finger.RestDir.normalized)) * Mathf.Rad2Deg;
+                else
+                    total = Vector3.SignedAngle(Vector3.ProjectOnPlane(finger.RestDir, finger.K), Vector3.ProjectOnPlane(d, finger.K), finger.K) + finger.RestBend;
+                if (total < -90f)
+                    total += 360f;
+                bend = root
+                    ? Mathf.Clamp(total, -profile.FingerRootBack, profile.FingerRootMaxBend)
+                    : Mathf.Clamp(total, 0f, segment == 1 ? profile.FingerMidMaxBend : profile.FingerTipMaxBend);
+            }
+            finger.LastBend = bend;
+
+            if (!root)
+                return prev * Quaternion.AngleAxis(bend - finger.RestBend, finger.K);
+
+            float spread = Mathf.Clamp(Mathf.Asin(dk) * Mathf.Rad2Deg, -profile.FingerSpread, profile.FingerSpread)
+                * Mathf.Max(0f, Mathf.Cos(bend * Mathf.Deg2Rad));
+            return prev * Quaternion.AngleAxis(bend, finger.K) * Quaternion.AngleAxis(-spread, finger.N);
+        }
+
         // 뿌리 → 끝 순서로 적용한다. 각 마디에 절대 회전을 넣으므로 부모 마디의 영향은 덮어써진다.
         private void ApplyFingers(bool visible, Quaternion handDelta, Quaternion space, float weight)
         {
@@ -781,6 +855,8 @@ public class HumanoidBody : MonoBehaviour
 
             Vector3[] p = visible ? FingerPoints() : track.Pos;
             Quaternion delta = handDelta; // 기본 자세 → 트래킹 회전. 손에서 시작해 마디마다 이어 간다
+            MotionProfile profile = body.motion;
+            bool hinge = profile && profile.FingerHinge;
             for (int i = 0; i < fingers.Length; i++)
             {
                 if (i % 3 == 0)
@@ -797,7 +873,10 @@ public class HumanoidBody : MonoBehaviour
                     {
                         // 앞 마디(뿌리는 손) 회전에서 출발해 남은 방향 차이만 더한다(명세 02 m21).
                         // 손에서 바로 돌리면 굽힘 합이 180°에 가까울 때 최단 회전의 축이 흔들려 마디 메시가 꼬인다.
-                        delta = Quaternion.FromToRotation(delta * finger.RestDir, dir) * delta;
+                        if (hinge && finger.Hinge)
+                            delta = HingeDelta(i % 3, ref finger, profile, delta, dir);
+                        else
+                            delta = Quaternion.FromToRotation(delta * finger.RestDir, dir) * delta;
                         target = space * (delta * finger.Bone.RestRot);
                         hasTarget = true;
                     }
