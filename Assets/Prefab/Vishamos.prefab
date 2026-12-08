@@ -51,6 +51,7 @@ GameObject:
   - component: {fileID: 7094957966643432329}
   - component: {fileID: 3632748990540396437}
   - component: {fileID: 7578308380149447445}
+  - component: {fileID: -4841044744962755839}
   m_Layer: 0
   m_Name: Vishamos
   m_TagString: Untagged
@@ -408,6 +409,32 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::FaceLostFade
   holdTime: 0.5
   returnDuration: 0.5
+--- !u!114 &-4841044744962755839
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4756916845269254186}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c798821258e9eaa4da97fa963f734161, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BodyColliderShape
+  head:
+    bone: 10
+    offset: {x: 0, y: 0.21, z: 0.06}
+    radius: 0.26
+  chest:
+    bone: 8
+    offsetA: {x: 0, y: 0.01, z: 0}
+    offsetB: {x: 0, y: 0.1, z: 0}
+    radius: 0.19
+  belly:
+    bone: 7
+    offsetA: {x: 0, y: -0.1, z: 0}
+    offsetB: {x: 0, y: 0.05, z: 0}
+    radius: 0.16
 --- !u!1 &6466838355871978188
 GameObject:
   m_ObjectHideFlags: 0
