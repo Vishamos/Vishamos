@@ -127,5 +127,5 @@
 | a41∼a42-3 감지 입력(`detect`), a43 이동 키(`move_keys`) | 구현(컴파일 확인, 실행 미확인). `GameInputMotion` LateUpdate가 `DetectState` 큐를 비우는 유일한 곳(OnEnable에서 한 번 비움). 한 변화에서 눌림을 뗌보다 먼저 봄, 같은 프레임이면 detect가 키보다 뒤(이김). 인스펙터 `detect`(`valueIsNull`·`useFrom`·`fromIsNull`), 이동 키 필드는 `moveKeys`로 바뀜. 새 캐릭터는 켜질 때 `DetectState.Clear`로 보관 값까지 비워, 전환 뒤 다시 온 같은 값도 누름이 됨(Fix-13 `f289100`) | `2e4d877` |
 | a4∼a6·a29 `characterMode`(tracking/game), 옛 상체 모드·Stance·Lower/Upper 가중치·`upper_mode`·`stance_keys` 삭제 | 구현(컴파일 확인, 실행 미확인). `game`은 Body 트래킹 계산을 건너뛰고 머리만 적용 | `156f571` |
 | a5·a6 움직임을 캐릭터와 따로 고름, 트래킹의 `set_keys` | 구현(컴파일 확인, 실행 미확인). `GameInputMotion`은 두 움직임 모두 켜 두고, tracking이면 `set_keys`만 처리하며 Animator를 건드리지 않음 | `3413fe3` |
-| 인스펙터 표시(명세 밖 편의): `MotionProfile`은 game이면 모드·Controller만 보임(`MotionProfileEditor`) | 구현(컴파일 확인, 인스펙터 표시 미확인). `GameInputEntryDrawer`는 쓰는 곳이 없어 사용자가 에디터에서 삭제(plan_review) | `73c3a99` |
+| 인스펙터 표시(명세 밖 편의): `MotionProfile`은 game이면 모드·Controller만 보임(`MotionProfileEditor`) | 구현(컴파일 확인, 인스펙터 표시 미확인) | `73c3a99` |
 | Fix-10 점검(2026-12-05): 시작할 때도 동작 레이어 가중치 0(a33, `ClearActionLayerWeights`) | 구현(컴파일 확인, 실행 미확인) | `138f88e` |
