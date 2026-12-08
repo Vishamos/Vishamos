@@ -144,7 +144,6 @@ public class SocketManager : SingletonMonoBehaviour<SocketManager>
             client = new ClientWebSocket();
             connCts = CancellationTokenSource.CreateLinkedTokenSource(token);
             string reason = null;
-            string controllerReason = null; // 3.6m: 예외일 때만 고정 문구 + 종류 이름
 
             try
             {
@@ -194,7 +193,6 @@ public class SocketManager : SingletonMonoBehaviour<SocketManager>
             catch (Exception e)
             {
                 reason = e.Message;
-                controllerReason = $"연결 예외 {e.GetType().Name}";
             }
             finally
             {
@@ -220,7 +218,7 @@ public class SocketManager : SingletonMonoBehaviour<SocketManager>
                 DetectState.OnDisconnected(); // 06 a42-2
             }
 
-            SetState(EState.Failed, reason, controllerReason);
+            SetState(EState.Failed, reason);
 
             if (stopReason != null)
             {
@@ -649,15 +647,14 @@ public class SocketManager : SingletonMonoBehaviour<SocketManager>
         }
     }
 
-    private void SetState(EState next, string reason = null, string controllerReason = null)
+    private void SetState(EState next, string reason = null)
     {
         if (State == next)
             return;
         string head = $"[Synapse] {Label(State)} → {Label(next)}";
         string text = reason != null ? $"{head} ({reason})" : head;
-        string controllerText = controllerReason != null ? $"{head} ({controllerReason})" : null;
         State = next;
-        Report("info", text, controllerText); // State를 먼저 바꿔 "→ 연결성공" 줄은 컨트롤러로 간다
+        Report("info", text); // State를 먼저 바꿔 "→ 연결성공" 줄만 컨트롤러로 간다(예외 문장이 든 끊김 이유는 안 감, 3.6m)
     }
 
     private static string Label(EState s) => s switch
