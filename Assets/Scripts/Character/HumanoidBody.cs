@@ -27,6 +27,10 @@ public class HumanoidBody : MonoBehaviour
     private readonly bool[] bodyVisible = new bool[BodyPointCount];
     private Quaternion bodyFrontInv = Quaternion.identity; // 몸·손·루트 방향에 곱한다
 
+    private const float PersonNeckLength = 0.15f; // m, 명세 02 m15a
+    private LostFade neckShiftFade = new(1f);
+    private float neckShiftAngle; // 마지막으로 잰 값
+
     private HumanoidCharacter owner;
     private MotionProfile motion; // 조절 값(명세 02 m26b). 매 프레임 읽는다
     private BodyColliderShape bodyShape; // 명세 02 m37b. 없으면 몸 충돌 끔
@@ -135,6 +139,25 @@ public class HumanoidBody : MonoBehaviour
     public void ApplySpine(Quaternion space, bool bodyLost)
     {
         spine?.Apply(space, bodyLost);
+    }
+
+    // 명세 02 m15a·m15b: 목을 옆으로 기울일 각도(도). +면 캐릭터 오른쪽(+x). headRotation은 정면 보정 후 캐릭터 기준
+    public float GetNeckShift(Quaternion headRotation, bool bodyLost)
+    {
+        int ls = (int)EBodyParts.left_shoulder, rs = (int)EBodyParts.right_shoulder;
+        int le = (int)EBodyParts.left_ear, re = (int)EBodyParts.right_ear;
+        Vector3 right = bodyFrontInv * (bodyPos[rs] - bodyPos[ls]);
+        bool visible = !bodyLost && bodyVisible[ls] && bodyVisible[rs] && bodyVisible[le] && bodyVisible[re] && right.sqrMagnitude > 1e-8f;
+        if (visible)
+        {
+            right.Normalize();
+            Vector3 ears = bodyFrontInv * ((bodyPos[le] + bodyPos[re] - bodyPos[ls] - bodyPos[rs]) * 0.5f);
+            float side = Vector3.Dot(ears, right) - motion.NeckShiftTiltLength * Vector3.Dot(headRotation * Vector3.up, right);
+            neckShiftAngle = Mathf.Atan2(side, PersonNeckLength) * Mathf.Rad2Deg;
+        }
+        neckShiftFade.Update(visible, motion.ArmDownDelay, motion.ArmDownDuration);
+        float max = motion.NeckShiftMaxAngle;
+        return Mathf.Clamp(neckShiftAngle * motion.NeckShiftWeight, -max, max) * (1f - neckShiftFade.Return);
     }
 
     // 팔과 손·손가락. 척추·머리 다음에 부른다(척추의 자식이므로)

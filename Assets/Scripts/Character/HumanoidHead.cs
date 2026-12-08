@@ -2,7 +2,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 
 // Face 머리·목과 머리 정면 보정(F8). HumanoidCharacter와 같은 오브젝트에 붙이고 본체가 부른다(명세 02 m26).
-// 동작은 명세 02: 머리 m11·m12·m23, 머리 정면 보정 m10.
+// 동작은 명세 02: 머리 m11·m12·m23, 목 옆으로 밀기 m15, 머리 정면 보정 m10.
 public class HumanoidHead : MonoBehaviour
 {
     [SerializeField] private InputAction headRecenterAction = new("Recenter Head", InputActionType.Button, "<Keyboard>/f8");
@@ -61,7 +61,8 @@ public class HumanoidHead : MonoBehaviour
     }
 
 
-    public void Apply(Quaternion space)
+    // body가 null이면 목을 옆으로 밀지 않는다(명세 02 m15b)
+    public void Apply(Quaternion space, HumanoidBody body, bool bodyLost)
     {
         FaceReceiveManager face = FaceReceiveManager.Instance;
         if (!motion.ApplyHead || !head.Transform || !face || face.State == EReceiveState.None)
@@ -78,7 +79,11 @@ public class HumanoidHead : MonoBehaviour
         // Face 가중치: 끊기면 Animator 머리 자세로(명세 06 a17)
         float weight = (1f - faceFade.Return) * owner.FaceWeightLimit * (1f - owner.AwayBlend);
         if (neck.Transform && mode == ECharacterMode.tracking) // game은 목을 에임이 맡는다(명세 06 a39)
-            neck.Blend(true, space * (Quaternion.Slerp(Quaternion.identity, headLast, motion.NeckWeight) * neck.RestRot), weight, owner.PoseLerp, owner.HasController);
+        {
+            float shift = body ? body.GetNeckShift(headLast, bodyLost) : 0f;
+            Quaternion neckRot = Quaternion.AngleAxis(-shift, Vector3.forward) * Quaternion.Slerp(Quaternion.identity, headLast, motion.NeckWeight);
+            neck.Blend(true, space * (neckRot * neck.RestRot), weight, owner.PoseLerp, owner.HasController);
+        }
         float headWeight = mode == ECharacterMode.game ? weight * motion.GameHeadFaceWeight : weight;
         head.Blend(true, space * (headLast * head.RestRot), headWeight, owner.PoseLerp, owner.HasController);
     }

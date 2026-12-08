@@ -48,6 +48,12 @@ public class MotionProfile : ScriptableObject
     [SerializeField] private bool applyHead = true;
     [Tooltip("머리 회전 중 목이 받는 비율. 나머지는 Head")]
     [SerializeField] [Range(0f, 1f)] private float neckWeight = 0.4f;
+    [Tooltip("tracking만. 목 옆으로 밀기 세기(명세 02 m15a). 0이면 끔")]
+    [SerializeField] [Range(0f, 3f)] private float neckShiftWeight = 1f;
+    [Tooltip("목 옆으로 밀기 최대 각도")]
+    [SerializeField] [Range(0f, 45f)] private float neckShiftMaxAngle = 20f;
+    [Tooltip("고개를 갸웃할 때 귀가 옆으로 움직인 만큼을 빼는 길이(m). 갸웃할 때 목이 같은 쪽으로 더 밀리면 키우고, 반대쪽으로 밀리면 줄인다")]
+    [SerializeField] [Range(0f, 0.3f)] private float neckShiftTiltLength = 0.15f;
     [Tooltip("game만. 0이면 머리가 에임만 따른다(명세 06 a39-1)")]
     [SerializeField] [Range(0f, 1f)] private float gameHeadFaceWeight = 1f;
 
@@ -123,6 +129,9 @@ public class MotionProfile : ScriptableObject
     public float TwistRatio => twistRatio;
     public bool ApplyHead => applyHead;
     public float NeckWeight => neckWeight;
+    public float NeckShiftWeight => neckShiftWeight;
+    public float NeckShiftMaxAngle => neckShiftMaxAngle;
+    public float NeckShiftTiltLength => neckShiftTiltLength;
     public float GameHeadFaceWeight => gameHeadFaceWeight;
     public Vector3 RootScale => rootScale;
     public float RootDeadZone => rootDeadZone;
