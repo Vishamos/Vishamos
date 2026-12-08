@@ -199,7 +199,7 @@ public class SpaceManager : SingletonMonoBehaviour<SpaceManager>
             return true;
         Activate(index);
         FileIOManager.SetLastSpace(id);
-        CharacterSwitcher.PlaceCurrent();
+        CharacterManager.PlaceCurrent();
         changed = true;
         return true;
     }
@@ -211,7 +211,7 @@ public class SpaceManager : SingletonMonoBehaviour<SpaceManager>
             return false;
         currentPose = pose;
         FileIOManager.SetSpacePose(spaces[current].id, pose.ToJson());
-        CharacterSwitcher.PlaceCurrent();
+        CharacterManager.PlaceCurrent();
         return true;
     }
 
@@ -246,7 +246,7 @@ public class SpaceManager : SingletonMonoBehaviour<SpaceManager>
         SocketManager.RegisterConfigKey("space", value =>
         {
             if (!Instance)
-                return CharacterSwitcher.NoManager(nameof(SpaceManager), "space");
+                return CharacterManager.NoManager(nameof(SpaceManager), "space");
             string id = SocketManager.AsString(value);
             if (id == null || !Instance.TrySwitch(id, out bool changed))
                 return SocketManager.EConfigResult.Invalid;
@@ -261,7 +261,7 @@ public class SpaceManager : SingletonMonoBehaviour<SpaceManager>
         SocketManager.RegisterConfigKey("space_pose", value =>
         {
             if (!Instance)
-                return CharacterSwitcher.NoManager(nameof(SpaceManager), "space_pose");
+                return CharacterManager.NoManager(nameof(SpaceManager), "space_pose");
             if (!Instance.TrySetPose(value))
                 return SocketManager.EConfigResult.Invalid;
             return SocketManager.EConfigResult.Applied;

@@ -202,7 +202,7 @@ public class GameInputMotion : MonoBehaviour
             if (!HasCurrent("action_keys", CurrentGame))
                 return SocketManager.EConfigResult.Handled;
             current.SetActions(list);
-            CharacterSwitcher.SavePresetKey("action_keys", value);
+            CharacterManager.SavePresetKey("action_keys", value);
             return SocketManager.EConfigResult.Applied;
         }, () => CurrentGame ? ActionsToJson(current.Actions) : null);
         SocketManager.RegisterConfigKey("set_keys", value =>
@@ -212,7 +212,7 @@ public class GameInputMotion : MonoBehaviour
             if (!HasCurrent("set_keys", current))
                 return SocketManager.EConfigResult.Handled;
             current.SetSetKeys(list);
-            CharacterSwitcher.SavePresetKey("set_keys", value);
+            CharacterManager.SavePresetKey("set_keys", value);
             return SocketManager.EConfigResult.Applied;
         }, () => current ? SetKeysToJson(current.SetKeyEntries) : null);
         SocketManager.RegisterConfigKey("move_keys", value =>
@@ -222,7 +222,7 @@ public class GameInputMotion : MonoBehaviour
             if (!HasCurrent("move_keys", CurrentGame))
                 return SocketManager.EConfigResult.Handled;
             current.moveKeyList = map;
-            CharacterSwitcher.SavePresetKey("move_keys", value);
+            CharacterManager.SavePresetKey("move_keys", value);
             return SocketManager.EConfigResult.Applied;
         }, () => CurrentGame ? MoveKeysToJson(current.MoveKeyEntries) : null);
     }
@@ -492,7 +492,7 @@ public class GameInputMotion : MonoBehaviour
         ResolveActions();
         ClearActionLayerWeights(); // 명세 06 a33: 동작 레이어는 평소 0
         InitSetKeys();
-        ApplyController(CharacterSwitcher.CurrentWeapon); // Start 전에 고른 무기(명세 10 w12a)
+        ApplyController(CharacterManager.CurrentWeapon); // Start 전에 고른 무기(명세 10 w12a)
     }
 
     private void InitSetKeys()
@@ -563,7 +563,7 @@ public class GameInputMotion : MonoBehaviour
         }
     }
 
-    // 명세 06 a36·a36-1, 10 w14: 무기 번호(CharacterSwitcher가 관리)에 맞는 Controller로 바꾼다.
+    // 명세 06 a36·a36-1, 10 w14: 무기 번호(CharacterManager가 관리)에 맞는 Controller로 바꾼다.
     // Controller가 달라질 때만 대입하고 진행 중 동작은 되돌림 없이 취소·동작 레이어 가중치는 0. 같으면 이동·동작이 이어진다.
     // Start 전이면 아무것도 하지 않는다(Start가 지금 무기로 맞춘다)
     public void ApplyController(int weapon)
@@ -631,7 +631,7 @@ public class GameInputMotion : MonoBehaviour
             actionHash[i] = hash;
         }
         // 일부 구성에만 있는 이름은 정상이라 Unity 로그 한 줄만, 구성마다 처음 한 번(컨트롤러 log로 보내지 않음)
-        int currentSet = CharacterSwitcher.CurrentWeapon;
+        int currentSet = CharacterManager.CurrentWeapon;
         if (missing.Count > 0 && nameWarnedSets.Add(currentSet))
             Debug.LogWarning($"[모션] 구성 {currentSet}에 없는 동작 {missing.Count}개: {string.Join(", ", missing)}");
     }
@@ -827,7 +827,7 @@ public class GameInputMotion : MonoBehaviour
         if (pendingSet < 0) return;
         int set = pendingSet;
         pendingSet = -1;
-        CharacterSwitcher.SetCurrentWeapon(set, pendingSub);
+        CharacterManager.SetCurrentWeapon(set, pendingSub);
     }
 
     private bool IsStateEnded(int layer, int hash)

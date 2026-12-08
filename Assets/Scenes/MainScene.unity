@@ -645,7 +645,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 7385049645005409331, guid: 43380a040f8f8974bb0224b72bd211db, type: 3}
       propertyPath: m_Name
-      value: CharacterSwitcher
+      value: CharacterManager
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []

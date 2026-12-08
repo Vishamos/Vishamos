@@ -17,7 +17,7 @@ S1을 끝낸 뒤 ①∼④를 한다. ⑤는 맨 마지막(S7 뒤).
    - tracking: mode tracking, controller `TrackingController`
    - game: mode game, controller `AnimController`, animSets `Anim_Sword`·`Anim_Rifle`, actions(mouse 1 → Action/Once1 once, mouse 2 → Action/Hold1 hold), setKeys(key 49 → 0, key 50 → 1), moveKeys 기본 WASD
 4. ③ `CharacterPreset` 2개: 대화·게임. id는 컨트롤러 preset id, model은 `Vishamos_Track`.
-5. ④ 씬의 `Vishamos_Track`을 지우고, `CharacterSwitcher`에 `presets`·`spawnPoint`·`startCharacter`를 넣는다.
+5. ④ 씬의 `Vishamos_Track`을 지우고, `CharacterManager`에 `presets`·`spawnPoint`·`startCharacter`를 넣는다.
 6. ⑤(마지막) `Vishamos_Anim` Variant를 삭제한다.
 
 - 틀리면: 컴파일 오류(① 누락 시 옛 `CharacterSO` 참조), 플레이 시 캐릭터가 안 뜸(④ 누락)

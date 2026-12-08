@@ -5,7 +5,7 @@ using UnityEngine;
 
 // 컨트롤러 키 character·motion으로 화면의 캐릭터와 움직임을 바꾸고, 캐릭터 설정을 저장한다. 명세 08 c1·c3∼c5·c7·c10∼c20, 01 §3.6n·3.6t·3.6u·3.6x.
 // 배치: 씬에 하나. 방송 화면에 아무것도 띄우지 않는다(안전 규칙 1).
-public class CharacterSwitcher : SingletonMonoBehaviour<CharacterSwitcher>
+public class CharacterManager : SingletonMonoBehaviour<CharacterManager>
 {
     private delegate bool TryParse<T>(JToken value, out T result);
 
@@ -442,7 +442,7 @@ public class CharacterSwitcher : SingletonMonoBehaviour<CharacterSwitcher>
         SocketManager.RegisterConfigKey("character", value =>
         {
             if (!Instance)
-                return NoManager(nameof(CharacterSwitcher), "character");
+                return NoManager(nameof(CharacterManager), "character");
             string id = SocketManager.AsString(value);
             if (id == null || !Instance.TrySwitch(id, SocketManager.AsString(SocketManager.CurrentConfigSet?["motion"]), out bool changed))
                 return SocketManager.EConfigResult.Invalid;
@@ -451,7 +451,7 @@ public class CharacterSwitcher : SingletonMonoBehaviour<CharacterSwitcher>
         SocketManager.RegisterConfigKey("motion", value =>
         {
             if (!Instance)
-                return NoManager(nameof(CharacterSwitcher), "motion");
+                return NoManager(nameof(CharacterManager), "motion");
             if (!Instance.currentObject)
             {
                 SocketManager.Report("warn", "[설정] 캐릭터가 없어 motion을 처리하지 못함");
@@ -469,7 +469,7 @@ public class CharacterSwitcher : SingletonMonoBehaviour<CharacterSwitcher>
             bool isNull = value.Type == JTokenType.Null;
             string id = isNull ? null : SocketManager.AsString(value);
             if (!Instance)
-                return NoManager(nameof(CharacterSwitcher), "game");
+                return NoManager(nameof(CharacterManager), "game");
             if (!isNull && string.IsNullOrEmpty(id))
                 return SocketManager.EConfigResult.Invalid;
             if (Instance.game == id)
@@ -482,7 +482,7 @@ public class CharacterSwitcher : SingletonMonoBehaviour<CharacterSwitcher>
         SocketManager.RegisterConfigKey("weapon", value =>
         {
             if (!Instance)
-                return NoManager(nameof(CharacterSwitcher), "weapon");
+                return NoManager(nameof(CharacterManager), "weapon");
             if (!Instance.currentObject)
             {
                 SocketManager.Report("warn", "[설정] 캐릭터가 없어 weapon을 처리하지 못함");
@@ -505,7 +505,7 @@ public class CharacterSwitcher : SingletonMonoBehaviour<CharacterSwitcher>
         SocketManager.RegisterConfigKey("sub_weapon", value =>
         {
             if (!Instance)
-                return NoManager(nameof(CharacterSwitcher), "sub_weapon");
+                return NoManager(nameof(CharacterManager), "sub_weapon");
             if (!Instance.currentObject)
             {
                 SocketManager.Report("warn", "[설정] 캐릭터가 없어 sub_weapon을 처리하지 못함");

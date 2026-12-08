@@ -1,7 +1,7 @@
 using UnityEngine;
 
 // 손에 드는 무기를 붙이는 소켓. 명세 10 w8·w9. 배치: 모델 프리팹 루트. 소켓은 손 뼈 아래 빈 Transform
-// 지금 드는 무기 번호는 CharacterSwitcher가 관리한다. 이 컴포넌트는 손에 붙은 오브젝트만 안다(명세 10 w14)
+// 지금 드는 무기 번호는 CharacterManager가 관리한다. 이 컴포넌트는 손에 붙은 오브젝트만 안다(명세 10 w14)
 public class WeaponSockets : MonoBehaviour
 {
     [Tooltip("왼손 소켓(손 뼈 아래 빈 Transform). 비우면 왼손에는 붙이지 않는다")]

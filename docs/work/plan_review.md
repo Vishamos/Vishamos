@@ -8,7 +8,7 @@
 
 ### 1. Body 트래킹만 켜고
 
-**0-16 주먹 굽힘 배율** (Char-49 구현 뒤, 명세 02 m39f)
+**0-16 주먹 굽힘 배율** (먼저. `612ebd6`, 명세 02 m39f)
 - 할 일: 주먹을 카메라 쪽으로 쥔 채 `Vishamos_Default_Track`의 `fingerMidBendGain`을 1.3, 1.5, 1.8로 올리기. 끝마디가 덜 말리면 `fingerTipBendGain`도 올리기
 - 볼 것:
   - 손가락이 손바닥에 붙는지(붙으면 그 값을 씀)
@@ -59,11 +59,10 @@
 - 할 일: Silhouette/Normal 머티리얼을 번갈아 적용하기
 - 볼 것: 림이 보이는지, 어느 쪽이 나은지
 
-**0-30 `CharacterSwitcher` 이름 바꾸기** (Char-47, 프리팹 작업을 저장한 뒤)
-1. 플레이를 끄고 씬·프리팹을 저장하기
-2. Project 창에서 `Assets/Scripts/Character/CharacterSwitcher.cs`를 `CharacterManager`로 이름 바꾸기
-3. 씬·프리팹을 저장하지 말고 Claude에게 알리기(클래스 이름과 참조를 바꿈)
-4. 컴파일이 끝나면 `CharacterManager.prefab`의 `presets`·`spawnPoint`·`startCharacter`가 그대로인지, 플레이에서 캐릭터가 뜨는지 보기
+**0-30 `CharacterManager` 이름 변경 확인** (Char-47)
+- 볼 것:
+  - `CharacterManager.prefab`의 `presets`·`spawnPoint`·`startCharacter`가 그대로인지
+  - 플레이에서 캐릭터가 뜨는지
 
 ### 4. 때가 되면
 

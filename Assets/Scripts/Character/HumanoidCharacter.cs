@@ -183,12 +183,12 @@ public class HumanoidCharacter : MonoBehaviour
             if (value.Type != JTokenType.Boolean)
                 return SocketManager.EConfigResult.Invalid;
             bool locked = (bool)value;
-            if (!CharacterSwitcher.SetRootLocked(locked))
-                return CharacterSwitcher.NoManager(nameof(CharacterSwitcher), "root_locked");
+            if (!CharacterManager.SetRootLocked(locked))
+                return CharacterManager.NoManager(nameof(CharacterManager), "root_locked");
             if (Current)
                 Current.ApplyRootLocked(locked);
             return SocketManager.EConfigResult.Applied;
-        }, () => CharacterSwitcher.RootLocked is bool locked ? (JToken)locked : null);
+        }, () => CharacterManager.RootLocked is bool locked ? (JToken)locked : null);
         SocketManager.RegisterConfigKey("recenter", value =>
         {
             string target = SocketManager.AsString(value);

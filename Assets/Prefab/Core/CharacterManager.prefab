@@ -11,7 +11,7 @@ GameObject:
   - component: {fileID: 4800241476090294812}
   - component: {fileID: 1419873116797709506}
   m_Layer: 0
-  m_Name: CharacterSwitcher
+  m_Name: CharacterManager
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
