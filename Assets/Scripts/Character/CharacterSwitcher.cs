@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using Newtonsoft.Json.Linq;
 using UnityEngine;
 
-// 컨트롤러 키 character·motion으로 화면의 캐릭터와 움직임을 바꾸고, 캐릭터 설정을 저장한다. 명세 08 c1·c3∼c5·c7·c10∼c20, 01 §3.6n·3.6t·3.6u·3.6v·3.6x.
+// 컨트롤러 키 character·motion으로 화면의 캐릭터와 움직임을 바꾸고, 캐릭터 설정을 저장한다. 명세 08 c1·c3∼c5·c7·c10∼c20, 01 §3.6n·3.6t·3.6u·3.6x.
 // 배치: 씬에 하나. 방송 화면에 아무것도 띄우지 않는다(안전 규칙 1).
 public class CharacterSwitcher : MonoBehaviour
 {
@@ -436,83 +436,6 @@ public class CharacterSwitcher : MonoBehaviour
         currentMotion.SetMoveKeys(moveKeys);
     }
 
-    // 명세 01 §3.6v: 지정한 (캐릭터, 게임) 쌍의 목록을 읽고 저장한다. 지금 캐릭터·게임·마지막 값은 바꾸지 않는다(08 c17-1·c17-2)
-    private void ProcessKeys(string type, JObject data)
-    {
-        string id = SocketManager.AsString(data["character"]);
-        int index = string.IsNullOrEmpty(id) ? -1 : IndexOf(id);
-        if (index < 0)
-        {
-            SocketManager.Report("warn", $"[설정] {type} character 값이 잘못됨");
-            return;
-        }
-        JToken gameToken = data["game"];
-        string pairGame = SocketManager.AsString(gameToken);
-        if (gameToken == null || (gameToken.Type != JTokenType.Null && string.IsNullOrEmpty(pairGame)))
-        {
-            SocketManager.Report("warn", $"[설정] {type} game 값이 잘못됨");
-            return;
-        }
-        CharacterPreset preset = presets[index];
-        if (!preset.Supports(ECharacterMode.game))
-        {
-            SocketManager.Report("warn", $"[설정] 게임 캐릭터가 아니라 {type}을 처리하지 못함");
-            return;
-        }
-
-        if (type == "keys.set")
-        {
-            bool isCurrent = currentObject && currentPreset && currentPreset.Id == id && game == pairGame;
-            GameInputMotion setTarget = isCurrent ? currentMotion : null;
-            GameInputMotion motion = currentMode == ECharacterMode.game ? setTarget : null; // tracking은 set_keys만 적용(c17-2)
-            bool saved = SaveKey<GameInputMotion.ActionEntry[]>(data, "action_keys", id, pairGame,
-                GameInputMotion.TryParseActions, motion ? motion.SetActions : null);
-            saved |= SaveKey<GameInputMotion.SetKeyEntry[]>(data, "set_keys", id, pairGame,
-                GameInputMotion.TryParseSetKeys, setTarget ? setTarget.SetSetKeys : null);
-            saved |= SaveKey<GameInputMotion.MoveKeyMap>(data, "move_keys", id, pairGame,
-                GameInputMotion.TryParseMoveKeys, motion ? motion.SetMoveKeys : null);
-            if (saved)
-                FileIOManager.SaveConfig();
-        }
-
-        LoadKeys(preset, preset.GetMotion(ECharacterMode.game), pairGame, out var actions, out var setKeys, out var moveKeys);
-        SocketManager.SendToController("keys.get", new JObject
-        {
-            ["character"] = id,
-            ["game"] = pairGame != null ? (JToken)pairGame : JValue.CreateNull(),
-            ["action_keys"] = GameInputMotion.ActionsToJson(actions),
-            ["set_keys"] = GameInputMotion.SetKeysToJson(setKeys),
-            ["move_keys"] = GameInputMotion.MoveKeysToJson(moveKeys),
-        });
-    }
-
-    // 없는 키는 그대로 두고, 형식이 틀리면 그 키만 저장하지 않는다(01 3.6v-2). apply는 그 쌍이 지금 쓰는 쌍일 때만 있다
-    private static bool SaveKey<T>(JObject data, string key, string presetId, string pairGame, TryParse<T> parse, System.Action<T> apply)
-    {
-        JToken value = data[key];
-        if (value == null)
-            return false;
-        if (!parse(value, out T parsed))
-        {
-            SocketManager.Report("warn", $"[설정] {key} 값이 잘못됨");
-            return false;
-        }
-        FileIOManager.SetPresetKey(presetId, pairGame, key, value);
-        apply?.Invoke(parsed);
-        return true;
-    }
-
-    private static bool HandleKeys(string type, JObject data)
-    {
-        if (data == null)
-            SocketManager.Report("warn", $"[설정] {type}의 data가 객체가 아니라 처리하지 않음");
-        else if (!instance)
-            SocketManager.Report("warn", $"[설정] 씬에 {nameof(CharacterSwitcher)}가 없어 {type}을 처리하지 못합니다. MainScene에 {nameof(CharacterSwitcher)} 오브젝트를 두세요.");
-        else
-            instance.ProcessKeys(type, data);
-        return true; // 모든 요청은 답이나 warn을 받는다(3.6v-3)
-    }
-
     // 명세 01 §3.6u: 41의 characters.get에만 같은 type으로 답한다
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
     private static void RegisterMessageHandlers()
@@ -523,8 +446,6 @@ public class CharacterSwitcher : MonoBehaviour
                 SocketManager.SendToController("characters.get", instance.BuildCharacterList());
             return true;
         });
-        SocketManager.RegisterMessageHandler("keys.get", 41, data => HandleKeys("keys.get", data));
-        SocketManager.RegisterMessageHandler("keys.set", 41, data => HandleKeys("keys.set", data));
     }
 
     // 명세 01 §3.6n·3.6r. 바뀐 id는 저장한다(c13). 같은 config.set 안에서 먼저 처리한다(08 c5)

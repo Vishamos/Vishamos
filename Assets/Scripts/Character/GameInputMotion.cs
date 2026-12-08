@@ -255,7 +255,7 @@ public class GameInputMotion : MonoBehaviour
         return true;
     }
 
-    public static JObject MoveKeysToJson(MoveKeyMap map)
+    private static JObject MoveKeysToJson(MoveKeyMap map)
     {
         return new JObject
         {
@@ -433,7 +433,7 @@ public class GameInputMotion : MonoBehaviour
             obj["from"] = detect.From;
     }
 
-    public static JArray ActionsToJson(ActionEntry[] entries)
+    private static JArray ActionsToJson(ActionEntry[] entries)
     {
         var array = new JArray();
         foreach (ActionEntry e in entries)
@@ -448,7 +448,7 @@ public class GameInputMotion : MonoBehaviour
         return array;
     }
 
-    public static JArray SetKeysToJson(SetKeyEntry[] entries)
+    private static JArray SetKeysToJson(SetKeyEntry[] entries)
     {
         var array = new JArray();
         foreach (SetKeyEntry e in entries)
