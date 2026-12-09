@@ -58,17 +58,22 @@
   - 단추 둘레 경계에 옷 색이 번지지 않는지(색 맵 압축 번짐이면 압축 없음으로)
 
 **0-37 툰 셰이더 색 맵** (다음에 Unity를 켤 때, 명세 05 §6)
-- 할 일: Vishamos/Toon 셰이더 컴파일 확인, 머티리얼에 `_ColorMask0`에 테스트 맵을 넣고 R을 칠한 곳을 만들기(sRGB 끔)
+- 할 일:
+  1. Body_Mask.tga 임포트에서 sRGB (Color Texture) 끄기(알파 0은 확인됨)
+  2. `Vishamos_Default_Body`의 Base Map을 Body.png로 되돌리고, Color Mask 0 = Body_Mask
+  3. Slot Color 0∼7의 알파(A)를 0으로(지금 1로 저장돼 있음)
+  4. 확인 뒤 Slot Color 0의 알파를 255로 올리고 색을 바꿔 보기
 - 볼 것:
+  - Vishamos/Toon 셰이더 컴파일 오류 없음
+  - 알파 0이면 Body.png 그대로, 알파 255면 마스크 R 영역만 Slot Color 0 색
   - 색 맵 없는 기존 머티리얼은 화면 변화 없음
-  - 맵1 R을 칠한 곳에 `_SlotColor0` 색이 섞임
   - 외곽선 색은 그대로, Frame Debugger에서 SRP Batcher로 묶임
 
 **0-38 캐릭터 색 적용** (다음에 Unity를 켤 때, 명세 11 §5)
 - 할 일: 컨트롤러(또는 테스트 `config.set`)로 `colors`·`toon_colors` 보내기. 색 맵을 넣은 머티리얼(0-37)이 있으면 그 의상으로
 - 볼 것:
   - 색 맵 없는 머티리얼은 화면 변화 없음, `config.get` 답에 받은 값
-  - `colors[0]` = `"#FF0000"`이면 맵1 R을 칠한 곳이 채널 값만큼 빨강으로 섞이고, `null`이면 원래 슬롯 색
+  - `colors[0]` = `"#FF0000"`이면 맵1 R을 칠한 곳이 채널 값만큼 빨강으로 섞이고, `null`이면 Body.png 그림 그대로(머티리얼 알파 0일 때)
   - `toon_colors` 외곽선만 바꾸면 몸·얼굴 모든 툰 머티리얼 외곽선 색이 같이 바뀌고 굵기·밀기는 그대로
   - 색을 바꾼 뒤 `outfit` 변경 또는 Vishamos 다시 켜면 원래 색으로 시작, 같은 `config.set`에 `outfit`과 `colors`를 보내면 새 의상에 색이 들어감
   - 플레이를 멈춘 뒤 머티리얼 에셋에 git 변경 없음, 색을 계속 바꿔도(초당 10회) 60fps

@@ -27,14 +27,14 @@ Shader "Vishamos/Toon"
         [Header(Color Mask)]
         [NoScaleOffset] _ColorMask0 ("Color Mask 0 (RGBA = Slot 0-3)", 2D) = "black" {}
         [NoScaleOffset] _ColorMask1 ("Color Mask 1 (RGBA = Slot 4-7)", 2D) = "black" {}
-        _SlotColor0 ("Slot Color 0", Color) = (1, 1, 1, 1)
-        _SlotColor1 ("Slot Color 1", Color) = (1, 1, 1, 1)
-        _SlotColor2 ("Slot Color 2", Color) = (1, 1, 1, 1)
-        _SlotColor3 ("Slot Color 3", Color) = (1, 1, 1, 1)
-        _SlotColor4 ("Slot Color 4", Color) = (1, 1, 1, 1)
-        _SlotColor5 ("Slot Color 5", Color) = (1, 1, 1, 1)
-        _SlotColor6 ("Slot Color 6", Color) = (1, 1, 1, 1)
-        _SlotColor7 ("Slot Color 7", Color) = (1, 1, 1, 1)
+        _SlotColor0 ("Slot Color 0 (A = On)", Color) = (1, 1, 1, 0)
+        _SlotColor1 ("Slot Color 1 (A = On)", Color) = (1, 1, 1, 0)
+        _SlotColor2 ("Slot Color 2 (A = On)", Color) = (1, 1, 1, 0)
+        _SlotColor3 ("Slot Color 3 (A = On)", Color) = (1, 1, 1, 0)
+        _SlotColor4 ("Slot Color 4 (A = On)", Color) = (1, 1, 1, 0)
+        _SlotColor5 ("Slot Color 5 (A = On)", Color) = (1, 1, 1, 0)
+        _SlotColor6 ("Slot Color 6 (A = On)", Color) = (1, 1, 1, 0)
+        _SlotColor7 ("Slot Color 7 (A = On)", Color) = (1, 1, 1, 0)
     }
 
     SubShader
@@ -157,17 +157,17 @@ Shader "Vishamos/Toon"
                 half3 viewDirWS = GetWorldSpaceNormalizeViewDir(input.positionWS);
                 half3 albedo = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uv).rgb * _BaseColor.rgb;
 
-                // 명세 05 §6b. 슬롯 0→7 순서로 섞는다(번호가 큰 슬롯이 위)
+                // 명세 05 §6b. 슬롯 0→7 순서로 섞는다(번호가 큰 슬롯이 위). 슬롯 색 알파 0이면 그 슬롯은 꺼짐
                 half4 mask0 = SAMPLE_TEXTURE2D(_ColorMask0, sampler_BaseMap, input.uv);
                 half4 mask1 = SAMPLE_TEXTURE2D(_ColorMask1, sampler_BaseMap, input.uv);
-                albedo = lerp(albedo, _SlotColor0.rgb, mask0.r);
-                albedo = lerp(albedo, _SlotColor1.rgb, mask0.g);
-                albedo = lerp(albedo, _SlotColor2.rgb, mask0.b);
-                albedo = lerp(albedo, _SlotColor3.rgb, mask0.a);
-                albedo = lerp(albedo, _SlotColor4.rgb, mask1.r);
-                albedo = lerp(albedo, _SlotColor5.rgb, mask1.g);
-                albedo = lerp(albedo, _SlotColor6.rgb, mask1.b);
-                albedo = lerp(albedo, _SlotColor7.rgb, mask1.a);
+                albedo = lerp(albedo, _SlotColor0.rgb, mask0.r * _SlotColor0.a);
+                albedo = lerp(albedo, _SlotColor1.rgb, mask0.g * _SlotColor1.a);
+                albedo = lerp(albedo, _SlotColor2.rgb, mask0.b * _SlotColor2.a);
+                albedo = lerp(albedo, _SlotColor3.rgb, mask0.a * _SlotColor3.a);
+                albedo = lerp(albedo, _SlotColor4.rgb, mask1.r * _SlotColor4.a);
+                albedo = lerp(albedo, _SlotColor5.rgb, mask1.g * _SlotColor5.a);
+                albedo = lerp(albedo, _SlotColor6.rgb, mask1.b * _SlotColor6.a);
+                albedo = lerp(albedo, _SlotColor7.rgb, mask1.a * _SlotColor7.a);
 
                 Light mainLight = GetMainLight();
                 half halfLambert = dot(normalWS, mainLight.direction) * 0.5h + 0.5h;
