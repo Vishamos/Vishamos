@@ -8,23 +8,6 @@
 
 ### 1. 다음에 Unity를 켤 때
 
-**0-32 키 목록 정리·조절 값** (명세 06 a34, 02 m26b)
-- 할 일:
-  1. 컨트롤러로 게임 프리셋을 골라 움직이기
-  2. 트래킹으로 고개를 움직이며 `Vishamos_Default_Track` 에셋의 `Apply Head`를 껐다 켜기
-- 볼 것:
-  - 이동·동작·무기 키가 전과 같은지
-  - `Apply Head`를 끄면 머리가 트래킹을 따르지 않고, 켜면 다시 따르는지
-  - 몸·머리 움직임이 전과 같은지
-
-**0-33 레이튼 프리팹 보완** (명세 08 c6, 04 1b)
-- 할 일:
-  1. `Vishamos_Layton` 루트 `FaceExpression`의 마지막 `browDown` 줄 Renderer를 레이튼의 `Wrinkle_Mesh`로 바꾸기(지금은 위 줄과 같은 얼굴 메시)
-  2. 레이튼의 `Eye_Mesh`에 `EyeGazeUvDriver`를 붙이고 `Max Offset`을 기본 의상과 같은 X 0.5, Y -0.5로 하기
-- 볼 것:
-  - 찡그릴 때 주름이 나오는지
-  - 눈동자가 시선을 따르는지
-
 **0-39 눈 텍스처 목록** (다음에 Unity를 켤 때, 명세 11 k13·§5)
 - 할 일:
   - 프리셋 `Default_Anim`의 Eyes에 id와 `Texture/Eye/`의 텍스처를 등록한다
@@ -57,20 +40,8 @@
   - 슬롯 색을 바꿔도 단추 디테일과 색이 그대로인지
   - 단추 둘레 경계에 옷 색이 번지지 않는지(색 맵 압축 번짐이면 압축 없음으로)
 
-**0-37 툰 셰이더 색 맵** (다음에 Unity를 켤 때, 명세 05 §6)
-- 할 일:
-  1. Body_Mask.tga 임포트에서 sRGB (Color Texture) 끄기(알파 0은 확인됨)
-  2. `Vishamos_Default_Body`의 Base Map을 Body.png로 되돌리고, Color Mask 0 = Body_Mask
-  3. Slot Color 0∼7의 알파(A)를 0으로(지금 1로 저장돼 있음)
-  4. 확인 뒤 Slot Color 0의 알파를 255로 올리고 색을 바꿔 보기
-- 볼 것:
-  - Vishamos/Toon 셰이더 컴파일 오류 없음
-  - 알파 0이면 Body.png 그대로, 알파 255면 마스크 R 영역만 Slot Color 0 색
-  - 색 맵 없는 기존 머티리얼은 화면 변화 없음
-  - 외곽선 색은 그대로, Frame Debugger에서 SRP Batcher로 묶임
-
-**0-38 캐릭터 색 적용** (다음에 Unity를 켤 때, 명세 11 §5)
-- 할 일: 컨트롤러(또는 테스트 `config.set`)로 `colors`·`toon_colors` 보내기. 색 맵을 넣은 머티리얼(0-37)이 있으면 그 의상으로
+**0-38 캐릭터 색 적용** (컨트롤러가 VishasController-#18을 구현한 뒤, 명세 11 §5. 셰이더 단독 확인은 2026-12-09 끝남)
+- 할 일: 컨트롤러(또는 테스트 `config.set`)로 `colors`·`toon_colors` 보내기. 색 맵을 넣은 `Vishamos_Default_Body`로
 - 볼 것:
   - 색 맵 없는 머티리얼은 화면 변화 없음, `config.get` 답에 받은 값
   - `colors[0]` = `"#FF0000"`이면 맵1 R을 칠한 곳이 채널 값만큼 빨강으로 섞이고, `null`이면 Body.png 그림 그대로(머티리얼 알파 0일 때)

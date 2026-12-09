@@ -33,6 +33,10 @@ PrefabInstance:
       value: 
       objectReference: {fileID: 0}
     - target: {fileID: 3579055259225950236, guid: fc665f553e1c1ed439ed40b2312dac10, type: 3}
+      propertyPath: mappings.Array.data[6].bone
+      value: 
+      objectReference: {fileID: 0}
+    - target: {fileID: 3579055259225950236, guid: fc665f553e1c1ed439ed40b2312dac10, type: 3}
       propertyPath: mappings.Array.data[0].renderer
       value: 
       objectReference: {fileID: 5489230714395605999}
@@ -56,6 +60,10 @@ PrefabInstance:
       propertyPath: mappings.Array.data[5].renderer
       value: 
       objectReference: {fileID: 8492302346037298412}
+    - target: {fileID: 3579055259225950236, guid: fc665f553e1c1ed439ed40b2312dac10, type: 3}
+      propertyPath: mappings.Array.data[6].renderer
+      value: 
+      objectReference: {fileID: 5489230714395605999}
     - target: {fileID: 3632748990540396437, guid: fc665f553e1c1ed439ed40b2312dac10, type: 3}
       propertyPath: leftSocket
       value: 

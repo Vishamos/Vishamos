@@ -81,4 +81,4 @@
 | 4c∼4g 실루엣 림 | 완료. 2026-12-08 사용자 확인: `Silhouette`로 잘 쓰고 있음(`_RimPixelWidth` 1.6, Depth Texture·`Force Prepass` 설정됨) | Char-9 `7b60f53` |
 | 3d 외곽선 깊이 밀기, 4d 화면 비율 | 구현됨. 2026-12-09 사용자 확인: 얼굴은 밀기 0.1이 나음. 손·발 선은 확인 대기 | Char-52 `cfee4a0` |
 | 3e MSAA 4x | 설정됨(2026-12-09 사용자, 문제 없음). 물체가 늘어난 뒤 60fps·OBS 투명 배경 확인 대기 | `Ultra.asset` |
-| 6a∼6e 색 맵 | 구현(`VishaToon.shader`, Char-53, 6e Char-56) | 컨트롤러 키·C# 적용은 Char-54 |
+| 6a∼6e 색 맵 | 구현, 화면 확인됨 2026-12-09(머티리얼 직접 조절. 컨트롤러 연동은 11) (`VishaToon.shader`, Char-53, 6e Char-56 `8775175`) | 컨트롤러 키·C# 적용은 Char-54 |
