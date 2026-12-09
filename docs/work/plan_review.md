@@ -8,6 +8,17 @@
 
 ### 1. 다음에 Unity를 켤 때
 
+**0-40 표정 프로필로 옮기기** (명세 04 §1h, Char-57)
+- 할 일:
+  - Unity에 포커스를 주어 컴파일 후 `FaceExpressionProfile.cs.meta`가 생기면 알려 주기(커밋은 Claude)
+  - `Vishamos.prefab`의 3∼6번 줄 대상 이름을 `EXPRESSION.md` 3절대로 고치고 저장(내보내기는 저장된 값을 그대로 복사)
+  - `Vishamos.prefab`의 `FaceExpression` ⋮ 메뉴 > "프로필로 내보내기" → 저장 위치 고르기(에셋이 자동 지정됨)
+  - `Vishamos_Layton.prefab`의 `FaceExpression`에 같은 에셋 지정
+- 볼 것:
+  - 두 캐릭터 모두 표정이 전과 같고, Console에 `[Expression]` 경고가 없는지
+  - 프로필 에셋의 줄에 메시 이름(`Head_Mesh`·`Wrinkle_Mesh` 또는 빈칸)이 들어갔는지
+  - 인스펙터에서 블렌드셰이프·메시 이름 드롭다운이 나오는지
+
 **0-39 눈 텍스처 목록** (다음에 Unity를 켤 때, 명세 11 k13·§5)
 - 할 일:
   - 프리셋 `Default_Anim`의 Eyes에 id와 `Texture/Eye/`의 텍스처를 등록한다
