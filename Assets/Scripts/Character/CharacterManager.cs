@@ -26,9 +26,11 @@ public class CharacterManager : SingletonMonoBehaviour<CharacterManager>
     private int currentSub; // 보조무기 번호. 0 = 없음. allowSub가 꺼진 주무기에서는 항상 0(w28a)
     private GameInputMotion currentMotion;
     private WeaponSockets currentSockets;
+    private CharacterColor currentColor;
     private bool socketWarned;
 
     public static int CurrentWeapon => Instance ? Instance.currentWeapon : 0;
+    public static CharacterColor CurrentColor => Instance ? Instance.currentColor : null;
 
     protected override void OnStart()
     {
@@ -163,6 +165,7 @@ public class CharacterManager : SingletonMonoBehaviour<CharacterManager>
         currentSub = 0;
         currentMotion = obj.GetComponent<GameInputMotion>();
         currentSockets = obj.GetComponent<WeaponSockets>();
+        currentColor = CharacterColor.Attach(obj); // 명세 11 k10: 무기가 붙기 전에 툰 머티리얼 슬롯을 모은다
         socketWarned = false;
     }
 
