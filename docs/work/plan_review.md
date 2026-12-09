@@ -10,7 +10,6 @@
 
 **0-40 표정 프로필로 옮기기** (명세 04 §1h, Char-57)
 - 할 일:
-  - Unity에 포커스를 주어 컴파일 후 `FaceExpressionProfile.cs.meta`가 생기면 알려 주기(커밋은 Claude)
   - `Vishamos.prefab`의 3∼6번 줄 대상 이름을 `EXPRESSION.md` 3절대로 고치고 저장(내보내기는 저장된 값을 그대로 복사)
   - `Vishamos.prefab`의 `FaceExpression` ⋮ 메뉴 > "프로필로 내보내기" → 저장 위치 고르기(에셋이 자동 지정됨)
   - `Vishamos_Layton.prefab`의 `FaceExpression`에 같은 에셋 지정
