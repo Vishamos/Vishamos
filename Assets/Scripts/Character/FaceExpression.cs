@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 
 // Face 블렌드셰이프(ARKit 52개)를 모델 블렌드셰이프나 뼈로 옮긴다. 대응표 한 줄 = 출력 하나(명세 04 §1b).
-// 기본값은 표준: ARKit 52개를 같은 이름의 블렌드셰이프에 1:1(범위 0∼1), 모음은 음소 이름과 같은 블렌드셰이프(명세 03 §3).
+// 대응표·모음 표·시간 값은 FaceExpressionProfile 에셋에 있다(명세 04 §1h). 이 컴포넌트는 참조만 한다.
 // 모델에 없는 이름은 건너뛴다(시작할 때 경고 한 줄). 추적이 끊기면 잠시 유지 후 무표정으로(머리와 같은 규칙, 명세 02 m11).
 // 입 모음: uLipSync 음소 비율 × uLipSync 음량 × Face jawOpen(보정 후). 모양은 소리, 벌림은 얼굴.
 //          lipSync를 비우면 Face만으로 첫 모음(A)에 jawOpen을 건다.
@@ -15,13 +15,14 @@ public class FaceExpression : MonoBehaviour
         Bone,
     }
 
+    // 옛 프리팹 데이터 읽기용(명세 04 §1h-8). 실행에는 쓰지 않는다
     [Serializable]
     public class Mapping
     {
-        public string target;               // 블렌드셰이프 또는 뼈 이름. 참조가 비면 이 이름으로 찾는다(명세 04 §1b-4)
-        public EFaceBlendShape[] sources;   // 이 중 가장 큰 값을 쓴다
-        [Range(0f, 1f)] public float inMin; // 이 값 이하 = 0
-        [Range(0f, 1f)] public float inMax; // 이 값 이상 = 최대 (사람마다 1에 못 미침, Face §5)
+        public string target;
+        public EFaceBlendShape[] sources;
+        [Range(0f, 1f)] public float inMin;
+        [Range(0f, 1f)] public float inMax;
         public EOutputKind kind;
 
         [Header("BlendShape")]
@@ -30,21 +31,9 @@ public class FaceExpression : MonoBehaviour
 
         [Header("Bone (값 1 포즈, 쉬는 포즈 대비)")]
         public Transform bone;
-        public Vector3 rotation;            // 로컬 오일러 각(도)
-        public Vector3 position;            // 로컬 이동(m)
-        public Vector3 scale = Vector3.one; // 크기 배율
-
-        public Mapping()
-        {
-        }
-
-        public Mapping(string target, float inMin, float inMax, params EFaceBlendShape[] sources)
-        {
-            this.target = target;
-            this.sources = sources;
-            this.inMin = inMin;
-            this.inMax = inMax;
-        }
+        public Vector3 rotation;
+        public Vector3 position;
+        public Vector3 scale = Vector3.one;
     }
 
     [Serializable]
@@ -61,29 +50,21 @@ public class FaceExpression : MonoBehaviour
         }
     }
 
-    [SerializeField] private List<Mapping> mappings = DefaultMappings();
-
-    [Header("입 모음")]
+    [SerializeField] private FaceExpressionProfile profile;
     [SerializeField] private uLipSync.uLipSync lipSync;
-    [SerializeField] [Range(0f, 1f)] private float jawMin = 0.05f;
-    [SerializeField] [Range(0f, 1f)] private float jawMax = 0.5f;
-    [SerializeField] private List<Vowel> vowels = new()
-    {
-        new("A", "A"),
-        new("I", "I"),
-        new("U", "U"),
-        new("E", "E"),
-        new("O", "O"),
-    };
 
-    [Header("시간")]
-    [SerializeField] [Range(0f, 0.2f)] private float smoothTime = 0.05f;
+    // 옛 직렬화 필드: 프로필로 내보내기(명세 04 §1h-8)에만 쓴다. 옮기기를 확인한 뒤 지운다
+    [HideInInspector] [SerializeField] private List<Mapping> mappings = new();
+    [HideInInspector] [SerializeField] private float jawMin = 0.05f;
+    [HideInInspector] [SerializeField] private float jawMax = 0.5f;
+    [HideInInspector] [SerializeField] private List<Vowel> vowels = new();
+    [HideInInspector] [SerializeField] private float smoothTime = 0.05f;
 
     private struct Slot
     {
         public SkinnedMeshRenderer Renderer;
         public int Index;
-        public int Channel; // 0..mappings-1 = 표정, 그 뒤 = 모음
+        public int Channel; // 0..rows-1 = 표정, 그 뒤 = 모음
     }
 
     private struct BoneSlot
@@ -99,18 +80,20 @@ public class FaceExpression : MonoBehaviour
     private BoneSlot[] boneSlots;
     private float[] current; // 표정 = w(0∼1), 모음 = 가중치(0∼maxWeight)
     private FaceLostFade lostFade;
-
-    private static List<Mapping> DefaultMappings()
-    {
-        var list = new List<Mapping>();
-        for (int i = 0; i < (int)EFaceBlendShape.max; i++)
-            list.Add(new Mapping(((EFaceBlendShape)i).ToString(), 0f, 1f, (EFaceBlendShape)i));
-        return list;
-    }
+    private List<FaceExpressionProfile.Mapping> rows;
+    private List<FaceExpression.Vowel> vowelRows;
 
     private void Start()
     {
         lostFade = FaceLostFade.Find(this);
+        if (!profile || profile.Mappings.Count == 0)
+        {
+            Debug.LogWarning("[Expression] 표정 프로필이 비어 있어 표정·모음을 적용하지 않습니다. FaceExpression에 프로필 에셋을 지정하세요.");
+            return;
+        }
+        rows = profile.Mappings;
+        vowelRows = profile.Vowels;
+
         var renderers = GetComponentsInChildren<SkinnedMeshRenderer>(true);
         var transforms = GetComponentsInChildren<Transform>(true);
         HashSet<Transform> humanBones = HumanBones();
@@ -122,13 +105,14 @@ public class FaceExpression : MonoBehaviour
         var usedShapes = new HashSet<(SkinnedMeshRenderer, int)>();
         var usedBones = new HashSet<Transform>();
 
-        for (int m = 0; m < mappings.Count; m++)
+        for (int m = 0; m < rows.Count; m++)
         {
-            Mapping map = mappings[m];
+            FaceExpressionProfile.Mapping map = rows[m];
             if (map.kind == EOutputKind.BlendShape)
             {
                 int before = found.Count;
-                FindSlots(map.renderer ? new[] { map.renderer } : renderers, map.target, m, found, missing);
+                string label = string.IsNullOrEmpty(map.meshName) ? map.target : $"{map.meshName}/{map.target}";
+                FindSlots(PickRenderers(renderers, map.meshName), map.target, label, m, found, missing);
                 bool dup = false;
                 for (int i = before; i < found.Count; i++)
                     dup |= !usedShapes.Add((found[i].Renderer, found[i].Index));
@@ -137,7 +121,7 @@ public class FaceExpression : MonoBehaviour
                 continue;
             }
 
-            Transform bone = map.bone ? map.bone : FindBone(transforms, map.target);
+            Transform bone = FindBone(transforms, map.target);
             if (!bone)
             {
                 missing.Add(map.target);
@@ -159,19 +143,19 @@ public class FaceExpression : MonoBehaviour
                 Channel = m,
             });
         }
-        for (int v = 0; v < vowels.Count; v++)
+        for (int v = 0; v < vowelRows.Count; v++)
         {
             int before = found.Count;
-            FindSlots(renderers, vowels[v].target, mappings.Count + v, found, missing);
+            FindSlots(renderers, vowelRows[v].target, vowelRows[v].target, rows.Count + v, found, missing);
             bool dup = false;
             for (int i = before; i < found.Count; i++)
                 dup |= !usedShapes.Add((found[i].Renderer, found[i].Index));
             if (dup)
-                duplicate.Add(vowels[v].target);
+                duplicate.Add(vowelRows[v].target);
         }
         slots = found.ToArray();
         boneSlots = foundBones.ToArray();
-        current = new float[mappings.Count + vowels.Count];
+        current = new float[rows.Count + vowelRows.Count];
 
         if (missing.Count > 0)
             Debug.LogWarning($"[Expression] 모델에 없는 대상 {missing.Count}개(건너뜀): {string.Join(", ", missing)}");
@@ -208,7 +192,21 @@ public class FaceExpression : MonoBehaviour
         return null;
     }
 
-    private static void FindSlots(SkinnedMeshRenderer[] renderers, string target, int channel, List<Slot> found, List<string> missing)
+    // 메시 이름이 비면 전체, 적으면 그 이름의 렌더러들(명세 04 §1h-2)
+    private static SkinnedMeshRenderer[] PickRenderers(SkinnedMeshRenderer[] renderers, string meshName)
+    {
+        if (string.IsNullOrEmpty(meshName))
+            return renderers;
+        var picked = new List<SkinnedMeshRenderer>();
+        foreach (var r in renderers)
+        {
+            if (r.name == meshName)
+                picked.Add(r);
+        }
+        return picked.ToArray();
+    }
+
+    private static void FindSlots(SkinnedMeshRenderer[] renderers, string target, string label, int channel, List<Slot> found, List<string> missing)
     {
         int before = found.Count;
         foreach (var r in renderers)
@@ -224,7 +222,7 @@ public class FaceExpression : MonoBehaviour
             }
         }
         if (found.Count == before)
-            missing.Add(target);
+            missing.Add(label);
     }
 
     private void LateUpdate()
@@ -234,12 +232,13 @@ public class FaceExpression : MonoBehaviour
             return;
 
         float keep = 1f - lostFade.Return;
-        float lerp = smoothTime > 0f ? 1f - Mathf.Exp(-Time.deltaTime / smoothTime) : 1f;
+        float smooth = profile.SmoothTime;
+        float lerp = smooth > 0f ? 1f - Mathf.Exp(-Time.deltaTime / smooth) : 1f;
         float[] shapes = face.Frame.BlendShapes;
 
-        for (int m = 0; m < mappings.Count; m++)
+        for (int m = 0; m < rows.Count; m++)
         {
-            Mapping map = mappings[m];
+            FaceExpressionProfile.Mapping map = rows[m];
             float v = 0f;
             foreach (var s in map.sources)
                 v = Mathf.Max(v, shapes[(int)s]);
@@ -247,31 +246,31 @@ public class FaceExpression : MonoBehaviour
             current[m] = Mathf.Lerp(current[m], target, lerp);
         }
 
-        float open = Mathf.InverseLerp(jawMin, jawMax, shapes[(int)EFaceBlendShape.jawOpen]) * keep;
+        float open = Mathf.InverseLerp(profile.JawMin, profile.JawMax, shapes[(int)EFaceBlendShape.jawOpen]) * keep;
         var ratios = lipSync ? lipSync.result.phonemeRatios : null;
         float volume = lipSync ? lipSync.result.volume : 1f;
-        for (int v = 0; v < vowels.Count; v++)
+        for (int v = 0; v < vowelRows.Count; v++)
         {
             float ratio;
             if (ratios == null)
                 ratio = v == 0 ? 1f : 0f;
-            else if (!ratios.TryGetValue(vowels[v].phoneme, out ratio))
+            else if (!ratios.TryGetValue(vowelRows[v].phoneme, out ratio))
                 ratio = 0f;
-            int c = mappings.Count + v;
-            current[c] = Mathf.Lerp(current[c], ratio * volume * open * vowels[v].maxWeight, lerp);
+            int c = rows.Count + v;
+            current[c] = Mathf.Lerp(current[c], ratio * volume * open * vowelRows[v].maxWeight, lerp);
         }
 
         foreach (var slot in slots)
         {
-            float weight = slot.Channel < mappings.Count
-                ? current[slot.Channel] * mappings[slot.Channel].maxWeight
+            float weight = slot.Channel < rows.Count
+                ? current[slot.Channel] * rows[slot.Channel].maxWeight
                 : current[slot.Channel];
             slot.Renderer.SetBlendShapeWeight(slot.Index, weight);
         }
 
         foreach (var b in boneSlots)
         {
-            Mapping map = mappings[b.Channel];
+            FaceExpressionProfile.Mapping map = rows[b.Channel];
             float w = current[b.Channel];
             b.Bone.localRotation = b.RestRotation * Quaternion.Slerp(Quaternion.identity, Quaternion.Euler(map.rotation), w);
             b.Bone.localPosition = b.RestPosition + map.position * w;

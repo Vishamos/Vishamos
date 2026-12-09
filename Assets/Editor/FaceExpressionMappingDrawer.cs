@@ -2,20 +2,30 @@ using System.Collections.Generic;
 using UnityEditor;
 using UnityEngine;
 
-// 대응표 한 줄: 종류에 맞는 칸만, 블렌드셰이프 이름 드롭다운(명세 04 §1b-2), 값 1 포즈 기록(§1b-6).
-[CustomPropertyDrawer(typeof(FaceExpression.Mapping))]
+// 대응표 한 줄: 종류에 맞는 칸만, 메시·블렌드셰이프 이름 드롭다운(명세 04 §1b-2, §1h-6), 값 1 포즈 기록(§1b-6).
+// FaceExpression 인스펙터 안에서만 드롭다운·포즈 기록을 쓴다. 프로필 에셋을 직접 열면 이름 칸은 텍스트 입력.
+[CustomPropertyDrawer(typeof(FaceExpressionProfile.Mapping))]
 public class FaceExpressionMappingDrawer : PropertyDrawer
 {
     private static readonly string[] CommonFields = { "kind", "sources", "inMin", "inMax" };
-    private static readonly string[] BlendShapeFields = { "renderer", "target", "maxWeight" };
-    private static readonly string[] BoneFields = { "bone", "target", "rotation", "position", "scale" };
+    private static readonly string[] BlendShapeFields = { "meshName", "target", "maxWeight" };
+    private static readonly string[] BoneFields = { "target", "rotation", "position", "scale" };
 
-    // 메시별 블렌드셰이프 이름. 인스펙터를 그릴 때마다 이름을 새로 꺼내지 않게 한다
-    private static readonly Dictionary<Mesh, (string[] Names, GUIContent[] Options)> ShapeCache = new();
+    // 인스펙터를 그릴 때마다 이름을 새로 꺼내지 않게 한다. FaceExpressionEditor가 그리기 시작할 때 비운다
+    private static readonly Dictionary<string, (string[] Names, GUIContent[] Options)> ShapeCache = new();
+    private static (string[] Names, GUIContent[] Options)? meshCache;
+    private static SkinnedMeshRenderer[] ownerRenderers;
 
     private static float Line => EditorGUIUtility.singleLineHeight;
     private static float Space => EditorGUIUtility.standardVerticalSpacing;
     private static float HelpHeight => Line * 2f;
+
+    internal static void ClearCache()
+    {
+        ShapeCache.Clear();
+        meshCache = null;
+        ownerRenderers = null;
+    }
 
     public override float GetPropertyHeight(SerializedProperty property, GUIContent label)
     {
@@ -50,7 +60,12 @@ public class FaceExpressionMappingDrawer : PropertyDrawer
             foreach (string name in bone ? BoneFields : BlendShapeFields)
             {
                 SerializedProperty p = property.FindPropertyRelative(name);
-                rect = !bone && name == "target" ? ShapePopup(rect, property, p) : Field(rect, p);
+                if (!bone && name == "meshName")
+                    rect = MeshPopup(rect, p);
+                else if (!bone && name == "target")
+                    rect = ShapePopup(rect, property, p);
+                else
+                    rect = Field(rect, p);
             }
             if (bone)
                 rect = PoseRecord(rect, property);
@@ -81,51 +96,94 @@ public class FaceExpressionMappingDrawer : PropertyDrawer
         return rect;
     }
 
+    private static SkinnedMeshRenderer[] OwnerRenderers()
+    {
+        ownerRenderers ??= FaceExpressionEditor.Owner.GetComponentsInChildren<SkinnedMeshRenderer>(true);
+        return ownerRenderers;
+    }
+
+    private static (string[] Names, GUIContent[] Options) Meshes()
+    {
+        if (meshCache.HasValue)
+            return meshCache.Value;
+        var names = new List<string> { "" };
+        var options = new List<GUIContent> { new GUIContent("(전체)") };
+        foreach (var r in OwnerRenderers())
+        {
+            if (!r.sharedMesh || r.sharedMesh.blendShapeCount == 0 || names.Contains(r.name))
+                continue;
+            names.Add(r.name);
+            options.Add(new GUIContent(r.name));
+        }
+        meshCache = (names.ToArray(), options.ToArray());
+        return meshCache.Value;
+    }
+
+    private static (string[] Names, GUIContent[] Options) Shapes(string meshName)
+    {
+        if (ShapeCache.TryGetValue(meshName, out var cached))
+            return cached;
+        var names = new List<string>();
+        foreach (var r in FaceExpressionEditor.PickRenderers(OwnerRenderers(), meshName))
+        {
+            Mesh mesh = r.sharedMesh;
+            if (!mesh)
+                continue;
+            for (int i = 0; i < mesh.blendShapeCount; i++)
+            {
+                string name = mesh.GetBlendShapeName(i);
+                if (!names.Contains(name))
+                    names.Add(name);
+            }
+        }
+        var options = new GUIContent[names.Count];
+        for (int i = 0; i < options.Length; i++)
+            options[i] = new GUIContent(names[i]);
+        cached = (names.ToArray(), options);
+        ShapeCache[meshName] = cached;
+        return cached;
+    }
+
+    private static Rect MeshPopup(Rect rect, SerializedProperty meshName)
+    {
+        if (!FaceExpressionEditor.Owner)
+            return Field(rect, meshName);
+        var (names, options) = Meshes();
+        return Popup(rect, meshName, names, options);
+    }
+
     private static Rect ShapePopup(Rect rect, SerializedProperty map, SerializedProperty target)
     {
-        var renderer = map.FindPropertyRelative("renderer").objectReferenceValue as SkinnedMeshRenderer;
-        Mesh mesh = renderer ? renderer.sharedMesh : null;
-        if (!mesh)
+        if (!FaceExpressionEditor.Owner)
             return Field(rect, target);
+        var (names, options) = Shapes(map.FindPropertyRelative("meshName").stringValue);
+        if (names.Length == 0)
+            return Field(rect, target);
+        return Popup(rect, target, names, options);
+    }
 
-        string current = target.stringValue;
-        var (names, shapeOptions) = Shapes(mesh);
+    private static Rect Popup(Rect rect, SerializedProperty p, string[] names, GUIContent[] listOptions)
+    {
+        string current = p.stringValue;
         int index = System.Array.IndexOf(names, current);
-        GUIContent[] options = shapeOptions;
+        GUIContent[] options = listOptions;
         if (index < 0)
         {
             options = new GUIContent[names.Length + 1];
             options[0] = new GUIContent(current.Length == 0 ? "(비어 있음)" : $"{current} (목록에 없음)");
-            System.Array.Copy(shapeOptions, 0, options, 1, shapeOptions.Length);
+            System.Array.Copy(listOptions, 0, options, 1, listOptions.Length);
         }
         int offset = index < 0 ? 1 : 0;
 
         rect = Next(rect, Line);
-        var label = new GUIContent(target.displayName);
-        EditorGUI.BeginProperty(rect, label, target);
+        var label = new GUIContent(p.displayName);
+        EditorGUI.BeginProperty(rect, label, p);
         int selected = index < 0 ? 0 : index;
         int chosen = EditorGUI.Popup(rect, label, selected, options);
         if (chosen != selected && chosen >= offset)
-            target.stringValue = names[chosen - offset];
+            p.stringValue = names[chosen - offset];
         EditorGUI.EndProperty();
         return rect;
-    }
-
-    private static (string[] Names, GUIContent[] Options) Shapes(Mesh mesh)
-    {
-        int count = mesh.blendShapeCount;
-        if (ShapeCache.TryGetValue(mesh, out var cached) && cached.Names.Length == count)
-            return cached;
-        var names = new string[count];
-        var options = new GUIContent[count];
-        for (int i = 0; i < count; i++)
-        {
-            names[i] = mesh.GetBlendShapeName(i);
-            options[i] = new GUIContent(names[i]);
-        }
-        cached = (names, options);
-        ShapeCache[mesh] = cached;
-        return cached;
     }
 
     private static Rect PoseRecord(Rect rect, SerializedProperty map)
@@ -160,14 +218,15 @@ public class FaceExpressionMappingDrawer : PropertyDrawer
     private static string SourceProblem(SerializedProperty map, out Transform bone, out Transform source)
     {
         source = null;
-        bone = map.FindPropertyRelative("bone").objectReferenceValue as Transform;
-        if (!bone && map.serializedObject.targetObject is Component owner)
-            bone = FaceExpressionEditor.FindTransform(owner.GetComponentsInChildren<Transform>(true), map.FindPropertyRelative("target").stringValue);
+        bone = null;
+        if (!FaceExpressionEditor.Owner)
+            return "캐릭터의 FaceExpression 인스펙터에서만 기록할 수 있음";
+        bone = FaceExpressionEditor.FindTransform(FaceExpressionEditor.Owner.GetComponentsInChildren<Transform>(true), map.FindPropertyRelative("target").stringValue);
 
         if (EditorApplication.isPlaying)
             return "플레이 중에는 기록할 수 없음";
         if (!bone)
-            return "뼈를 찾을 수 없음(bone 참조나 target 이름 확인)";
+            return "뼈를 찾을 수 없음(target 이름 확인)";
         Transform found = PrefabUtility.GetCorrespondingObjectFromOriginalSource(bone);
         if (!found || found == bone)
             return "모델 원본을 찾을 수 없음(프리팹 연결 끊김)";
