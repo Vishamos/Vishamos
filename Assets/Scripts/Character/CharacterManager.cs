@@ -27,10 +27,13 @@ public class CharacterManager : SingletonMonoBehaviour<CharacterManager>
     private GameInputMotion currentMotion;
     private WeaponSockets currentSockets;
     private CharacterColor currentColor;
+    private EyeTextureSet currentEye;
     private bool socketWarned;
 
     public static int CurrentWeapon => Instance ? Instance.currentWeapon : 0;
     public static CharacterColor CurrentColor => Instance ? Instance.currentColor : null;
+    public static EyeTextureSet CurrentEye => Instance ? Instance.currentEye : null;
+    public static bool HasCharacter => Instance && Instance.currentObject;
 
     protected override void OnStart()
     {
@@ -44,6 +47,7 @@ public class CharacterManager : SingletonMonoBehaviour<CharacterManager>
             {
                 preset.WarnMotionMode();
                 preset.WarnDuplicateOutfits();
+                preset.WarnDuplicateEyes();
             }
 
         int index = -1;
@@ -166,6 +170,7 @@ public class CharacterManager : SingletonMonoBehaviour<CharacterManager>
         currentMotion = obj.GetComponent<GameInputMotion>();
         currentSockets = obj.GetComponent<WeaponSockets>();
         currentColor = CharacterColor.Attach(obj); // 명세 11 k10: 무기가 붙기 전에 툰 머티리얼 슬롯을 모은다
+        currentEye = EyeTextureSet.Attach(obj, preset);
         socketWarned = false;
     }
 
@@ -425,11 +430,15 @@ public class CharacterManager : SingletonMonoBehaviour<CharacterManager>
             foreach (CharacterPreset.Outfit outfit in preset.Outfits)
                 if (preset.FindOutfit(outfit.Id) == outfit)
                     outfits.Add(outfit.Id);
+            var eyes = new JArray();
+            foreach (string eyeId in preset.EyeIds())
+                eyes.Add(eyeId);
             characters.Add(new JObject
             {
                 ["id"] = preset.Id,
                 ["motions"] = motions,
                 ["outfits"] = outfits,
+                ["eyes"] = eyes,
                 ["sets"] = sets,
             });
         }

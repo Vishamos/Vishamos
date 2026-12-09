@@ -18,6 +18,21 @@ public class CharacterPreset : ScriptableObject
     [FormerlySerializedAs("motion")]
     [SerializeField] private MotionProfile animatorMotion;
 
+    [Tooltip("눈 텍스처 목록(명세 11 k13). 이 체형의 모든 의상이 같이 쓴다. id나 텍스처가 빈 항목은 빠지고 같은 id는 첫 항목만 씀")]
+    [SerializeField] private Eye[] eyes = new Eye[0];
+
+    [System.Serializable]
+    public class Eye
+    {
+        [Tooltip("컨트롤러 eye 값")]
+        [SerializeField] private string id;
+        [SerializeField] private Texture texture;
+
+        public string Id => id;
+        public Texture Texture => texture;
+        public bool IsValid => !string.IsNullOrEmpty(id) && texture;
+    }
+
     [System.Serializable]
     public class Outfit
     {
@@ -77,6 +92,35 @@ public class CharacterPreset : ScriptableObject
             if (outfit.IsValid && FindOutfit(outfit.Id) != outfit)
             {
                 Debug.LogWarning($"[캐릭터] {id}: 같은 id의 의상이 둘 이상이라 첫 항목만 씁니다: {outfit.Id}. CharacterPreset outfits의 id를 고치세요.");
+                return;
+            }
+    }
+
+    public Texture FindEyeTexture(string eyeId)
+    {
+        foreach (Eye eye in eyes)
+            if (eye.IsValid && eye.Id == eyeId)
+                return eye.Texture;
+        return null;
+    }
+
+    // 명세 11 k26: 유효한 id, 겹치면 첫 항목만
+    public List<string> EyeIds()
+    {
+        var ids = new List<string>();
+        foreach (Eye eye in eyes)
+            if (eye.IsValid && !ids.Contains(eye.Id))
+                ids.Add(eye.Id);
+        return ids;
+    }
+
+    public void WarnDuplicateEyes()
+    {
+        var seen = new HashSet<string>();
+        foreach (Eye eye in eyes)
+            if (eye.IsValid && !seen.Add(eye.Id))
+            {
+                Debug.LogWarning($"[캐릭터] {id}: 같은 id의 눈 텍스처가 둘 이상이라 첫 항목만 씁니다: {eye.Id}. CharacterPreset eyes의 id를 고치세요.");
                 return;
             }
     }

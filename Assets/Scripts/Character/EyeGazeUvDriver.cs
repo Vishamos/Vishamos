@@ -9,6 +9,9 @@ public class EyeGazeUvDriver : EyeGazeDriver
     [SerializeField] private string propertyName = "_BaseMap";
     [SerializeField] private Vector2 maxOffset = new Vector2(0.15f, 0.15f); // 부호로 방향을 뒤집는다
 
+    public Renderer TargetRenderer => targetRenderer ? targetRenderer : GetComponent<Renderer>();
+    public int MaterialIndex => materialIndex;
+
     private Material[] instances;
     private Material material;
     private int propertyId;
