@@ -169,7 +169,7 @@ public class CharacterManager : SingletonMonoBehaviour<CharacterManager>
         currentSub = 0;
         currentMotion = obj.GetComponent<GameInputMotion>();
         currentSockets = obj.GetComponent<WeaponSockets>();
-        currentColor = CharacterColor.Attach(obj); // 명세 11 k10: 무기가 붙기 전에 툰 머티리얼 슬롯을 모은다
+        currentColor = CharacterColor.Attach(obj, preset.Id, outfit); // 명세 11 k10: 무기가 붙기 전에 툰 머티리얼 슬롯을 모은다
         currentEye = EyeTextureSet.Attach(obj, preset);
         socketWarned = false;
     }
@@ -427,9 +427,16 @@ public class CharacterManager : SingletonMonoBehaviour<CharacterManager>
                 });
             }
             var outfits = new JArray();
+            var colors = new JObject();
             foreach (CharacterPreset.Outfit outfit in preset.Outfits)
                 if (preset.FindOutfit(outfit.Id) == outfit)
+                {
                     outfits.Add(outfit.Id);
+                    var colorNames = new JArray();
+                    foreach (string colorName in outfit.ColorNames())
+                        colorNames.Add(colorName);
+                    colors[outfit.Id] = colorNames;
+                }
             var eyes = new JArray();
             foreach (string eyeId in preset.EyeIds())
                 eyes.Add(eyeId);
@@ -438,6 +445,7 @@ public class CharacterManager : SingletonMonoBehaviour<CharacterManager>
                 ["id"] = preset.Id,
                 ["motions"] = motions,
                 ["outfits"] = outfits,
+                ["colors"] = colors,
                 ["eyes"] = eyes,
                 ["sets"] = sets,
             });

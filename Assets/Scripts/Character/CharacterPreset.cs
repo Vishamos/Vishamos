@@ -39,10 +39,39 @@ public class CharacterPreset : ScriptableObject
         [Tooltip("컨트롤러 outfit 값과 똑같이 적는다. 저장값이기도 해서 바꾸면 이전 선택을 못 씀")]
         [SerializeField] private string id;
         [SerializeField] private GameObject model;
+        [Tooltip("컨트롤러에 보이는 색 항목(명세 11 k15). 목록 순서가 보이는 순서. 같은 이름이 여럿이면 한 색으로 묶고, 이름이나 머티리얼이 빈 항목은 없는 것으로 본다")]
+        [SerializeField] private ColorEntry[] colors = new ColorEntry[0];
 
         public string Id => id;
         public GameObject Model => model;
+        public ColorEntry[] Colors => colors;
         public bool IsValid => !string.IsNullOrEmpty(id) && model;
+
+        // 쓸 수 있는 항목의 이름을 처음 나온 순서로, 중복 없이(명세 11 k15)
+        public List<string> ColorNames()
+        {
+            var names = new List<string>();
+            foreach (ColorEntry entry in colors)
+                if (entry != null && entry.IsValid && !names.Contains(entry.Name))
+                    names.Add(entry.Name);
+            return names;
+        }
+    }
+
+    [System.Serializable]
+    public class ColorEntry
+    {
+        [SerializeField] private string name;
+        [Tooltip("색을 바꿀 머티리얼 에셋. 의상 모델에서 이 머티리얼을 쓰는 칸이 대상(명세 11 k16)")]
+        [SerializeField] private Material material;
+        [Tooltip("그 머티리얼의 색 슬롯(색 맵 채널, 명세 11 k2)")]
+        [Range(0, 7)]
+        [SerializeField] private int slot;
+
+        public string Name => string.IsNullOrEmpty(name) ? "" : name.Trim();
+        public Material Material => material;
+        public int Slot => slot;
+        public bool IsValid => Name.Length > 0 && material && slot >= 0 && slot < 8;
     }
 
     // 명세 08 c19: 에디터가 구성(무기 번호 0 = 맨손, 1+ = weapons)마다 모아 둔 (레이어, 상태) 이름. 빌드에서는 Controller를 읽을 수 없어 저장해 둔다

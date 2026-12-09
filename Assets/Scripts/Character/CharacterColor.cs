@@ -1,8 +1,9 @@
+using System.Collections.Generic;
 using System.Globalization;
 using Newtonsoft.Json.Linq;
 using UnityEngine;
 
-// 컨트롤러 키 colors·toon_colors로 캐릭터 툰 머티리얼의 슬롯 색·그림자·림·외곽선 색을 바꾼다. 명세 11 k10∼k12·k14·k20·k21·k23∼k25.
+// 컨트롤러 키 colors·toon_colors로 캐릭터 툰 머티리얼의 슬롯 색·그림자·림·외곽선 색을 바꾼다. 명세 11 k10∼k12·k14∼k16·k20·k21·k23∼k25.
 // 배치: CharacterManager가 캐릭터를 만들 때 모델 루트에 붙인다. 방송 화면에 아무것도 띄우지 않는다(안전 규칙 1).
 public class CharacterColor : MonoBehaviour
 {
@@ -10,6 +11,7 @@ public class CharacterColor : MonoBehaviour
     {
         public Renderer renderer;
         public int index;
+        public Material shared;
     }
 
     private const string ToonShaderName = "Vishamos/Toon";
@@ -24,7 +26,9 @@ public class CharacterColor : MonoBehaviour
     private Slot[] slots;
     private Material[] materials; // slots와 같은 순서. 처음 바꿀 때 만든 인스턴스(k10)
     private Color[] originals; // 머티리얼마다 PropertyCount개(k11)
-    private readonly string[] colorValues = new string[SlotCount]; // 받은 값 그대로(k23). null = 원래 값
+    private readonly List<string> colorNames = new List<string>(); // 색 항목 이름, k15 순서
+    private readonly Dictionary<string, string> colorValues = new Dictionary<string, string>(); // 받은 값 그대로(k23). 없거나 null = 원래 값
+    private readonly Dictionary<string, List<Vector2Int>> colorTargets = new Dictionary<string, List<Vector2Int>>(); // 이름 -> (slots 번호, 슬롯 번호)
     private readonly string[] toonValues = new string[3];
 
     private static int[] CreatePropertyIds()
@@ -39,19 +43,48 @@ public class CharacterColor : MonoBehaviour
     }
 
     // 무기 등 나중에 붙는 오브젝트가 들어오지 않게 만들 때 한 번만 모은다(k10)
-    public static CharacterColor Attach(GameObject model)
+    public static CharacterColor Attach(GameObject model, string presetId, CharacterPreset.Outfit outfit)
     {
         var color = model.AddComponent<CharacterColor>();
-        var list = new System.Collections.Generic.List<Slot>();
+        var list = new List<Slot>();
         foreach (Renderer renderer in model.GetComponentsInChildren<Renderer>(true))
         {
             Material[] shared = renderer.sharedMaterials;
             for (int i = 0; i < shared.Length; i++)
                 if (shared[i] && shared[i].shader && shared[i].shader.name == ToonShaderName)
-                    list.Add(new Slot { renderer = renderer, index = i });
+                    list.Add(new Slot { renderer = renderer, index = i, shared = shared[i] });
         }
         color.slots = list.ToArray();
+        color.BuildTargets(presetId, outfit);
         return color;
+    }
+
+    // 명세 11 k15·k16: 의상의 색 항목마다 같은 머티리얼 에셋을 쓰는 칸을 대상으로 모은다
+    private void BuildTargets(string presetId, CharacterPreset.Outfit outfit)
+    {
+        colorNames.AddRange(outfit.ColorNames());
+        foreach (string name in colorNames)
+            colorTargets[name] = new List<Vector2Int>();
+        var claimed = new HashSet<(Material, int)>();
+        foreach (CharacterPreset.ColorEntry entry in outfit.Colors)
+        {
+            if (entry == null || !entry.IsValid)
+                continue;
+            if (!claimed.Add((entry.Material, entry.Slot)))
+            {
+                Debug.LogWarning($"[캐릭터] {presetId}/{outfit.Id}: 색 항목 {entry.Name}이 다른 항목과 같은 머티리얼·슬롯이라 첫 항목만 씁니다. CharacterPreset의 색 항목을 고치세요.");
+                continue;
+            }
+            bool found = false;
+            for (int m = 0; m < slots.Length; m++)
+                if (slots[m].shared == entry.Material)
+                {
+                    colorTargets[entry.Name].Add(new Vector2Int(m, entry.Slot));
+                    found = true;
+                }
+            if (!found)
+                Debug.LogWarning($"[캐릭터] {presetId}/{outfit.Id}: 색 항목 {entry.Name}의 머티리얼을 모델에서 찾지 못함");
+        }
     }
 
     // 처음 바꿀 때 인스턴스로 바꾸고 원래 값을 기억한다. EyeGazeUvDriver가 이미 만든 인스턴스는 그대로 돌려받는다(명세 04 1e-6)
@@ -94,15 +127,23 @@ public class CharacterColor : MonoBehaviour
         return false;
     }
 
-    private void SetColors(string[] values, Color?[] colors)
+    private void SetColors(Dictionary<string, string> values, Dictionary<string, Color?> colors)
     {
-        if (materials == null && !AnyValue(values))
-            return;
-        EnsureInstances();
-        for (int i = 0; i < SlotCount; i++)
+        if (materials == null)
         {
-            colorValues[i] = values[i];
-            SetProperty(i, colors[i]);
+            bool any = false;
+            foreach (string v in values.Values)
+                any |= v != null;
+            if (!any)
+                return;
+        }
+        EnsureInstances();
+        foreach (KeyValuePair<string, string> pair in values)
+        {
+            colorValues[pair.Key] = pair.Value;
+            foreach (Vector2Int target in colorTargets[pair.Key])
+                if (materials[target.x])
+                    materials[target.x].SetColor(propertyIds[target.y], colors[pair.Key] ?? originals[target.x * PropertyCount + target.y]);
         }
     }
 
@@ -120,10 +161,10 @@ public class CharacterColor : MonoBehaviour
 
     private JToken ColorsToken()
     {
-        var array = new JArray();
-        foreach (string v in colorValues)
-            array.Add(v != null ? (JToken)v : JValue.CreateNull());
-        return array;
+        var obj = new JObject();
+        foreach (string name in colorNames)
+            obj[name] = colorValues.TryGetValue(name, out string v) && v != null ? (JToken)v : JValue.CreateNull();
+        return obj;
     }
 
     private JToken ToonToken()
@@ -166,15 +207,21 @@ public class CharacterColor : MonoBehaviour
         return true;
     }
 
-    private static bool TryParseColors(JToken value, out string[] texts, out Color?[] colors)
+    // 모르는 이름이나 형식 오류가 하나라도 있으면 false(k20)
+    private bool TryParseColors(JToken value, out Dictionary<string, string> texts, out Dictionary<string, Color?> colors)
     {
-        texts = new string[SlotCount];
-        colors = new Color?[SlotCount];
-        if (!(value is JArray array) || array.Count != SlotCount)
+        texts = new Dictionary<string, string>();
+        colors = new Dictionary<string, Color?>();
+        if (!(value is JObject obj))
             return false;
-        for (int i = 0; i < SlotCount; i++)
-            if (!TryParseColor(array[i], false, out texts[i], out colors[i]))
+        foreach (KeyValuePair<string, JToken> pair in obj)
+        {
+            if (!colorTargets.ContainsKey(pair.Key)
+                || !TryParseColor(pair.Value, false, out string text, out Color? color))
                 return false;
+            texts[pair.Key] = text;
+            colors[pair.Key] = color;
+        }
         return true;
     }
 
@@ -205,7 +252,7 @@ public class CharacterColor : MonoBehaviour
                 SocketManager.Report("warn", "[설정] 캐릭터가 없어 colors를 처리하지 못함");
                 return SocketManager.EConfigResult.Handled;
             }
-            if (!TryParseColors(value, out string[] texts, out Color?[] colors))
+            if (!target.TryParseColors(value, out Dictionary<string, string> texts, out Dictionary<string, Color?> colors))
                 return SocketManager.EConfigResult.Invalid;
             target.SetColors(texts, colors);
             return SocketManager.EConfigResult.Handled;
