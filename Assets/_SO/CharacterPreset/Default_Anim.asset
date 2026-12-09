@@ -13,7 +13,11 @@ MonoBehaviour:
   m_Name: Default_Anim
   m_EditorClassIdentifier: Assembly-CSharp::CharacterPreset
   id: default_anim
-  model: {fileID: 4756916845269254186, guid: fc665f553e1c1ed439ed40b2312dac10, type: 3}
+  outfits:
+  - id: Default
+    model: {fileID: 4756916845269254186, guid: fc665f553e1c1ed439ed40b2312dac10, type: 3}
+  - id: Layton
+    model: {fileID: 5174837490977548789, guid: c9188d858d70b7f408e9c32b3206f6e2, type: 3}
   weapons:
   - {fileID: 11400000, guid: 0bd2c13fdd8271f499f6c2b4bc6b048e, type: 2}
   - {fileID: 11400000, guid: ddb35dd39f5be5b469d2e5c9acb2aa9f, type: 2}

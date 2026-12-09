@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::WeaponData
   id: Spear
   prefab: {fileID: 1734724562601248667, guid: e5165861b8018d149b84c7cfa0b54db7, type: 3}
-  slot: 0
+  slot: 2
   mainHand: 1
   allowSub: 1
   controller: {fileID: 22100000, guid: ab369519f2355ac4c82e04202aea0188, type: 2}

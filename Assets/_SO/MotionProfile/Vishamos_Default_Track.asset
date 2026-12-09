@@ -14,13 +14,35 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::MotionProfile
   mode: 0
   controller: {fileID: 9100000, guid: 02b51217802a20146ba8c98c90fadcab, type: 2}
-  actions: []
-  setKeys: []
-  moveKeys:
-    forward: 57000000
-    back: 53000000
-    left: 41000000
-    right: 44000000
+  useFilter: 0
+  useRootFilter: 0
+  minCutoff: 1
+  beta: 0
+  handBeta: 0
+  visibleThreshold: 0.65
+  armDownDelay: 0.5
+  armDownDuration: 0.5
+  chestWeight: 1
+  spineWeights:
+  - 0.3
+  - 0.35
+  - 0.35
+  applyHands: 1
+  applyFingers: 1
+  twistRatio: 0.5
+  applyHead: 1
+  neckWeight: 1
+  neckShiftWeight: 3
+  neckShiftMaxAngle: 45
+  neckShiftBodyWeight: 1
+  neckShiftDeadZone: 0.01
+  neckShiftSmoothTime: 0.1
+  neckShiftTurnLength: 0.08
+  neckShiftTiltLength: 0.15
+  gameHeadFaceWeight: 1
+  rootScale: {x: 1, y: 1, z: 1}
+  rootDeadZone: 0.1
+  rootSmoothTime: 0.3
   armIK: 1
   personArmLength: 0.55
   nearReach: 0.3
