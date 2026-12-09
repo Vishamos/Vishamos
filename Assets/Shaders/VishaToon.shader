@@ -23,6 +23,18 @@ Shader "Vishamos/Toon"
         [Enum(Normal, 0, Silhouette, 1)] _RimMode ("Rim Mode", Float) = 1
         _RimPixelWidth ("Rim Pixel Width (Silhouette)", Range(0, 20)) = 4
         _RimDepthThreshold ("Rim Depth Threshold m (Silhouette)", Float) = 0.1
+
+        [Header(Color Mask)]
+        [NoScaleOffset] _ColorMask0 ("Color Mask 0 (RGBA = Slot 0-3)", 2D) = "black" {}
+        [NoScaleOffset] _ColorMask1 ("Color Mask 1 (RGBA = Slot 4-7)", 2D) = "black" {}
+        _SlotColor0 ("Slot Color 0", Color) = (1, 1, 1, 1)
+        _SlotColor1 ("Slot Color 1", Color) = (1, 1, 1, 1)
+        _SlotColor2 ("Slot Color 2", Color) = (1, 1, 1, 1)
+        _SlotColor3 ("Slot Color 3", Color) = (1, 1, 1, 1)
+        _SlotColor4 ("Slot Color 4", Color) = (1, 1, 1, 1)
+        _SlotColor5 ("Slot Color 5", Color) = (1, 1, 1, 1)
+        _SlotColor6 ("Slot Color 6", Color) = (1, 1, 1, 1)
+        _SlotColor7 ("Slot Color 7", Color) = (1, 1, 1, 1)
     }
 
     SubShader
@@ -53,10 +65,20 @@ Shader "Vishamos/Toon"
             float _RimMode;
             float _RimPixelWidth;
             float _RimDepthThreshold;
+            half4 _SlotColor0;
+            half4 _SlotColor1;
+            half4 _SlotColor2;
+            half4 _SlotColor3;
+            half4 _SlotColor4;
+            half4 _SlotColor5;
+            half4 _SlotColor6;
+            half4 _SlotColor7;
         CBUFFER_END
 
         TEXTURE2D(_BaseMap);
         SAMPLER(sampler_BaseMap);
+        TEXTURE2D(_ColorMask0);
+        TEXTURE2D(_ColorMask1);
         ENDHLSL
 
         Pass
@@ -134,6 +156,18 @@ Shader "Vishamos/Toon"
                 half3 normalWS = NormalizeNormalPerPixel(input.normalWS);
                 half3 viewDirWS = GetWorldSpaceNormalizeViewDir(input.positionWS);
                 half3 albedo = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uv).rgb * _BaseColor.rgb;
+
+                // 명세 05 §6b. 슬롯 0→7 순서로 섞는다(번호가 큰 슬롯이 위)
+                half4 mask0 = SAMPLE_TEXTURE2D(_ColorMask0, sampler_BaseMap, input.uv);
+                half4 mask1 = SAMPLE_TEXTURE2D(_ColorMask1, sampler_BaseMap, input.uv);
+                albedo = lerp(albedo, _SlotColor0.rgb, mask0.r);
+                albedo = lerp(albedo, _SlotColor1.rgb, mask0.g);
+                albedo = lerp(albedo, _SlotColor2.rgb, mask0.b);
+                albedo = lerp(albedo, _SlotColor3.rgb, mask0.a);
+                albedo = lerp(albedo, _SlotColor4.rgb, mask1.r);
+                albedo = lerp(albedo, _SlotColor5.rgb, mask1.g);
+                albedo = lerp(albedo, _SlotColor6.rgb, mask1.b);
+                albedo = lerp(albedo, _SlotColor7.rgb, mask1.a);
 
                 Light mainLight = GetMainLight();
                 half halfLambert = dot(normalWS, mainLight.direction) * 0.5h + 0.5h;
