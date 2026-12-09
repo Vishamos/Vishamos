@@ -96,7 +96,9 @@ public class FaceExpressionEditor : Editor
         string target = a.FindPropertyRelative("target").stringValue;
         var renderer = a.FindPropertyRelative("renderer").objectReferenceValue as SkinnedMeshRenderer;
         var bone = a.FindPropertyRelative("bone").objectReferenceValue as Transform;
-        if (bone && bone.name != target)
+        bool isBone = a.FindPropertyRelative("kind").enumValueIndex == (int)FaceExpression.EOutputKind.Bone;
+        // BlendShape 줄에 남은 옛 뼈 참조는 쓰지 않는 값이라 무시한다
+        if (isBone && bone && bone.name != target)
         {
             Debug.Log($"[Expression] 내보내기: 대상 이름 '{target}'을 뼈 이름 '{bone.name}'으로 바꿈");
             target = bone.name;
@@ -110,7 +112,7 @@ public class FaceExpressionEditor : Editor
         b.FindPropertyRelative("inMin").floatValue = a.FindPropertyRelative("inMin").floatValue;
         b.FindPropertyRelative("inMax").floatValue = a.FindPropertyRelative("inMax").floatValue;
         b.FindPropertyRelative("kind").enumValueIndex = a.FindPropertyRelative("kind").enumValueIndex;
-        b.FindPropertyRelative("meshName").stringValue = renderer ? renderer.name : "";
+        b.FindPropertyRelative("meshName").stringValue = !isBone && renderer ? renderer.name : "";
         b.FindPropertyRelative("maxWeight").floatValue = a.FindPropertyRelative("maxWeight").floatValue;
         b.FindPropertyRelative("rotation").vector3Value = a.FindPropertyRelative("rotation").vector3Value;
         b.FindPropertyRelative("position").vector3Value = a.FindPropertyRelative("position").vector3Value;
