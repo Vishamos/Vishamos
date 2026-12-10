@@ -12,6 +12,10 @@ PrefabInstance:
       propertyPath: rootTarget
       value: 
       objectReference: {fileID: 5343093830062737957}
+    - target: {fileID: 1963883565925744240, guid: fc665f553e1c1ed439ed40b2312dac10, type: 3}
+      propertyPath: targetRenderer
+      value: 
+      objectReference: {fileID: 8307742528024444323}
     - target: {fileID: 3579055259225950236, guid: fc665f553e1c1ed439ed40b2312dac10, type: 3}
       propertyPath: mappings.Array.data[1].bone
       value: 
@@ -193,10 +197,7 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents:
-    - targetCorrespondingSourceObject: {fileID: 899817656168166559, guid: 566492a3406babe40beb5ae15c2f439e, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 4376559247589371379}
+    m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 566492a3406babe40beb5ae15c2f439e, type: 3}
 --- !u!4 &1756236473047362711 stripped
 Transform:
@@ -213,27 +214,6 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 2307278226735832031, guid: 566492a3406babe40beb5ae15c2f439e, type: 3}
   m_PrefabInstance: {fileID: 4575539341862662890}
   m_PrefabAsset: {fileID: 0}
---- !u!1 &3675886921945138805 stripped
-GameObject:
-  m_CorrespondingSourceObject: {fileID: 899817656168166559, guid: 566492a3406babe40beb5ae15c2f439e, type: 3}
-  m_PrefabInstance: {fileID: 4575539341862662890}
-  m_PrefabAsset: {fileID: 0}
---- !u!114 &4376559247589371379
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3675886921945138805}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 7956ad7c8fc2df44481fd5c789e70fc0, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::EyeGazeUvDriver
-  targetRenderer: {fileID: 8307742528024444323}
-  materialIndex: 0
-  propertyName: _BaseMap
-  maxOffset: {x: 0.5, y: 0.5}
 --- !u!4 &5343093830062737957 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 8456052891670870223, guid: 566492a3406babe40beb5ae15c2f439e, type: 3}

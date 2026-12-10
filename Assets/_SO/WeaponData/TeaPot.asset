@@ -1,0 +1,20 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 74773ab5c8fa8ac42a001ad773836e18, type: 3}
+  m_Name: TeaPot
+  m_EditorClassIdentifier: Assembly-CSharp::WeaponData
+  id: TeaPot
+  prefab: {fileID: 7385354896139381330, guid: 250773ca03dd4d048b6ffa62701aba51, type: 3}
+  slot: 0
+  mainHand: 1
+  allowSub: 1
+  controller: {fileID: 22100000, guid: ab369519f2355ac4c82e04202aea0188, type: 2}

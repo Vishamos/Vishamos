@@ -1,0 +1,89 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2fcf20da7405d5340a0a51ca9bacde30, type: 3}
+  m_Name: FaceExpressionProfile
+  m_EditorClassIdentifier: Assembly-CSharp::FaceExpressionProfile
+  mappings:
+  - target: mouthSmile
+    sources: 2b0000002c000000
+    inMin: 0
+    inMax: 1
+    kind: 0
+    meshName: Head_Mesh
+    maxWeight: 100
+    rotation: {x: 0, y: 0, z: 0}
+    position: {x: 0, y: 0, z: 0}
+    scale: {x: 1, y: 1, z: 1}
+  - target: jawOpen
+    sources: 18000000
+    inMin: 0
+    inMax: 1
+    kind: 0
+    meshName: Head_Mesh
+    maxWeight: 100
+    rotation: {x: 0, y: 0, z: 0}
+    position: {x: 0, y: 0, z: 0}
+    scale: {x: 1, y: 1, z: 1}
+  - target: eyeBlink
+    sources: 08000000
+    inMin: 0.1
+    inMax: 1
+    kind: 0
+    meshName: Head_Mesh
+    maxWeight: 100
+    rotation: {x: 0, y: 0, z: 0}
+    position: {x: 0, y: 0, z: 0}
+    scale: {x: 1, y: 1, z: 1}
+  - target: BrowUpLeft
+    sources: 0200000003000000
+    inMin: 0.1
+    inMax: 1
+    kind: 0
+    meshName: 
+    maxWeight: 100
+    rotation: {x: 0, y: 0, z: 0}
+    position: {x: 0, y: 0, z: 0}
+    scale: {x: 1, y: 1, z: 1}
+  - target: BrowUpRight
+    sources: 0200000004000000
+    inMin: 0.1
+    inMax: 1
+    kind: 0
+    meshName: 
+    maxWeight: 100
+    rotation: {x: 0, y: 0, z: 0}
+    position: {x: 0, y: 0, z: 0}
+    scale: {x: 1, y: 1, z: 1}
+  - target: browDownLeft
+    sources: 00000000
+    inMin: 0.1
+    inMax: 1
+    kind: 0
+    meshName: 
+    maxWeight: 100
+    rotation: {x: 0, y: 0, z: 0}
+    position: {x: 0, y: 0, z: 0}
+    scale: {x: 1, y: 1, z: 1}
+  - target: browDownRight
+    sources: 01000000
+    inMin: 0.1
+    inMax: 1
+    kind: 0
+    meshName: 
+    maxWeight: 100
+    rotation: {x: 0, y: 0, z: 0}
+    position: {x: 0, y: 0, z: 0}
+    scale: {x: 1, y: 1, z: 1}
+  jawMin: 0.05
+  jawMax: 0.5
+  vowels: []
+  smoothTime: 0.05

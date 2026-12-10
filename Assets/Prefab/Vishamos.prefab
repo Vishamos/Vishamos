@@ -52,6 +52,7 @@ GameObject:
   - component: {fileID: 3632748990540396437}
   - component: {fileID: 7578308380149447445}
   - component: {fileID: -4841044744962755839}
+  - component: {fileID: 1963883565925744240}
   m_Layer: 0
   m_Name: Vishamos
   m_TagString: Untagged
@@ -122,6 +123,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3025142091c92cd4a9adcd5398daef0d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FaceExpression
+  profile: {fileID: 11400000, guid: bb4f504aeefc87947882a8b5a7f09a3e, type: 2}
+  lipSync: {fileID: 0}
   mappings:
   - target: mouthSmile
     sources: 2b0000002c000000
@@ -156,8 +159,19 @@ MonoBehaviour:
     rotation: {x: 0, y: 0, z: 0}
     position: {x: 0, y: 0, z: 0}
     scale: {x: 1, y: 1, z: 1}
-  - target: BrowUp
-    sources: 02000000
+  - target: BrowUpLeft
+    sources: 0200000003000000
+    inMin: 0.1
+    inMax: 1
+    kind: 0
+    renderer: {fileID: 8628422383363779207}
+    maxWeight: 100
+    bone: {fileID: 7806157952970447217}
+    rotation: {x: 0, y: 0, z: 0}
+    position: {x: 0, y: 0, z: 0}
+    scale: {x: 1, y: 1, z: 1}
+  - target: BrowUpRight
+    sources: 0200000004000000
     inMin: 0.1
     inMax: 1
     kind: 0
@@ -168,7 +182,7 @@ MonoBehaviour:
     position: {x: 0, y: 0, z: 0}
     scale: {x: 1, y: 1, z: 1}
   - target: browDown
-    sources: 01000000
+    sources: 00000000
     inMin: 0.1
     inMax: 1
     kind: 0
@@ -189,7 +203,6 @@ MonoBehaviour:
     rotation: {x: 0, y: 0, z: 0}
     position: {x: 0, y: 0, z: 0}
     scale: {x: 1, y: 1, z: 1}
-  lipSync: {fileID: 0}
   jawMin: 0.05
   jawMax: 0.5
   vowels: []
@@ -220,9 +233,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7ae7c950380d76b4f825f4e60b8f478e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::HumanoidHead
-  applyHead: 1
-  neckWeight: 0.4
-  gameHeadFaceWeight: 1
   headRecenterAction:
     m_Name: Recenter Head
     m_Type: 1
@@ -253,7 +263,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::HumanoidRoot
   rootTarget: {fileID: 938249436160101331}
-  rootScale: {x: 1, y: 1, z: 1}
   recenterAction:
     m_Name: Recenter Root
     m_Type: 1
@@ -288,8 +297,6 @@ MonoBehaviour:
       m_Action: Lock Root
       m_Flags: 0
     m_Flags: 0
-  rootDeadZone: 0.1
-  rootSmoothTime: 0.3
 --- !u!114 &5925640083396142078
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -317,11 +324,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a04045453e85f4a4ab26431fcd46e3fa, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::HumanoidBody
-  useFilter: 0
-  useRootFilter: 0
-  minCutoff: 1
-  beta: 0
-  visibleThreshold: 0.65
   bodyRecenterAction:
     m_Name: Recenter Body
     m_Type: 1
@@ -339,19 +341,8 @@ MonoBehaviour:
       m_Action: Recenter Body
       m_Flags: 0
     m_Flags: 0
-  armDownDelay: 0.5
-  armDownDuration: 0.5
-  chestWeight: 1
-  spineWeights:
-  - 0.3
-  - 0.35
-  - 0.35
-  handBeta: 0
-  applyHands: 1
-  applyFingers: 1
   leftTwistBone: {fileID: 2655489035074735171}
   rightTwistBone: {fileID: 2579610363046231551}
-  twistRatio: 0.5
 --- !u!114 &7094957966643432329
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -435,6 +426,22 @@ MonoBehaviour:
     offsetA: {x: 0, y: -0.1, z: 0}
     offsetB: {x: 0, y: 0.05, z: 0}
     radius: 0.16
+--- !u!114 &1963883565925744240
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4756916845269254186}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7956ad7c8fc2df44481fd5c789e70fc0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::EyeGazeUvDriver
+  targetRenderer: {fileID: 5249224509677284555}
+  materialIndex: 0
+  propertyName: _BaseMap
+  maxOffset: {x: 0.5, y: -0.5}
 --- !u!1 &6466838355871978188
 GameObject:
   m_ObjectHideFlags: 0
@@ -527,32 +534,8 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 7522600799279593986, guid: 8da50d1392f03e94796db05e21631002, type: 3}
       insertIndex: -1
       addedObject: {fileID: 574532835680415819}
-    m_AddedComponents:
-    - targetCorrespondingSourceObject: {fileID: 9128687957997169595, guid: 8da50d1392f03e94796db05e21631002, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 2272643902789556104}
+    m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 8da50d1392f03e94796db05e21631002, type: 3}
---- !u!1 &617175252623988509 stripped
-GameObject:
-  m_CorrespondingSourceObject: {fileID: 9128687957997169595, guid: 8da50d1392f03e94796db05e21631002, type: 3}
-  m_PrefabInstance: {fileID: 8520591467375115430}
-  m_PrefabAsset: {fileID: 0}
---- !u!114 &2272643902789556104
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 617175252623988509}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 7956ad7c8fc2df44481fd5c789e70fc0, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::EyeGazeUvDriver
-  targetRenderer: {fileID: 5249224509677284555}
-  materialIndex: 0
-  propertyName: _BaseMap
-  maxOffset: {x: 0.5, y: -0.5}
 --- !u!4 &938249436160101331 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 8879528566716807029, guid: 8da50d1392f03e94796db05e21631002, type: 3}
