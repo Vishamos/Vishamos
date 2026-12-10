@@ -3,7 +3,7 @@
 ## 현재 진행 (갱신: 2026-12-10 Char-60 추가)
 - 진행 중: 없음
 - 마지막 완료: Char-59 `86052c9`
-- 대기: Char-58 ← plan_review 0-40
+- 대기: Char-58 ← Vishamos-#22 표정 프로필
 - 다음: Char-60, Char-58. security는 `7cc8f2c`까지 통과, 다음 push 전에는 그 뒤 커밋만 봄
 
 ## 영역

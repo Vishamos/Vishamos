@@ -36,7 +36,7 @@ OBS로 송출하는 버추얼 캐릭터 프로그램(Unity 6000.3, URP). VishaSy
 | `docs/protocol/README.md` | 컨트롤러(41)가 읽는 Vishamos 연동 규약(명세 01 §3.6에서 옮김) |
 | `docs/ARCHITECTURE.md` | 스크립트 구조 |
 | `docs/work/worklist.md` | "현재 진행"과 남은 작업 |
-| `docs/work/plan_review.md` | 사용자 할 일(결정은 명세 `확정(대화)`, 보류는 명세 `보류` 행) |
+| GitHub `사용자확인` 이슈 | 사용자 할 일(확인·측정·잡일). 결정은 명세 `확정(대화)`, 보류는 명세 `보류` 행 |
 | `docs/qa/` | qa 시나리오와 결과 |
 | `.private/` | security 보고서(git 제외) |
 | `Assets/Imports/` | 원본 리소스(그림·애니메이션 등). 비공개 서브모듈 |
