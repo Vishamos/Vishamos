@@ -9,6 +9,11 @@ public class WeaponSockets : MonoBehaviour
     [Tooltip("오른손 소켓(손 뼈 아래 빈 Transform). 비우면 오른손에는 붙이지 않는다")]
     [SerializeField] private Transform rightSocket;
 
+    public enum EMirrorAxis { None, X, Y, Z }
+
+    [Tooltip("왼손에 붙인 무기의 로컬 크기에서 부호를 바꿀 축. 모델의 손 뼈 축에 맞춰 고른다. None이면 반전하지 않는다")]
+    [SerializeField] private EMirrorAxis leftMirrorAxis = EMirrorAxis.X;
+
     private GameObject leftHeld;
     private GameObject rightHeld;
     private WeaponData leftData;
@@ -58,10 +63,25 @@ public class WeaponSockets : MonoBehaviour
         held.transform.localPosition = Vector3.zero;
         held.transform.localRotation = Quaternion.identity;
         if (left)
+        {
+            held.transform.localScale = Mirror(held.transform.localScale);
             leftHeld = held;
+        }
         else
             rightHeld = held;
         return true;
+    }
+
+    // 왼손 반전: 프리팹 크기의 한 축에 -1을 곱한다(명세 10 w33)
+    private Vector3 Mirror(Vector3 scale)
+    {
+        switch (leftMirrorAxis)
+        {
+            case EMirrorAxis.X: scale.x = -scale.x; break;
+            case EMirrorAxis.Y: scale.y = -scale.y; break;
+            case EMirrorAxis.Z: scale.z = -scale.z; break;
+        }
+        return scale;
     }
 
     private static void Detach(ref GameObject held)
