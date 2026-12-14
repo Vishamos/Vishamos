@@ -54,6 +54,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: e37f4b11991bc134db09f76b860c8dd0, type: 2}
   - {fileID: 11400000, guid: fa91597a7475cee4ebb5f2dea5d56cd9, type: 2}
   - {fileID: 11400000, guid: 3e0975236d8c8674cb46548f41adbc90, type: 2}
+  - {fileID: 11400000, guid: 78bc33894a30d534996c9e1465a5ea40, type: 2}
   trackingMotion: {fileID: 11400000, guid: 4f6d4e017d20bf3419c236759de325cb, type: 2}
   animatorMotion: {fileID: 11400000, guid: 7be47ff2541a3dd4fb1fd78129c15ff0, type: 2}
   eyes:
@@ -128,4 +129,5 @@ MonoBehaviour:
       state: Hold1_Loop
     - layer: Action
       state: Once2
+  - names: []
   - names: []
