@@ -4,6 +4,8 @@ using UnityEngine;
 [CreateAssetMenu(fileName = "MotionProfile", menuName = "Vishamos/Motion Profile")]
 public class MotionProfile : ScriptableObject
 {
+    public enum EArmIKTarget { planar, direction3D }
+
     [Tooltip("tracking = Face·Body 트래킹(CharacterPreset의 trackingMotion 칸), game = 게임컴 입력으로 걷기·에임·동작(animatorMotion 칸)")]
     [SerializeField] private ECharacterMode mode = ECharacterMode.tracking;
     [Tooltip("기본 Animator Controller. 비우면 모델 프리팹의 것을 쓴다")]
@@ -76,6 +78,8 @@ public class MotionProfile : ScriptableObject
     [Header("팔 IK 테스트 (명세 02 m28∼m34). tracking 캐릭터만. 값은 매 프레임 읽으므로 플레이 중 조절 가능")]
     [Tooltip("켜면 FK 뒤에 팔을 화면 평면 투본 IK로 다시 맞춘다")]
     [SerializeField] private bool armIK = false;
+    [Tooltip("planar: 화면 평면 위치 + 팔꿈치 각도로 앞뒤 추정. direction3D: 사람 3D 방향 × 뻗은 비율(명세 02 m30f·m30g)")]
+    [SerializeField] private EArmIKTarget armIKTarget = EArmIKTarget.planar;
     [Tooltip("사람 팔 길이(어깨→손목, m). 사람 손 위치를 캐릭터 팔 길이로 옮기는 비율의 기준")]
     [SerializeField] [Min(0.01f)] private float personArmLength = 0.55f;
     [Tooltip("손이 어깨에서 이 비율(팔 길이 대비)보다 가까우면 defaultElbowAngle")]
@@ -151,6 +155,7 @@ public class MotionProfile : ScriptableObject
     public float RootDeadZone => rootDeadZone;
     public float RootSmoothTime => rootSmoothTime;
     public bool ArmIK => armIK;
+    public EArmIKTarget ArmIKTarget => armIKTarget;
     public float PersonArmLength => personArmLength;
     public float NearReach => nearReach;
     public float FarReach => farReach;

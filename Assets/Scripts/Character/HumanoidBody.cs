@@ -670,8 +670,54 @@ public class HumanoidBody : MonoBehaviour
             if (l1 < 1e-4f || l2 < 1e-4f)
                 return false;
 
-            // m29: 사람 어깨→손목의 x·y를 캐릭터 팔 길이로 옮긴 화면 평면 위치
             Vector3 person = body.bodyFrontInv * (body.bodyPos[wrist] - body.bodyPos[shoulderPart]);
+            Vector3 offset = profile.ArmIKTarget == MotionProfile.EArmIKTarget.direction3D
+                ? space * Direction3DTarget(person, shoulderPart, elbowPart, len)
+                : space * PlanarTarget(person, shoulderPart, elbowPart, len, l1, l2);
+            if (body.bodyShape)
+                offset = body.bodyShape.Push(s + offset) - s; // m37b: m31 길이 제한 전
+            float maxLen = len * 0.98f; // m31
+            if (offset.sqrMagnitude > maxLen * maxLen)
+                offset = offset.normalized * maxLen;
+            Vector3 target = s + offset;
+
+            if (!SolveElbow(s, e, l1, l2, offset, space * Vector3.down, out Vector3 elbow))
+                return false;
+
+            // m34·m35: IK 결과를 poseLerp로 따라간 뒤 뼈별 트래킹 가중치만큼 반영
+            Quaternion fkUp = up.localRotation;
+            up.rotation = Quaternion.FromToRotation(e - s, elbow - s) * up.rotation;
+            up.localRotation = Quaternion.Slerp(fkUp, SmoothIk(ref upper, fkUp, up.localRotation), upper.Weight);
+
+            Vector3 e2 = low.position;
+            Quaternion fkLow = low.localRotation;
+            low.rotation = Quaternion.FromToRotation(wristBone.position - e2, target - e2) * low.rotation;
+            low.localRotation = Quaternion.Slerp(fkLow, SmoothIk(ref lower, fkLow, low.localRotation), lower.Weight);
+            return true;
+        }
+
+        // 명세 02 m30g: 사람 어깨→손목 3D 방향 × 뻗은 비율 × 캐릭터 팔 길이(캐릭터 기준 좌표)
+        private Vector3 Direction3DTarget(Vector3 person, int shoulderPart, int elbowPart, float len)
+        {
+            float span = body.motion.PersonArmLength;
+            if (body.bodyVisible[elbowPart])
+            {
+                float dataSpan = (body.bodyPos[elbowPart] - body.bodyPos[shoulderPart]).magnitude
+                    + (body.bodyPos[wrist] - body.bodyPos[elbowPart]).magnitude;
+                if (dataSpan > 1e-4f)
+                    span = dataSpan;
+            }
+            float reach = person.magnitude;
+            if (reach < 1e-6f)
+                return Vector3.zero;
+            return person / reach * (Mathf.Clamp01(reach / span) * len);
+        }
+
+        // 명세 02 m29∼m30e·m37: 화면 평면 위치 + 팔꿈치 각도로 앞뒤를 정한 목표(캐릭터 기준 좌표)
+        private Vector3 PlanarTarget(Vector3 person, int shoulderPart, int elbowPart, float len, float l1, float l2)
+        {
+            MotionProfile profile = body.motion;
+            // m29: 사람 어깨→손목의 x·y를 캐릭터 팔 길이로 옮긴 화면 평면 위치
             float scale = len / profile.PersonArmLength;
             float rx = person.x * scale;
             float ry = person.y * scale;
@@ -694,27 +740,7 @@ public class HumanoidBody : MonoBehaviour
             // m30b: 코사인 법칙으로 어깨→손목 거리 d, 앞뒤 = √(d² − r²)
             float d2 = l1 * l1 + l2 * l2 + 2f * l1 * l2 * Mathf.Cos(angle * Mathf.Deg2Rad);
             float forward = d2 > r * r ? Mathf.Sqrt(d2 - r * r) : 0f;
-            Vector3 offset = space * new Vector3(rx, ry, forward);
-            if (body.bodyShape)
-                offset = body.bodyShape.Push(s + offset) - s; // m37b: m31 길이 제한 전
-            float maxLen = len * 0.98f; // m31
-            if (offset.sqrMagnitude > maxLen * maxLen)
-                offset = offset.normalized * maxLen;
-            Vector3 target = s + offset;
-
-            if (!SolveElbow(s, e, l1, l2, offset, space * Vector3.down, out Vector3 elbow))
-                return false;
-
-            // m34·m35: IK 결과를 poseLerp로 따라간 뒤 뼈별 트래킹 가중치만큼 반영
-            Quaternion fkUp = up.localRotation;
-            up.rotation = Quaternion.FromToRotation(e - s, elbow - s) * up.rotation;
-            up.localRotation = Quaternion.Slerp(fkUp, SmoothIk(ref upper, fkUp, up.localRotation), upper.Weight);
-
-            Vector3 e2 = low.position;
-            Quaternion fkLow = low.localRotation;
-            low.rotation = Quaternion.FromToRotation(wristBone.position - e2, target - e2) * low.rotation;
-            low.localRotation = Quaternion.Slerp(fkLow, SmoothIk(ref lower, fkLow, low.localRotation), lower.Weight);
-            return true;
+            return new Vector3(rx, ry, forward);
         }
 
         private Quaternion SmoothIk(ref ArmBone arm, Quaternion fkLocal, Quaternion ikLocal)
