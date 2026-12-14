@@ -663,7 +663,7 @@ public class HumanoidBody : MonoBehaviour
                 float outward = Mathf.Max(shoulderPart == (int)EBodyParts.right_shoulder ? rx : -rx, 0f); // m30c
                 float reach = Mathf.Sqrt(outward * outward + ry * ry);
                 float u = Mathf.InverseLerp(profile.NearReach, profile.FarReach, reach / len);
-                float t = Mathf.SmoothStep(0f, 1f, u);
+                float t = Mathf.Max(Mathf.SmoothStep(0f, 1f, u), profile.NearDataWeight); // m30e
                 float dataAngle = Vector3.Angle(body.bodyPos[elbowPart] - body.bodyPos[shoulderPart], body.bodyPos[wrist] - body.bodyPos[elbowPart]);
                 angle = Mathf.Lerp(angle, dataAngle, t);
             }

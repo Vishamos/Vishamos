@@ -82,6 +82,8 @@ public class MotionProfile : ScriptableObject
     [SerializeField] [Range(0f, 1f)] private float nearReach = 0.3f;
     [Tooltip("손이 어깨에서 이 비율보다 멀면 데이터 팔꿈치 각도. 사이는 섞는다")]
     [SerializeField] [Range(0f, 1f)] private float farReach = 0.8f;
+    [Tooltip("어깨 가까이에서도 데이터 팔꿈치 각도를 이 비율 이상 섞는다(0 = 가까우면 기본 각도만, 명세 02 m30d·m30e)")]
+    [SerializeField] [Range(0f, 1f)] private float nearDataWeight = 0f;
     [Tooltip("손이 어깨와 가까울 때 팔꿈치 굽힘 각도(0 = 곧은 팔)")]
     [SerializeField] [Range(0f, 180f)] private float defaultElbowAngle = 90f;
 
@@ -152,6 +154,7 @@ public class MotionProfile : ScriptableObject
     public float PersonArmLength => personArmLength;
     public float NearReach => nearReach;
     public float FarReach => farReach;
+    public float NearDataWeight => Mathf.Clamp01(nearDataWeight);
     public float DefaultElbowAngle => defaultElbowAngle;
     public float HighElbowAngle => highElbowAngle;
     public float HighReach => highReach;
