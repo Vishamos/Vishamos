@@ -2,7 +2,7 @@
 
 ## 현재 진행 (갱신: 2026-12-14 Char-60·61 완료)
 - 진행 중: 없음
-- 마지막 완료: Char-63(m30f·m30g IK 목표 direction3D, 실행 미확인), Char-62(m35a)
+- 마지막 완료: Char-63 direction3D IK(사용자 확인, 기본값 direction3D), Char-62 m35a IK 놓침 유지(실행 미확인)
 - 대기: Char-58 ← Vishamos-#22 표정 프로필
 - 다음: Char-58. security는 `72b0735`까지 통과(unity-mcp `#main` 확인 요청 1건), 다음 push 전에는 그 뒤 커밋만 봄
 
