@@ -396,6 +396,7 @@ public class HumanoidBody : MonoBehaviour
         private readonly FingerBone[] fingers = new FingerBone[15]; // 엄지·검지·중지·약지·새끼 × 뿌리·중간·끝. 없는 뼈는 Bone.Transform == null
         private LostFade handFade = new(1f); // 시작은 Animator 자세(명세 06 a8)
         private bool deskDown; // 명세 02 m36a 책상 아래 판정(기준선 두 개)
+        private LostFade ikHold; // 명세 02 m35a: Return 0 = 마지막 IK 유지, 1 = FK
 
         // 아래팔 트위스트본(명세 02 m17). 손 회전은 트위스트본의 부모(아래팔) 기준으로 잰다
         private readonly Transform twist;     // 없으면 null
@@ -620,9 +621,31 @@ public class HumanoidBody : MonoBehaviour
         private void ApplyArmIK(Quaternion space, bool bodyLost)
         {
             if (TryApplyArmIK(space, bodyLost))
+            {
+                ikHold = default;
+                return;
+            }
+            if (HoldArmIK())
                 return;
             upper.IkValid = false;
             lower.IkValid = false;
+        }
+
+        // 명세 02 m35a: IK를 못 하는 동안 마지막 IK 결과를 유지하다가 m5와 같은 시간에 걸쳐 FK로
+        private bool HoldArmIK()
+        {
+            MotionProfile profile = body.motion;
+            if (!profile || !profile.ArmIK || !upper.IkValid || !lower.IkValid || !upper.Bone.Transform || !lower.Bone.Transform)
+                return false;
+            ikHold.Update(false, profile.ArmDownDelay, profile.ArmDownDuration);
+            float keep = 1f - ikHold.Return;
+            if (keep <= 0f)
+                return false;
+            Transform up = upper.Bone.Transform;
+            Transform low = lower.Bone.Transform;
+            up.localRotation = Quaternion.Slerp(up.localRotation, upper.IkLocal, upper.Weight * keep);
+            low.localRotation = Quaternion.Slerp(low.localRotation, lower.IkLocal, lower.Weight * keep);
+            return true;
         }
 
         private bool TryApplyArmIK(Quaternion space, bool bodyLost)

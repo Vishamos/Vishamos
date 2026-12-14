@@ -67,6 +67,7 @@
 | m33 | 손: IK 뒤 FK가 정한 손의 월드 회전을 다시 넣는다(손가락 그대로). 트위스트(m17)는 IK 뒤 | AI 제안 | 2026-12-04 승인 |
 | m34 | 가중치: IK 결과는 그 팔 뼈의 트래킹 가중치(m5 놓침 복귀)만큼 반영한다. 팔을 놓치면 지금처럼 Animator 자세로. IK 값(`armIK`·`personArmLength`·`nearReach`·`farReach`·`defaultElbowAngle`·`nearDataWeight`)은 MotionProfile에 두고 매 프레임 읽는다(플레이 중 조절 가능, 에셋에 남음). 방송 화면에 아무것도 띄우지 않는다 | AI 제안 | 2026-12-04 승인 |
 | m35 | 스무딩: IK 결과(위팔·아래팔 부모 기준 회전)도 FK와 같은 `poseLerp`로 매 프레임 따라간다. IK를 건너뛴 프레임 뒤 다시 시작하면 그 프레임 FK 회전에서 출발한다. 근거: 실행 확인에서 FK보다 지터가 큼(FK는 `poseLerp`를 거치고 IK는 덮어씀) | 확정(대화) | 2026-12-04 |
+| m35a | IK 놓침 유지: 손목·어깨가 안 보이거나 몸·책상 아래 놓침(m36)으로 IK를 못 하는 동안, 마지막 IK 결과(위팔·아래팔 부모 기준 회전)를 유지한다. `armDownDelay` 뒤 `armDownDuration`에 걸쳐 FK 자세로 간다(m5와 같은 시간). 뼈별 트래킹 가중치(m34)도 함께 곱한다. 다시 보이면 유지하던 회전에서 이어서 따라간다(m35). `armIK`를 끄면 바로 FK | 확정(대화) | 2026-12-14 "A로 진행". 증상: 팔이 화면 밖으로 나가면 IK가 바로 꺼져 한 프레임에 팔이 꺾임. 추측 좌표(m1)·속도 예측은 쓰지 않음 |
 | m37 | 높은 손: 손이 어깨선보다 올라갈수록 m30a의 기본 각도를 `defaultElbowAngle`(90°)에서 `highElbowAngle`(45°)로 바꾼다. SD 캐릭터라 머리가 커서 90°면 손이 머리에 묻힌다 | 확정(대화) | 2026-12-04 "손이 어깨선 위로 갈수록 90 → 45", "머리가 큽니다" |
 | m37a | 바꾸는 구간: 손목 높이 h = (사람 손목 − 사람 어깨) y × L / `personArmLength`. 기본 각도 = Lerp(`defaultElbowAngle`, `highElbowAngle`, SmoothStep(0, `highReach`(0.3), h / L)). 어깨선 아래는 `defaultElbowAngle`. `highElbowAngle`·`highReach`는 MotionProfile(m34와 같이 매 프레임 읽음) | AI 제안 | 2026-12-04 승인 |
 | m37b | 몸 충돌: IK 목표 손목이 몸 모양 안에 들어가면 가장 가까운 표면 밖으로 민다(m31 길이 제한 전). 모양은 머리 구 1개, 가슴·배 캡슐 2개. 크기·위치는 캐릭터 프리팹에 붙이는 새 컴포넌트(`BodyColliderShape`, 각 모양은 Humanoid 뼈 기준 오프셋·반지름)에 두고, 에디터 Scene 뷰 Gizmo로만 보인다(방송 화면·Game 뷰에 안 나옴). 컴포넌트가 없으면 끔. Unity 물리 Collider는 쓰지 않는다(계산만) | AI 제안 | 2026-12-04 승인. XR Animator 아이디어 참고(코드 아님) |
@@ -143,6 +144,7 @@
 | m17 아래팔 트위스트본(`leftTwistBone`·`rightTwistBone`·`twistRatio`, `ApplyTwist`) | 구현(컴파일 확인, 실행 미확인). 기본 자세 대비 손 회전을 나눔, ±180° 근처는 튈 수 있음 | `6327eb0` |
 | m28∼m35 팔 IK(테스트, `ArmChain.ApplyArmIK`) | 구현. 2026-12-08 사용자: 손을 몸 앞으로 가로질러도(m30c) 양쪽 다 팔이 잘 굽음. 손은 어색함(다른 손이 책상 아래면 VishasBody가 좌우를 반대로 잡음, VishasBody-#13). 실행 확인(2026-12-04): 몸 파고듦 줄어듦, 지터는 m35로 보완(실행 미확인). 명세 밖 가정: 팔꿈치 점만 안 보이면 t=0(기본 각), 가중치는 뼈별 Slerp(FK→IK), 폴이 축과 겹치면 캐릭터 아래 방향 | `4a44340`, 프로필 연결 `54f32c4` |
 | m30d·m30e 어깨 가까이 데이터 각도 최소 비율(`nearDataWeight`, 기본 0) | 구현 | Char-61 `34dc86e` |
+| m35a IK 놓침 유지(`ArmChain.HoldArmIK`) | 구현(컴파일 확인, 실행 미확인) | Char-62 |
 | m36 책상 아래 팔(`ArmChain.DeskLost`, `deskDrop`·`deskRecover`) | 구현·사용자 확인(2026-12-04: 받침 아래 손은 idle, 키보드·마우스 자세 유지, 크게 움직이면 다시 잡음) | `30651e5` |
 | m37∼m37b 높은 손 팔꿈치·몸 충돌(`BodyColliderShape`) | 구현. 2026-12-08 사용자: 손을 올리면 머리 쪽으로 가는 방향은 맞음, `BodyColliderShape`를 프리팹 루트에 붙이고 크기를 맞춘 뒤 몸을 덜 뚫는 것 같음. 알려진 한계: 웹캠 깊이가 부정확해 완전히 막지는 못할 수 있음. 명세 밖 가정: 반지름은 뼈 `lossyScale.x`를 곱함, 오프셋은 뼈 로컬 좌표, 기본 모양 값(Head·Chest·Spine, 반지름 0.12)은 임시 추정, 컴포넌트는 자식→부모 순으로 찾음 | `f93fa23` |
 | m26a 부위 체크를 끄면 없음 | 구현(컴파일 확인, 실행 확인은 2026-12-08 사용자가 넘김: 거의 쓰지 않음) | `73c3a99` |
