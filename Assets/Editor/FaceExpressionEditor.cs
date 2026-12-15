@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using UnityEditor;
 using UnityEngine;
 
-// 프로필 참조 칸과 그 아래 프로필 내용 편집, 자동 찾기(명세 04 §1b-5), 프로필로 내보내기(§1h-8).
+// 프로필 참조 칸과 그 아래 프로필 내용 편집, 자동 찾기(명세 04 §1b-5).
 // 같은 대상 판정은 실행 쪽 이름 찾기(§1b-4)와 같은 규칙.
 [CustomEditor(typeof(FaceExpression))]
 public class FaceExpressionEditor : Editor
@@ -28,7 +28,7 @@ public class FaceExpressionEditor : Editor
             var profile = serializedObject.FindProperty("profile").objectReferenceValue as FaceExpressionProfile;
             if (!profile)
             {
-                EditorGUILayout.HelpBox("표정 프로필이 비어 있습니다. 비어 있으면 표정·모음이 적용되지 않습니다. 컨텍스트 메뉴 '프로필로 내보내기'나 프로필 에셋을 지정하세요.", MessageType.Warning);
+                EditorGUILayout.HelpBox("표정 프로필이 비어 있습니다. 비어 있으면 표정·모음이 적용되지 않습니다. 프로필 에셋을 지정하세요(만들기: Create > Vishamos > Face Expression Profile).", MessageType.Warning);
                 return;
             }
             if (profileObject == null || profileObject.targetObject != profile)
@@ -46,77 +46,6 @@ public class FaceExpressionEditor : Editor
         {
             Owner = null;
         }
-    }
-
-    [MenuItem("CONTEXT/FaceExpression/프로필로 내보내기")]
-    private static void ExportProfile(MenuCommand command)
-    {
-        var owner = (FaceExpression)command.context;
-        string path = EditorUtility.SaveFilePanelInProject("표정 프로필로 내보내기", "FaceExpressionProfile", "asset", "저장 위치를 고르세요.");
-        if (string.IsNullOrEmpty(path))
-            return;
-
-        var profile = CreateInstance<FaceExpressionProfile>();
-        AssetDatabase.CreateAsset(profile, path);
-
-        var source = new SerializedObject(owner);
-        var dest = new SerializedObject(profile);
-        SerializedProperty from = source.FindProperty("mappings");
-        SerializedProperty to = dest.FindProperty("mappings");
-        to.arraySize = from.arraySize;
-        for (int m = 0; m < from.arraySize; m++)
-            CopyRow(from.GetArrayElementAtIndex(m), to.GetArrayElementAtIndex(m));
-
-        from = source.FindProperty("vowels");
-        to = dest.FindProperty("vowels");
-        to.arraySize = from.arraySize;
-        for (int v = 0; v < from.arraySize; v++)
-        {
-            SerializedProperty a = from.GetArrayElementAtIndex(v);
-            SerializedProperty b = to.GetArrayElementAtIndex(v);
-            b.FindPropertyRelative("phoneme").stringValue = a.FindPropertyRelative("phoneme").stringValue;
-            b.FindPropertyRelative("target").stringValue = a.FindPropertyRelative("target").stringValue;
-            b.FindPropertyRelative("maxWeight").floatValue = a.FindPropertyRelative("maxWeight").floatValue;
-        }
-        dest.FindProperty("jawMin").floatValue = source.FindProperty("jawMin").floatValue;
-        dest.FindProperty("jawMax").floatValue = source.FindProperty("jawMax").floatValue;
-        dest.FindProperty("smoothTime").floatValue = source.FindProperty("smoothTime").floatValue;
-        dest.ApplyModifiedPropertiesWithoutUndo();
-        EditorUtility.SetDirty(profile);
-        AssetDatabase.SaveAssets();
-
-        Undo.RecordObject(owner, "표정 프로필 지정");
-        source.FindProperty("profile").objectReferenceValue = profile;
-        source.ApplyModifiedProperties();
-        Debug.Log($"[Expression] 프로필로 내보냄: {path} (대응표 {dest.FindProperty("mappings").arraySize}줄)");
-    }
-
-    private static void CopyRow(SerializedProperty a, SerializedProperty b)
-    {
-        string target = a.FindPropertyRelative("target").stringValue;
-        var renderer = a.FindPropertyRelative("renderer").objectReferenceValue as SkinnedMeshRenderer;
-        var bone = a.FindPropertyRelative("bone").objectReferenceValue as Transform;
-        bool isBone = a.FindPropertyRelative("kind").enumValueIndex == (int)FaceExpression.EOutputKind.Bone;
-        // BlendShape 줄에 남은 옛 뼈 참조는 쓰지 않는 값이라 무시한다
-        if (isBone && bone && bone.name != target)
-        {
-            Debug.Log($"[Expression] 내보내기: 대상 이름 '{target}'을 뼈 이름 '{bone.name}'으로 바꿈");
-            target = bone.name;
-        }
-        b.FindPropertyRelative("target").stringValue = target;
-        SerializedProperty fromSources = a.FindPropertyRelative("sources");
-        SerializedProperty toSources = b.FindPropertyRelative("sources");
-        toSources.arraySize = fromSources.arraySize;
-        for (int i = 0; i < fromSources.arraySize; i++)
-            toSources.GetArrayElementAtIndex(i).intValue = fromSources.GetArrayElementAtIndex(i).intValue;
-        b.FindPropertyRelative("inMin").floatValue = a.FindPropertyRelative("inMin").floatValue;
-        b.FindPropertyRelative("inMax").floatValue = a.FindPropertyRelative("inMax").floatValue;
-        b.FindPropertyRelative("kind").enumValueIndex = a.FindPropertyRelative("kind").enumValueIndex;
-        b.FindPropertyRelative("meshName").stringValue = !isBone && renderer ? renderer.name : "";
-        b.FindPropertyRelative("maxWeight").floatValue = a.FindPropertyRelative("maxWeight").floatValue;
-        b.FindPropertyRelative("rotation").vector3Value = a.FindPropertyRelative("rotation").vector3Value;
-        b.FindPropertyRelative("position").vector3Value = a.FindPropertyRelative("position").vector3Value;
-        b.FindPropertyRelative("scale").vector3Value = a.FindPropertyRelative("scale").vector3Value;
     }
 
     private void AutoFind(SerializedObject profileObject)

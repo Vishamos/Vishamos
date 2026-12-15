@@ -15,27 +15,6 @@ public class FaceExpression : MonoBehaviour
         Bone,
     }
 
-    // 옛 프리팹 데이터 읽기용(명세 04 §1h-8). 실행에는 쓰지 않는다
-    [Serializable]
-    public class Mapping
-    {
-        public string target;
-        public EFaceBlendShape[] sources;
-        [Range(0f, 1f)] public float inMin;
-        [Range(0f, 1f)] public float inMax;
-        public EOutputKind kind;
-
-        [Header("BlendShape")]
-        public SkinnedMeshRenderer renderer;
-        [Range(0f, 100f)] public float maxWeight = 100f;
-
-        [Header("Bone (값 1 포즈, 쉬는 포즈 대비)")]
-        public Transform bone;
-        public Vector3 rotation;
-        public Vector3 position;
-        public Vector3 scale = Vector3.one;
-    }
-
     [Serializable]
     public class Vowel
     {
@@ -52,13 +31,6 @@ public class FaceExpression : MonoBehaviour
 
     [SerializeField] private FaceExpressionProfile profile;
     [SerializeField] private uLipSync.uLipSync lipSync;
-
-    // 옛 직렬화 필드: 프로필로 내보내기(명세 04 §1h-8)에만 쓴다. 옮기기를 확인한 뒤 지운다
-    [HideInInspector] [SerializeField] private List<Mapping> mappings = new();
-    [HideInInspector] [SerializeField] private float jawMin = 0.05f;
-    [HideInInspector] [SerializeField] private float jawMax = 0.5f;
-    [HideInInspector] [SerializeField] private List<Vowel> vowels = new();
-    [HideInInspector] [SerializeField] private float smoothTime = 0.05f;
 
     private struct Slot
     {
