@@ -44,9 +44,11 @@ MonoBehaviour:
   rootDeadZone: 0.1
   rootSmoothTime: 0.3
   armIK: 1
+  armIKTarget: 1
   personArmLength: 0.55
   nearReach: 0.3
   farReach: 0.8
+  nearDataWeight: 0
   defaultElbowAngle: 90
   highElbowAngle: 45
   highReach: 0.3

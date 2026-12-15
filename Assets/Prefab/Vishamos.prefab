@@ -53,6 +53,7 @@ GameObject:
   - component: {fileID: 7578308380149447445}
   - component: {fileID: -4841044744962755839}
   - component: {fileID: 1963883565925744240}
+  - component: {fileID: 7642883380778190100}
   m_Layer: 0
   m_Name: Vishamos
   m_TagString: Untagged
@@ -386,6 +387,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::WeaponSockets
   leftSocket: {fileID: 3045247782057730532}
   rightSocket: {fileID: 574532835680415819}
+  leftMirrorAxis: 1
 --- !u!114 &7578308380149447445
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -442,6 +444,19 @@ MonoBehaviour:
   materialIndex: 0
   propertyName: _BaseMap
   maxOffset: {x: 0.5, y: -0.5}
+--- !u!114 &7642883380778190100
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4756916845269254186}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5923ebf8b20e9f844ab147178cf45b71, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::FaceRecorder
+  recording: 0
 --- !u!1 &6466838355871978188
 GameObject:
   m_ObjectHideFlags: 0
