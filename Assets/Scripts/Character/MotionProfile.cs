@@ -126,6 +126,20 @@ public class MotionProfile : ScriptableObject
     [Tooltip("끝마디 굽힘 배율. 1 = 그대로")]
     [SerializeField] [Range(1f, 3f)] private float fingerTipBendGain = 1f;
 
+    [Header("제스처 (명세 13). tracking만. 값은 매 프레임 읽으므로 플레이 중 조절 가능")]
+    [Tooltip("네 손가락이 모두 이 굽힘 각의 합(도) 이상이면 주먹(g7)")]
+    [SerializeField] [Range(0f, 270f)] private float fistBend = 150f;
+    [Tooltip("네 손가락이 모두 이 굽힘 각의 합(도) 이하이면 손 펼치기")]
+    [SerializeField] [Range(0f, 270f)] private float openBend = 50f;
+    [Tooltip("인정된 모양을 유지하는 여유 각(도). 경계에서 눌림·뗌이 반복되는 것을 막는다(g8)")]
+    [SerializeField] [Range(0f, 90f)] private float bendMargin = 30f;
+    [Tooltip("새 판정이 이 시간(초) 이어지면 인정한다(g9)")]
+    [SerializeField] [Min(0f)] private float gestureHold = 0.15f;
+    [Tooltip("손이 안 보인 채 이 시간(초) 이어지면 모양을 없음으로 바꾼다(g11)")]
+    [SerializeField] [Min(0f)] private float gestureLost = 0.3f;
+    [Tooltip("켜면 인정된 모양이 바뀔 때 손·모양·굽힘 각을 Unity 로그에 남긴다(g14). 기준값을 맞출 때 쓴다")]
+    [SerializeField] private bool logGesture = false;
+
     public ECharacterMode Mode => mode;
     public RuntimeAnimatorController Controller => controller;
     public bool UseFilter => useFilter;
@@ -175,4 +189,10 @@ public class MotionProfile : ScriptableObject
     public float FingerTipMaxBend => fingerTipMaxBend;
     public float FingerMidBendGain => fingerMidBendGain;
     public float FingerTipBendGain => fingerTipBendGain;
+    public float FistBend => fistBend;
+    public float OpenBend => openBend;
+    public float BendMargin => bendMargin;
+    public float GestureHold => gestureHold;
+    public float GestureLost => gestureLost;
+    public bool LogGesture => logGesture;
 }

@@ -20,6 +20,8 @@ public class HumanoidBody : MonoBehaviour
     private SupportHandIK supportHand; // WeaponSockets가 없으면 null
     private readonly HandTrack leftHand = new();
     private readonly HandTrack rightHand = new();
+    private readonly HandGesture leftGesture = new(WeaponData.EWeaponHand.left); // 명세 13. 왼손·오른손은 캐릭터 기준(g4)
+    private readonly HandGesture rightGesture = new(WeaponData.EWeaponHand.right);
 
     // 몸 필터 (캐릭터 기준 좌표, 골반 원점)
     private readonly EuroPoints bodyFilter = new(BodyPointCount);
@@ -142,6 +144,9 @@ public class HumanoidBody : MonoBehaviour
     {
         leftArm?.Apply(space, bodyLost);
         rightArm?.Apply(space, bodyLost);
+        float dt = Time.deltaTime;
+        leftGesture.Update(leftHand.Visible && leftArm != null && !leftArm.ArmLost, leftHand.Pos, dt, motion);
+        rightGesture.Update(rightHand.Visible && rightArm != null && !rightArm.ArmLost, rightHand.Pos, dt, motion);
     }
 
     // 모드와 관계없이 팔·손 적용이 모두 끝난 뒤 매 프레임 부른다(명세 02 m17)
@@ -551,10 +556,13 @@ public class HumanoidBody : MonoBehaviour
             return Quaternion.LookRotation(forward, up);
         }
 
+        public bool ArmLost { get; private set; } = true; // 몸 놓침·수신 끊김·책상 아래(명세 13 g11)
+
         // 부모 → 자식 순서. Blend가 부모의 현재 회전을 기준으로 넣으므로 이 순서를 바꾸지 않는다.
         public void Apply(Quaternion space, bool bodyLost)
         {
             bodyLost |= DeskLost(bodyLost); // 명세 02 m36: 팔 전체를 놓침으로
+            ArmLost = bodyLost;
             ApplyBone(ref upper, space, bodyLost);
             ApplyBone(ref lower, space, bodyLost);
             ApplyArmIK(space, bodyLost); // 손은 월드 회전 목표라 IK로 바뀐 아래팔 위에서도 FK가 정한 회전이 유지된다(명세 02 m33)

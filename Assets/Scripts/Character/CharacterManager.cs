@@ -26,6 +26,7 @@ public class CharacterManager : SingletonMonoBehaviour<CharacterManager>
     private int currentSub; // 보조무기 번호. 0 = 없음. allowSub가 꺼진 주무기에서는 항상 0(w28a)
     private GameInputMotion currentMotion;
     private WeaponSockets currentSockets;
+    private WeaponFunctionInput currentFuncInput;
     private CharacterColor currentColor;
     private EyeTextureSet currentEye;
     private bool socketWarned;
@@ -169,6 +170,7 @@ public class CharacterManager : SingletonMonoBehaviour<CharacterManager>
         currentSub = 0;
         currentMotion = obj.GetComponent<GameInputMotion>();
         currentSockets = obj.GetComponent<WeaponSockets>();
+        currentFuncInput = obj.GetComponent<WeaponFunctionInput>();
         currentColor = CharacterColor.Attach(obj, preset.Id, outfit); // 명세 11 k10: 무기가 붙기 전에 툰 머티리얼 슬롯을 모은다
         currentEye = EyeTextureSet.Attach(obj, preset);
         socketWarned = false;
@@ -251,6 +253,9 @@ public class CharacterManager : SingletonMonoBehaviour<CharacterManager>
 
         preset.WarnDuplicateWeapons();
 
+        // 명세 10 w44·w45: 무기 기능 키는 두 움직임 모두에서 쓰고 (프리셋, 게임)별 저장값(없으면 빈 목록)으로 시작한다
+        obj.AddComponent<WeaponFunctionInput>().Configure(obj.GetComponent<WeaponSockets>(), LoadFuncKeys(preset, game));
+
         HumanoidCharacter character = obj.GetComponent<HumanoidCharacter>();
         if (character)
             character.SetMotion(profile);
@@ -267,6 +272,11 @@ public class CharacterManager : SingletonMonoBehaviour<CharacterManager>
         }
         LoadKeys(preset, game, out var actions, out var setKeys, out var moveKeys);
         motion.Configure(preset, mode, actions, setKeys, moveKeys);
+    }
+
+    private WeaponFunctionInput.Entry[] LoadFuncKeys(CharacterPreset preset, string game)
+    {
+        return LoadSaved<WeaponFunctionInput.Entry[]>(preset.Id, game, "weapon_func_keys", WeaponFunctionInput.TryParse, new WeaponFunctionInput.Entry[0]);
     }
 
     // (프리셋, 게임)의 키 목록 3종. 저장값이 없으면 빈 목록(c17)
@@ -386,6 +396,17 @@ public class CharacterManager : SingletonMonoBehaviour<CharacterManager>
             FileIOManager.SetPresetKey(Instance.currentPreset.Id, Instance.game, key, value);
     }
 
+    // 명세 10 w47: 프리팹의 WeaponFunctions에서 목록이 빈 칸을 뺀 기능 번호
+    private static JArray FuncNumbers(WeaponData data)
+    {
+        var funcs = new JArray();
+        if (data && data.Prefab && data.Prefab.TryGetComponent(out WeaponFunctions functions))
+            for (int f = 1; f <= WeaponFunctions.FuncCount; f++)
+                if (functions.HasFunc(f))
+                    funcs.Add(f);
+        return funcs;
+    }
+
     // 명세 08 c18·c18-1: 유효한 프리셋만, presets 순서. 동작 이름은 CharacterPreset에 모아 둔 것(c19)
     private JObject BuildCharacterList()
     {
@@ -421,6 +442,7 @@ public class CharacterManager : SingletonMonoBehaviour<CharacterManager>
                     ["set"] = i,
                     ["weapon"] = weaponId != null ? (JToken)weaponId : JValue.CreateNull(),
                     ["name"] = i == 0 ? "맨손" : weaponId ?? "",
+                    ["funcs"] = FuncNumbers(data),
                     ["slot"] = data ? data.Slot.ToString() : "main",
                     ["allow_sub"] = i == 0 || (data && data.AllowSub),
                     ["actions"] = actions,
@@ -458,6 +480,8 @@ public class CharacterManager : SingletonMonoBehaviour<CharacterManager>
     {
         game = id;
         FileIOManager.SetLastGame(id);
+        if (currentFuncInput)
+            currentFuncInput.SetEntries(LoadFuncKeys(currentPreset, game));
         if (!currentMotion)
             return;
         LoadKeys(currentPreset, game, out var actions, out var setKeys, out var moveKeys);

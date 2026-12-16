@@ -11,7 +11,7 @@ public class FileIOManager : SingletonMonoBehaviour<FileIOManager>
         "VishaSTD", "vishamos", "config.json");
     private static SynapseConfig cfg;
     private static JObject extra = new JObject(); // SynapseConfig에 없는 캐릭터 저장 키(명세 08 c15). JsonUtility가 딕셔너리를 못 다뤄 따로 둔다
-    private static readonly string[] ExtraKeys = { "LastCharacter", "LastMotion", "LastGame", "RootLocked", "Characters", "CharacterGames", "Outfits", "LastSpace", "Spaces" };
+    private static readonly string[] ExtraKeys = { "LastCharacter", "LastMotion", "LastGame", "RootLocked", "Characters", "CharacterGames", "Outfits", "LastSpace", "Spaces", "Gesture" };
     public static string GetServer => cfg?.ServerHost;
     public static int GetPort => cfg?.ServerPort ?? 4000;
     public static float GetReconnectSeconds => Mathf.Max(0.1f, cfg?.ReconnectSeconds ?? 3f);
@@ -92,6 +92,12 @@ public class FileIOManager : SingletonMonoBehaviour<FileIOManager>
     public static void SetLastMotion(string motion) => extra["LastMotion"] = motion;
 
     public static void SetRootLocked(bool locked) => extra["RootLocked"] = locked;
+
+    // 제스처 전체 스위치(명세 13 g12). 없으면 null
+    public static bool? SavedGesture =>
+        extra["Gesture"] is JValue { Type: JTokenType.Boolean } v ? (bool)v : null;
+
+    public static void SetGesture(bool on) => extra["Gesture"] = on;
 
     public static string LastGame =>
         extra["LastGame"] is JValue { Type: JTokenType.String } v ? (string)v : null;

@@ -18,6 +18,8 @@ public class WeaponSockets : MonoBehaviour
     private GameObject rightHeld;
     private WeaponData leftData;
     private WeaponData rightData;
+    private WeaponFunctions leftFunctions;
+    private WeaponFunctions rightFunctions;
 
     // 주무기를 드는 손과 보조무기 유무(받치는 손 IK가 본다, 명세 10 w21)
     public WeaponData.EWeaponHand MainHand { get; private set; } = WeaponData.EWeaponHand.right;
@@ -40,6 +42,17 @@ public class WeaponSockets : MonoBehaviour
         return hand == WeaponData.EWeaponHand.left ? leftHeld : rightHeld;
     }
 
+    // 그 손에 든 무기의 데이터(프리팹이 비어도 있음)와 기능 컴포넌트(명세 10 w41). 없으면 null
+    public WeaponData GetData(WeaponData.EWeaponHand hand)
+    {
+        return hand == WeaponData.EWeaponHand.left ? leftData : rightData;
+    }
+
+    public WeaponFunctions GetFunctions(WeaponData.EWeaponHand hand)
+    {
+        return hand == WeaponData.EWeaponHand.left ? leftFunctions : rightFunctions;
+    }
+
     // 그 손에 data의 프리팹을 붙인다(null = 비움). 이미 같은 무기가 붙어 있으면 아무것도 하지 않는다. 소켓이 없어 붙이지 못했으면 false
     public bool SetHand(WeaponData.EWeaponHand hand, WeaponData data)
     {
@@ -48,6 +61,10 @@ public class WeaponSockets : MonoBehaviour
             return true;
 
         Detach(ref (left ? ref leftHeld : ref rightHeld));
+        if (left)
+            leftFunctions = null;
+        else
+            rightFunctions = null;
         if (left)
             leftData = data;
         else
@@ -66,9 +83,13 @@ public class WeaponSockets : MonoBehaviour
         {
             held.transform.localScale = Mirror(held.transform.localScale);
             leftHeld = held;
+            leftFunctions = held.GetComponent<WeaponFunctions>();
         }
         else
+        {
             rightHeld = held;
+            rightFunctions = held.GetComponent<WeaponFunctions>();
+        }
         return true;
     }
 
