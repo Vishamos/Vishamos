@@ -37,7 +37,7 @@ Assets/Scripts/
 - `Assets/Imports/`(비공개 서브모듈): 그림, 테스트용 Unity-chan(머티리얼은 URP로 교체)
 
 ## 렌더링
-- URP 17.3. Quality 1단계(`Default`) → `Assets/URPDefaultResources/Ultra.asset`. Graphics 기본 파이프라인도 같은 에셋. OBS 투명 배경을 위해 HDR 끔.
+- URP 17.3. Quality 1단계(`Default`) → `Assets/URPDefaultResources/Ultra.asset`. Graphics 기본 파이프라인도 같은 에셋. HDR(64비트)·후처리·Alpha Output 켬. 이 설정에서 OBS 투명 배경 정상(2026-12-16 사용자 확인). Bloom 번짐도 어두운 배경 위 투명 영역에서 잘림 없이 나옴(밝은 배경은 미확인).
 
 ## 입력
 - Input System 패키지(1.18), 입력 설정은 새 Input System만(`activeInputHandler: 1`). 옛 `Input.*`는 예외가 난다.
