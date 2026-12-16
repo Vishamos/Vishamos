@@ -130,7 +130,7 @@ public class MotionProfile : ScriptableObject
     [Tooltip("네 손가락이 모두 이 굽힘 각의 합(도) 이상이면 주먹(g7)")]
     [SerializeField] [Range(0f, 270f)] private float fistBend = 150f;
     [Tooltip("네 손가락이 모두 이 굽힘 각의 합(도) 이하이면 손 펼치기")]
-    [SerializeField] [Range(0f, 270f)] private float openBend = 50f;
+    [SerializeField] [Range(0f, 270f)] private float openBend = 80f;
     [Tooltip("인정된 모양을 유지하는 여유 각(도). 경계에서 눌림·뗌이 반복되는 것을 막는다(g8)")]
     [SerializeField] [Range(0f, 90f)] private float bendMargin = 30f;
     [Tooltip("새 판정이 이 시간(초) 이어지면 인정한다(g9)")]

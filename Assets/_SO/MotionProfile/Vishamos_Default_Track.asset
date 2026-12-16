@@ -64,3 +64,9 @@ MonoBehaviour:
   fingerTipMaxBend: 80
   fingerMidBendGain: 1
   fingerTipBendGain: 1
+  fistBend: 150
+  openBend: 80
+  bendMargin: 30
+  gestureHold: 0.15
+  gestureLost: 0.3
+  logGesture: 1
