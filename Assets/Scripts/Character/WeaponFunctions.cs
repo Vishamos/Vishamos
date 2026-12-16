@@ -10,11 +10,11 @@ public abstract class WeaponFunction : MonoBehaviour
     public virtual void Off() { }
 }
 
-// 무기 기능1·기능2: 칸마다 켜고 끌 오브젝트와 실행할 WeaponFunction을 둔다. 명세 10 w35∼w41a. 배치: 무기 프리팹 루트
+// 무기 기능1∼3: 칸마다 켜고 끌 오브젝트와 실행할 WeaponFunction을 둔다. 명세 10 w35∼w41a. 배치: 무기 프리팹 루트
 // 방송 화면: 기능이 켜진 동안 그 오브젝트가 나온다. 기본은 목록이 비어 아무것도 나오지 않는다(w48)
 public class WeaponFunctions : MonoBehaviour
 {
-    public const int FuncCount = 2;
+    public const int FuncCount = 3;
 
     public enum EType { hold, toggle, once }
 
@@ -33,6 +33,8 @@ public class WeaponFunctions : MonoBehaviour
     [SerializeField] private FuncSlot func1 = new FuncSlot();
     [Header("기능2")]
     [SerializeField] private FuncSlot func2 = new FuncSlot();
+    [Header("기능3")]
+    [SerializeField] private FuncSlot func3 = new FuncSlot();
 
     private readonly bool[] on = new bool[FuncCount];
     private readonly float[] remain = new float[FuncCount]; // once로 켠 뒤 꺼질 때까지 남은 시간. 0이면 없음
@@ -43,9 +45,9 @@ public class WeaponFunctions : MonoBehaviour
             SetObjects(Slot(f).objects, false);
     }
 
-    private FuncSlot Slot(int func) => func == 1 ? func1 : func2;
+    private FuncSlot Slot(int func) => func switch { 1 => func1, 2 => func2, _ => func3 };
 
-    // func는 1 또는 2. 오브젝트나 스크립트가 하나라도 있어야 쓸 수 있다(w41)
+    // func는 1∼FuncCount. 오브젝트나 스크립트가 하나라도 있어야 쓸 수 있다(w41)
     public bool HasFunc(int func)
     {
         if (func < 1 || func > FuncCount)

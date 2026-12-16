@@ -396,14 +396,13 @@ public class CharacterManager : SingletonMonoBehaviour<CharacterManager>
             FileIOManager.SetPresetKey(Instance.currentPreset.Id, Instance.game, key, value);
     }
 
-    // 명세 10 w47: 프리팹의 WeaponFunctions에서 목록이 빈 칸을 뺀 기능 번호
-    private static JArray FuncNumbers(WeaponData data)
+    // 명세 10 w47: 프리팹을 채우기 전에도 컨트롤러에서 키를 정할 수 있게 무기면 모든 번호를 보낸다
+    private static JArray FuncNumbers(bool isWeapon)
     {
         var funcs = new JArray();
-        if (data && data.Prefab && data.Prefab.TryGetComponent(out WeaponFunctions functions))
+        if (isWeapon)
             for (int f = 1; f <= WeaponFunctions.FuncCount; f++)
-                if (functions.HasFunc(f))
-                    funcs.Add(f);
+                funcs.Add(f);
         return funcs;
     }
 
@@ -442,7 +441,7 @@ public class CharacterManager : SingletonMonoBehaviour<CharacterManager>
                     ["set"] = i,
                     ["weapon"] = weaponId != null ? (JToken)weaponId : JValue.CreateNull(),
                     ["name"] = i == 0 ? "맨손" : weaponId ?? "",
-                    ["funcs"] = FuncNumbers(data),
+                    ["funcs"] = FuncNumbers(weaponId != null),
                     ["slot"] = data ? data.Slot.ToString() : "main",
                     ["allow_sub"] = i == 0 || (data && data.AllowSub),
                     ["actions"] = actions,
