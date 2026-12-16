@@ -1,7 +1,7 @@
 using Newtonsoft.Json.Linq;
 using UnityEngine;
 
-// 손 하나의 손 모양(주먹·펼치기) 인식. 명세 13. 손 21점(HandTrack, 캐릭터 기준)에서 네 손가락의 굽힘 각으로 판정한다.
+// 손 하나의 손 모양(주먹·펼치기·검지 펴기) 인식. 명세 13. 손 21점(HandTrack, 캐릭터 기준)에서 네 손가락의 굽힘 각으로 판정한다.
 // 인정된 모양의 눌림·뗌은 WeaponFunctionInput으로 보낸다. 방송 화면에 띄우는 것은 없다(g14)
 public class HandGesture
 {
@@ -49,7 +49,7 @@ public class HandGesture
     {
         if (!Enabled)
         {
-            Release(profile, 0f, 0f);
+            Release(profile);
             candidate = null;
             candidateTime = 0f;
             lostTime = 0f;
@@ -61,7 +61,7 @@ public class HandGesture
             lostTime += dt;
             if (lostTime >= profile.GestureLost)
             {
-                Release(profile, 0f, 0f);
+                Release(profile);
                 candidate = null;
                 candidateTime = 0f;
             }
@@ -69,16 +69,10 @@ public class HandGesture
         }
         lostTime = 0f;
 
-        float min = float.MaxValue;
-        float max = 0f;
         for (int f = 0; f < FingerCount; f++)
-        {
             bend[f] = FingerBend(pos, FirstFingerPoint + f * FingerPointStride);
-            min = Mathf.Min(min, bend[f]);
-            max = Mathf.Max(max, bend[f]);
-        }
 
-        WeaponFunctionInput.EShape? raw = Classify(min, max, profile);
+        WeaponFunctionInput.EShape? raw = Classify(profile);
         if (raw == active)
         {
             candidate = raw;
@@ -95,35 +89,43 @@ public class HandGesture
         if (candidateTime < profile.GestureHold)
             return;
 
-        Release(profile, min, max);
+        Release(profile);
         active = raw;
         candidateTime = 0f;
         if (raw.HasValue)
         {
             WeaponFunctionInput.OnGesture(hand, raw.Value, true);
-            Log(profile, raw.Value.ToString(), min, max);
+            Log(profile, raw.Value.ToString());
         }
     }
 
-    // g7·g8: 인정된 모양은 경계를 margin만큼 넓혀 유지한다
-    private WeaponFunctionInput.EShape? Classify(float min, float max, MotionProfile profile)
+    // g5b·g7·g8: 인정된 모양은 경계를 margin만큼 넓혀 유지한다
+    private WeaponFunctionInput.EShape? Classify(MotionProfile profile)
     {
-        float margin = profile.BendMargin;
-        float fistLimit = profile.FistBend - (active == WeaponFunctionInput.EShape.fist ? margin : 0f);
-        float openLimit = profile.OpenBend + (active == WeaponFunctionInput.EShape.open ? margin : 0f);
-        if (min >= fistLimit)
+        float index = bend[0];
+        float restMin = Mathf.Min(bend[1], Mathf.Min(bend[2], bend[3]));
+        float restMax = Mathf.Max(bend[1], Mathf.Max(bend[2], bend[3]));
+
+        float margin = Margin(WeaponFunctionInput.EShape.fist, profile);
+        if (Mathf.Min(index, restMin) >= profile.FistBend - margin)
             return WeaponFunctionInput.EShape.fist;
-        if (max <= openLimit)
+        margin = Margin(WeaponFunctionInput.EShape.open, profile);
+        if (Mathf.Max(index, restMax) <= profile.OpenBend + margin)
             return WeaponFunctionInput.EShape.open;
+        margin = Margin(WeaponFunctionInput.EShape.point, profile);
+        if (index <= profile.OpenBend + margin && restMin >= profile.FistBend - margin)
+            return WeaponFunctionInput.EShape.point;
         return null;
     }
 
-    private void Release(MotionProfile profile, float min, float max)
+    private float Margin(WeaponFunctionInput.EShape shape, MotionProfile profile) => active == shape ? profile.BendMargin : 0f;
+
+    private void Release(MotionProfile profile)
     {
         if (!active.HasValue)
             return;
         WeaponFunctionInput.OnGesture(hand, active.Value, false);
-        Log(profile, "none", min, max);
+        Log(profile, "none");
         active = null;
     }
 
@@ -141,9 +143,9 @@ public class HandGesture
         return sum;
     }
 
-    private void Log(MotionProfile profile, string shape, float min, float max)
+    private void Log(MotionProfile profile, string shape)
     {
         if (profile.LogGesture)
-            Debug.Log($"[제스처] {hand} {shape} 굽힘 최소 {min:F0}° 최대 {max:F0}°");
+            Debug.Log($"[제스처] {hand} {shape} 굽힘 검지 {bend[0]:F0}° 중지 {bend[1]:F0}° 약지 {bend[2]:F0}° 소지 {bend[3]:F0}°");
     }
 }

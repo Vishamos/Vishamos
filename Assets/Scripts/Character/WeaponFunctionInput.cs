@@ -7,7 +7,7 @@ public class WeaponFunctionInput : MonoBehaviour
 {
     public enum EInput { key, mouse, gesture }
 
-    public enum EShape { fist, open }
+    public enum EShape { fist, open, point }
 
     public struct Entry
     {
@@ -157,6 +157,8 @@ public class WeaponFunctionInput : MonoBehaviour
                         e.shape = EShape.fist;
                     else if (shape == "open")
                         e.shape = EShape.open;
+                    else if (shape == "point")
+                        e.shape = EShape.point;
                     else
                         return false;
                     e.input = EInput.gesture;

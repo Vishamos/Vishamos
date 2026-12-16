@@ -127,9 +127,9 @@ public class MotionProfile : ScriptableObject
     [SerializeField] [Range(1f, 3f)] private float fingerTipBendGain = 1f;
 
     [Header("제스처 (명세 13). tracking만. 값은 매 프레임 읽으므로 플레이 중 조절 가능")]
-    [Tooltip("네 손가락이 모두 이 굽힘 각의 합(도) 이상이면 주먹(g7)")]
+    [Tooltip("네 손가락이 모두 이 굽힘 각의 합(도) 이상이면 주먹(g7). 검지 펴기에서 나머지 세 손가락에도 쓴다(g5b)")]
     [SerializeField] [Range(0f, 270f)] private float fistBend = 150f;
-    [Tooltip("네 손가락이 모두 이 굽힘 각의 합(도) 이하이면 손 펼치기")]
+    [Tooltip("네 손가락이 모두 이 굽힘 각의 합(도) 이하이면 손 펼치기(g7). 검지 펴기에서 검지에도 쓴다(g5b)")]
     [SerializeField] [Range(0f, 270f)] private float openBend = 80f;
     [Tooltip("인정된 모양을 유지하는 여유 각(도). 경계에서 눌림·뗌이 반복되는 것을 막는다(g8)")]
     [SerializeField] [Range(0f, 90f)] private float bendMargin = 30f;
