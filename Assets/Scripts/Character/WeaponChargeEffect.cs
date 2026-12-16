@@ -15,6 +15,8 @@ public class WeaponChargeEffect : WeaponFunction
     private bool charged;
     private float holdTime;
 
+    public bool Charged => charged;
+
     // Play On Awake가 켜져 있어도 보이지 않게 오브젝트째 끈다
     private void Awake()
     {
