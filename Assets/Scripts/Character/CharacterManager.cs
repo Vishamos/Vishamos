@@ -396,16 +396,6 @@ public class CharacterManager : SingletonMonoBehaviour<CharacterManager>
             FileIOManager.SetPresetKey(Instance.currentPreset.Id, Instance.game, key, value);
     }
 
-    // 명세 10 w47: 프리팹을 채우기 전에도 컨트롤러에서 키를 정할 수 있게 무기면 모든 번호를 보낸다
-    private static JArray FuncNumbers(bool isWeapon)
-    {
-        var funcs = new JArray();
-        if (isWeapon)
-            for (int f = 1; f <= WeaponFunctions.FuncCount; f++)
-                funcs.Add(f);
-        return funcs;
-    }
-
     // 명세 08 c18·c18-1: 유효한 프리셋만, presets 순서. 동작 이름은 CharacterPreset에 모아 둔 것(c19)
     private JObject BuildCharacterList()
     {
@@ -441,7 +431,6 @@ public class CharacterManager : SingletonMonoBehaviour<CharacterManager>
                     ["set"] = i,
                     ["weapon"] = weaponId != null ? (JToken)weaponId : JValue.CreateNull(),
                     ["name"] = i == 0 ? "맨손" : weaponId ?? "",
-                    ["funcs"] = FuncNumbers(weaponId != null),
                     ["slot"] = data ? data.Slot.ToString() : "main",
                     ["allow_sub"] = i == 0 || (data && data.AllowSub),
                     ["actions"] = actions,

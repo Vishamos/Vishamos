@@ -1,7 +1,7 @@
 using Newtonsoft.Json.Linq;
 using UnityEngine;
 
-// 컨트롤러 키 weapon_func_keys: 키·마우스·제스처로 손에 든 무기의 기능을 켜고 끈다. 명세 10 w36∼w46, 01 3.6z, 08 c13.
+// 컨트롤러 키 weapon_func_keys: 키·마우스·제스처의 눌림·뗌을 손에 든 무기의 기능에 보낸다. 명세 10 w36∼w46, 01 3.6z, 08 c13.
 // 배치: CharacterManager가 캐릭터를 만들 때 붙인다(모델 프리팹에 붙이지 않음). 키 코드는 로그·화면에 내보내지 않는다
 public class WeaponFunctionInput : MonoBehaviour
 {
@@ -11,9 +11,7 @@ public class WeaponFunctionInput : MonoBehaviour
 
     public struct Entry
     {
-        public string weapon;
         public int func;
-        public WeaponFunctions.EType type;
         public EInput input;
         public int code;
         public EShape shape;
@@ -43,7 +41,7 @@ public class WeaponFunctionInput : MonoBehaviour
             current = null;
     }
 
-    // 손 모양 인식(HandGesture, 명세 13)이 보내는 눌림·뗌. 그 손에 든 무기의 기능만 발동한다(w38·w43)
+    // 손 모양 인식(HandGesture, 명세 13)이 보내는 눌림·뗌. 그 손에 든 무기의 기능만 발동한다(w38·w43a)
     public static void OnGesture(WeaponData.EWeaponHand hand, EShape shape, bool pressed)
     {
         if (!current || !current.sockets)
@@ -52,18 +50,18 @@ public class WeaponFunctionInput : MonoBehaviour
         {
             Entry e = current.entries[i];
             if (e.input == EInput.gesture && e.shape == shape)
-                current.Fire(e, pressed, hand);
+                current.Fire(hand, e.func, pressed);
         }
     }
 
-    // 새 목록을 적용하면 기능은 모두 꺼진 채 시작한다(w46)
+    // 누르고 있던 기능은 뗀 것으로 처리하고 새 목록을 쓴다(w46)
     public void SetEntries(Entry[] list)
     {
         entries = list;
-        AllOff();
+        ExitAll();
     }
 
-    private void AllOff()
+    private void ExitAll()
     {
         if (!sockets)
             return;
@@ -71,9 +69,9 @@ public class WeaponFunctionInput : MonoBehaviour
         WeaponFunctions left = sockets.GetFunctions(WeaponData.EWeaponHand.left);
         WeaponFunctions right = sockets.GetFunctions(WeaponData.EWeaponHand.right);
         if (left)
-            left.AllOff();
+            left.ExitAll();
         if (right)
-            right.AllOff();
+            right.ExitAll();
     }
 
     // 수신값은 SocketManager.Update에서 갱신되므로 LateUpdate에서 읽는다(명세 07 4.5k)
@@ -91,31 +89,24 @@ public class WeaponFunctionInput : MonoBehaviour
                 continue;
             bool isKey = e.input == EInput.key;
             if (isKey ? input.GetKeyDown(e.code) : input.GetButtonDown(e.code))
-                Fire(e, true, null);
+                FireBoth(e.func, true);
             if (isKey ? input.GetKeyUp(e.code) : input.GetButtonUp(e.code))
-                Fire(e, false, null);
+                FireBoth(e.func, false);
         }
     }
 
-    // 그 무기를 든 손의 기능만 발동한다. onlyHand가 null이면 두 손 모두(키·마우스, w43)
-    private void Fire(Entry e, bool pressed, WeaponData.EWeaponHand? onlyHand)
+    // 키·마우스에는 손 구분이 없어 두 손 모두 발동한다(w43a)
+    private void FireBoth(int func, bool pressed)
     {
-        FireHand(e, pressed, WeaponData.EWeaponHand.left, onlyHand);
-        FireHand(e, pressed, WeaponData.EWeaponHand.right, onlyHand);
+        Fire(WeaponData.EWeaponHand.left, func, pressed);
+        Fire(WeaponData.EWeaponHand.right, func, pressed);
     }
 
-    private void FireHand(Entry e, bool pressed, WeaponData.EWeaponHand hand, WeaponData.EWeaponHand? onlyHand)
+    private void Fire(WeaponData.EWeaponHand hand, int func, bool pressed)
     {
-        if (onlyHand.HasValue && onlyHand.Value != hand)
-            return;
-        WeaponData data = sockets.GetData(hand);
         WeaponFunctions functions = sockets.GetFunctions(hand);
-        if (!data || !functions || data.Id != e.weapon)
-            return;
-        if (pressed)
-            functions.Press(e.func, e.type);
-        else
-            functions.Release(e.func, e.type);
+        if (functions)
+            functions.SetPressed(func, pressed);
     }
 
     // 명세 01 3.6z. 목록은 지금 프리셋·게임 아래에 저장한다(08 c13)
@@ -136,7 +127,7 @@ public class WeaponFunctionInput : MonoBehaviour
         }, () => current ? ToJson(current.entries) : null);
     }
 
-    // 명세 10 w42: 항목 하나라도 틀리면 목록 전체를 적용하지 않는다. detect 입력은 받지 않는다. 무기 id가 목록에 없는 것은 형식 오류가 아니다
+    // 명세 10 w42: 항목 하나라도 틀리면 목록 전체를 적용하지 않는다. detect 입력은 받지 않는다
     public static bool TryParse(JToken value, out Entry[] result)
     {
         result = null;
@@ -147,19 +138,9 @@ public class WeaponFunctionInput : MonoBehaviour
         {
             if (array[i] is not JObject item)
                 return false;
-            string weapon = SocketManager.AsString(item["weapon"]);
-            if (string.IsNullOrEmpty(weapon))
-                return false;
             if (!SocketManager.TryGetLong(item["func"], out long func) || func < 1 || func > WeaponFunctions.FuncCount)
                 return false;
-            var e = new Entry { weapon = weapon, func = (int)func };
-            switch (SocketManager.AsString(item["type"]))
-            {
-                case "hold": e.type = WeaponFunctions.EType.hold; break;
-                case "toggle": e.type = WeaponFunctions.EType.toggle; break;
-                case "once": e.type = WeaponFunctions.EType.once; break;
-                default: return false;
-            }
+            var e = new Entry { func = (int)func };
             switch (SocketManager.AsString(item["input"]))
             {
                 case "key":
@@ -196,9 +177,7 @@ public class WeaponFunctionInput : MonoBehaviour
         {
             var obj = new JObject
             {
-                ["weapon"] = e.weapon,
                 ["func"] = e.func,
-                ["type"] = e.type.ToString(),
                 ["input"] = e.input.ToString(),
             };
             if (e.input == EInput.gesture)
