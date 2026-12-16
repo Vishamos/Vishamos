@@ -1,6 +1,6 @@
 ---
 name: vishamos-git
-description: Vishamos에서 커밋할 때 visha-common:git-commit에 더하는 항목. 서브모듈 Assets/Imports, Unity 파일(.meta, 씬·프리팹, 생성 파일) 커밋 범위를 다룬다. 커밋 절차·메시지 형식·이슈는 공통 스킬을 따른다.
+description: Vishamos에서 커밋할 때 visha-common:git-commit에 더하는 항목. 서브모듈 Assets/Imports, Unity 파일(.meta, 씬·프리팹, 생성 파일) 커밋 범위와 security 실행 조건을 다룬다. 커밋 절차·메시지 형식·이슈는 공통 스킬을 따른다.
 ---
 
 # Vishamos 커밋 보충
@@ -16,3 +16,14 @@ description: Vishamos에서 커밋할 때 visha-common:git-commit에 더하는 �
 - 새 `.cs`·에셋을 커밋할 때 Unity가 만든 짝 `.meta`도 함께 넣는다. `.meta`가 아직 없으면(에디터가 아직 읽지 않음) 커밋하지 않고 사용자에게 에디터 포커스를 요청한다.
 - 씬(`*.unity`)·프리팹은 사용자가 에디터에서 바꾼 것이다. 이번 작업으로 사용자가 바꿨다고 확인된 것만 넣는다. 작업 폴더에 바뀐 채 있어도 묻지 않고 섞지 않는다.
 - `*.csproj`, `*.sln`, `Library/`, `Temp/`, `obj/`, `Logs/`는 커밋하지 않는다(`.gitignore`).
+
+## security 실행 조건
+push 안 한 커밋에 아래가 하나라도 있을 때만 security를 돌린다. 없으면 "해당 변경 없음"이라고 알리고 돌리지 않는다. 시점은 `visha-common:main-thread` 4절을 따른다(1∼2번은 커밋 전, 나머지는 push 전 1회).
+1. 새 외부 통신, 새 프로세스 실행
+2. 권한 규칙 완화(`deny`·`ask` 삭제·축소)
+3. 패키지 추가·버전 변경(`Packages/manifest.json`)
+4. 서버 주소·설정 파일(`config.json`)을 읽고 쓰는 코드 변경
+5. 로그나 컨트롤러로 내보내는 내용 변경(주소·예외 문장이 섞일 수 있는 것)
+6. 밖에서 받은 바이너리·메시지의 새 형식을 읽는 코드
+
+캐릭터·무기·셰이더·문서만 바꾼 커밋은 보통 해당하지 않는다.
