@@ -5,7 +5,7 @@ Vishamos(버추얼 캐릭터, 시그니처 11)가 컨트롤러(VishasController,
 - 기준: 기술 명세 [`docs/tech_spec/01_synapse_link.md`](../tech_spec/01_synapse_link.md) §3.1, §3.6. 이 문서는 컨트롤러가 지킬 부분만 옮긴 것이다. 둘이 다르면 명세가 맞고, 이 문서를 고친다.
 - 접속·등록·헤더 `[to, from]`·에러 규칙과 `config.get`·`config.set`·`log`의 `type`·`data` 형식은 VishaSynapse 프로토콜(`Vishamos/VishaSynapse`의 `docs/protocol/README.md`) §5b를 따른다. 이 문서는 Vishamos가 쓰는 키와 동작이다.
 - 상태: 구현됨(2026-11-30), 컨트롤러 연동 실행 확인 전.
-- 갱신: 2026-11-30 (처음 작성, `body_stats` 추가), 2026-12-01 (§2 `upper_mode`·`away`·`stance_keys`), 2026-12-01 (§2 `character`·`action_keys`·`set_keys` 추가, `upper_mode`·`stance_keys` 삭제), 2026-12-02 (§2 `outfit` 추가, warn에 동작 이름·구성 번호 없음, 대화 캐릭터 경고 추가), 2026-12-02 (§1 `detect.state`, §2 `move_keys`·`"input":"detect"`, §2.2 추가), 2026-12-03 (§2 `root_locked`·`character`·`outfit`·`action_keys`·`set_keys`·`move_keys`를 Vishamos가 저장), 2026-12-03 (§2 `game` 추가, 게임 입력 목록을 캐릭터·게임별로 저장, 없는 동작 이름 warn 삭제), 2026-12-03 (§1·§2.3 `characters.get` 추가), 2026-12-05 (§1·§2·§2.4 `space`·`space_pose`·`spaces.get` 추가), 2026-12-05 (§2 `away` 삭제. 자리비움은 Vishamos 자동 판정만), 2026-12-07 (§1·§2.5 `keys.get`·`keys.set` 추가), 2026-12-07 (§2 `weapon` 추가, `set_keys` 항목을 무기 이름으로도 씀, §2.3 `sets`에 `weapon` 추가·`name`이 무기 이름으로 바뀜·대화 캐릭터도 `sets`를 채움), 2026-12-07 (주무기·보조무기: §2 `sub_weapon` 추가, `set_keys` 항목에 `sub_weapon`, §2.3 `sets`에 `slot`·`allow_sub`), 2026-12-07 (§2 `motion` 추가, `set_keys`를 트래킹에서도 받음, §2.3 `mode` 대신 `motions`, §1·§2.6 컨트롤러 `obs.input.key` 추가), 2026-12-08 (§1·§2.5 `keys.get`·`keys.set` 삭제. 절 번호 2.5는 비워 둠), 2026-12-08 (§2 `root_locked`는 캐릭터가 없어도 저장·읽기. 동작은 2026-12-05부터 같음), 2026-12-08 (§3 연결 중 생긴 로그만 보냄. 도착할 수 없던 끊김 이유·재접속 중단·설정 파일 오류를 빼고 설정 저장 실패를 적음. 동작은 같음), 2026-12-08 (§2 `outfit` 동작: 캐릭터별 저장, 무기 유지. §2.3 `outfits`를 채움), 2026-12-09 (§2 `colors`·`toon_colors`·`eye` 추가, §2.3 `eyes` 추가), 2026-12-09 (§2.3 `eyes`를 의상별 객체에서 캐릭터별 배열로), 2026-12-09 (§2 `colors`를 의상별 색 항목 이름 객체로 바꿈, §2.3 `colors` 추가), 2026-12-16 (§2 `weapon_func_keys`·`gesture`, §2.3 `funcs` 추가), 2026-12-16 (§2 `weapon_func_keys`의 `func`에 3 추가, 항목에서 `weapon`·`type` 삭제, §2.3 `funcs` 삭제), 2026-12-16 (§2 `weapon_func_keys`의 `shape`에 `point` 추가), 2026-12-17 (§2·§3.2 `frame_stats` 추가)
+- 갱신: 2026-11-30 (처음 작성, `body_stats` 추가), 2026-12-01 (§2 `upper_mode`·`away`·`stance_keys`), 2026-12-01 (§2 `character`·`action_keys`·`set_keys` 추가, `upper_mode`·`stance_keys` 삭제), 2026-12-02 (§2 `outfit` 추가, warn에 동작 이름·구성 번호 없음, 대화 캐릭터 경고 추가), 2026-12-02 (§1 `detect.state`, §2 `move_keys`·`"input":"detect"`, §2.2 추가), 2026-12-03 (§2 `root_locked`·`character`·`outfit`·`action_keys`·`set_keys`·`move_keys`를 Vishamos가 저장), 2026-12-03 (§2 `game` 추가, 게임 입력 목록을 캐릭터·게임별로 저장, 없는 동작 이름 warn 삭제), 2026-12-03 (§1·§2.3 `characters.get` 추가), 2026-12-05 (§1·§2·§2.4 `space`·`space_pose`·`spaces.get` 추가), 2026-12-05 (§2 `away` 삭제. 자리비움은 Vishamos 자동 판정만), 2026-12-07 (§1·§2.5 `keys.get`·`keys.set` 추가), 2026-12-07 (§2 `weapon` 추가, `set_keys` 항목을 무기 이름으로도 씀, §2.3 `sets`에 `weapon` 추가·`name`이 무기 이름으로 바뀜·대화 캐릭터도 `sets`를 채움), 2026-12-07 (주무기·보조무기: §2 `sub_weapon` 추가, `set_keys` 항목에 `sub_weapon`, §2.3 `sets`에 `slot`·`allow_sub`), 2026-12-07 (§2 `motion` 추가, `set_keys`를 트래킹에서도 받음, §2.3 `mode` 대신 `motions`, §1·§2.6 컨트롤러 `obs.input.key` 추가), 2026-12-08 (§1·§2.5 `keys.get`·`keys.set` 삭제. 절 번호 2.5는 비워 둠), 2026-12-08 (§2 `root_locked`는 캐릭터가 없어도 저장·읽기. 동작은 2026-12-05부터 같음), 2026-12-08 (§3 연결 중 생긴 로그만 보냄. 도착할 수 없던 끊김 이유·재접속 중단·설정 파일 오류를 빼고 설정 저장 실패를 적음. 동작은 같음), 2026-12-08 (§2 `outfit` 동작: 캐릭터별 저장, 무기 유지. §2.3 `outfits`를 채움), 2026-12-09 (§2 `colors`·`toon_colors`·`eye` 추가, §2.3 `eyes` 추가), 2026-12-09 (§2.3 `eyes`를 의상별 객체에서 캐릭터별 배열로), 2026-12-09 (§2 `colors`를 의상별 색 항목 이름 객체로 바꿈, §2.3 `colors` 추가), 2026-12-16 (§2 `weapon_func_keys`·`gesture`, §2.3 `funcs` 추가), 2026-12-16 (§2 `weapon_func_keys`의 `func`에 3 추가, 항목에서 `weapon`·`type` 삭제, §2.3 `funcs` 삭제), 2026-12-16 (§2 `weapon_func_keys`의 `shape`에 `point` 추가), 2026-12-17 (§2·§3.2 `frame_stats` 추가), 2026-12-17 (§2.4 `faces`, §1·§2·§2.7 `space_images.get`·`space_faces`·`space_face_fit` 추가. 구현 중: Space-2·Space-3)
 
 ---
 
@@ -20,10 +20,12 @@ Vishamos(버추얼 캐릭터, 시그니처 11)가 컨트롤러(VishasController,
 | 11 → 41 | `characters.get` | 캐릭터 목록(§2.3). 요청을 받았을 때만 보낸다 |
 | 41 → 11 | `spaces.get` | `""` |
 | 11 → 41 | `spaces.get` | 공간 목록(§2.4). 요청을 받았을 때만 보낸다 |
+| 41 → 11 | `space_images.get` | `""` |
+| 11 → 41 | `space_images.get` | 배경 그림 목록(§2.7). 요청을 받았을 때만 보낸다 |
 | 41 → 11 | `detect.state` | `{"group": "<묶음 이름>", "value": "<보낼 값>"\|null}` (§2.2). 답장 없음 |
 | 41 → 11 | `obs.input.key` | `{"state":"down"\|"up","keycode":0,"rawcode":124∼135}` (§2.6). 답장 없음 |
 
-- Vishamos는 Synapse에 등록된 상태(연결성공)에서, `from`이 41이고 `type`이 `config.get`·`config.set`·`characters.get`·`spaces.get`·`detect.state`·`obs.input.key`인 JSON만 처리한다. 다른 메시지는 무시한다.
+- Vishamos는 Synapse에 등록된 상태(연결성공)에서, `from`이 41이고 `type`이 `config.get`·`config.set`·`characters.get`·`spaces.get`·`space_images.get`·`detect.state`·`obs.input.key`인 JSON만 처리한다. 다른 메시지는 무시한다.
 - 모르는 키는 무시한다. **서버 주소·포트와 정면 보정 값은 키에 없다**(읽기·쓰기 모두 불가). 서버 주소를 바꾸려면 Vishamos PC의 `%LOCALAPPDATA%/VishaSTD/vishamos/config.json`을 직접 고친다.
 
 ## 2. 키
@@ -49,6 +51,8 @@ Vishamos(버추얼 캐릭터, 시그니처 11)가 컨트롤러(VishasController,
 | `eye` | 문자열 또는 `null`(원래 텍스처). 지금 캐릭터의 눈 텍스처 id(§2.3 `eyes`, 의상과 관계없음). 목록에 없거나 형식이 틀리면 `[설정] eye 값이 잘못됨` | 캐릭터가 있을 때만(받은 적 없으면 `null`) | 저장 안 함. `colors`와 같음 | 바로 |
 | `space` | 문자열. 캐릭터 뒤 공간(배경) id(Vishamos 인스펙터 목록, §2.4). 투명 공간도 id 하나다. 바꾸면 캐릭터를 그 공간의 기준점 + 그 공간에 저장된 `space_pose`에 다시 놓는다. 카메라는 움직이지 않는다. 목록에 없는 id면 `[설정] space 값이 잘못됨` | 있음 | 저장. 켤 때 마지막 공간(없으면 Vishamos 시작 공간) | 바로 |
 | `space_pose` | 객체 `{"x":수,"y":수,"z":수,"yaw":수}`: 지금 공간 안 캐릭터 위치 조정(미터, 공간 기준점 기준)과 Y축 회전(도, −180∼180으로 감아 씀). 네 값 모두 있어야 함 | 있음(지금 공간의 값, 없으면 모두 0) | 저장(공간별) | 바로 |
+| `space_faces` | 객체 `{"<면 id>":{…}}`: 지금 공간의 배경 면 설정(§2.7). 보낸 면의 보낸 값만 바뀐다. 하나라도 틀리거나 수정할 수 없는 공간이면 전체 거부하고 `[설정] space_faces 값이 잘못됨` | 수정할 수 있는 면이 있는 공간일 때만. 모든 면의 모든 값 | 저장(공간별) | 바로(그림은 읽은 뒤) |
+| `space_face_fit` | 면 id 문자열. 그 면의 그림이 화면에 보이는 범위를 빈틈없이 덮게 크기·위치를 바꾼다(§2.7) | 없음(쓰기 전용) | 바뀐 값은 `space_faces`로 저장 | 바로 |
 | `body_stats` | `true`/`false`. Body 수신 통계 로그(§3.1) | 있음 | 저장 안 함. 켤 때 `false` | 바로 |
 | `frame_stats` | `true`/`false`. 프레임 통계 로그(§3.2) | 있음 | 저장 안 함. 켤 때 `false` | 바로 |
 
@@ -56,7 +60,7 @@ Vishamos(버추얼 캐릭터, 시그니처 11)가 컨트롤러(VishasController,
 - 이 문서에서 "게임 캐릭터"는 움직임이 `animator`인 캐릭터, "대화 캐릭터"는 `tracking`인 캐릭터다. `action_keys`·`move_keys`는 `animator`일 때만 `config.get` 답에 있다.
 - 캐릭터가 없으면(교체·로딩 중) `motion`·`recenter`·`outfit`·`action_keys`·`set_keys`·`move_keys`·`weapon_func_keys`·`weapon`·`sub_weapon`·`colors`·`toon_colors`·`eye`는 적용하지 않고 log warn `[설정] 캐릭터가 없어 <키>를 처리하지 못함`을 보낸다. 대화 캐릭터에 `action_keys`·`move_keys`를 보내면 `[설정] 게임 캐릭터가 없어 <키>를 처리하지 못함`.
 - `action_keys`·`set_keys` 항목의 입력 부분(`"input":"key"|"mouse","code":정수`)은 화면 감지로 바꿀 수 있다: `{"input":"detect","group":"묶음 이름","value":"보낼 값"|null}`, 선택 `"from":"보낼 값"|null`(§2.2).
-- preset을 고를 때는 `character`·`motion`·`game`과 `action_keys`·`set_keys`·`move_keys`·`weapon_func_keys`(`tracking`이면 `set_keys`·`weapon_func_keys`만)를 같은 `config.set`에 함께 보낸다. `outfit`·`weapon`·`sub_weapon`·`colors`·`toon_colors`·`eye`도 함께 보낼 수 있다. Vishamos는 `character` → `motion` → `game`·`outfit` → 목록 → `weapon` → `sub_weapon` → `colors`·`toon_colors`·`eye` → `space` → `space_pose` 순서로 처리한다(메시지 안의 키 순서와 관계없이). 캐릭터와 공간을 함께 바꿀 때도 같은 `config.set`에 보내면 된다. 이미 저장된 목록을 쓰려면 목록 없이 `character`·`game`만 보내도 된다. 목록의 레이어·상태 이름은 그 캐릭터의 구성별 Animator에 맞춰져 있어야 한다.
+- preset을 고를 때는 `character`·`motion`·`game`과 `action_keys`·`set_keys`·`move_keys`·`weapon_func_keys`(`tracking`이면 `set_keys`·`weapon_func_keys`만)를 같은 `config.set`에 함께 보낸다. `outfit`·`weapon`·`sub_weapon`·`colors`·`toon_colors`·`eye`도 함께 보낼 수 있다. Vishamos는 `character` → `motion` → `game`·`outfit` → 목록 → `weapon` → `sub_weapon` → `colors`·`toon_colors`·`eye` → `space` → `space_faces` → `space_pose` → `space_face_fit` 순서로 처리한다(메시지 안의 키 순서와 관계없이). 캐릭터와 공간을 함께 바꿀 때도 같은 `config.set`에 보내면 된다. 이미 저장된 목록을 쓰려면 목록 없이 `character`·`game`만 보내도 된다. 목록의 레이어·상태 이름은 그 캐릭터의 구성별 Animator에 맞춰져 있어야 한다.
 - `colors`·`toon_colors`·`eye`는 색 선택기를 끄는 동안 초당 10회 정도로 줄여 보낸다(권장). 받을 때마다 `config.get` 답이 온다.
 - `root_locked`는 Vishamos 창의 F10으로도 바뀐다. 컨트롤러 화면은 `config.get`으로 다시 읽어 맞춘다.
 
@@ -110,9 +114,10 @@ Vishamos(버추얼 캐릭터, 시그니처 11)가 컨트롤러(VishasController,
 ### 2.4 공간 목록 (`spaces.get`)
 컨트롤러가 `space`에 넣을 값을 고르기 위한 읽기 전용 목록이다. 처리 조건은 `characters.get`(§2.3)과 같다.
 ```json
-{"spaces":[{"id":"none"},{"id":"room"}]}
+{"spaces":[{"id":"none","faces":[]},{"id":"room","faces":["back","floor","ceiling","left","right"]}]}
 ```
 - `spaces`: Vishamos 공간 목록 순서. `id`는 `space` 값이다. 투명 공간(아무것도 그리지 않음)도 항목 하나이며 id는 Vishamos 인스펙터에서 정한다.
+- `faces`: 컨트롤러에서 수정할 수 있는 면 id(§2.7). 빈 배열이면 수정할 수 없는 공간이며 그대로 쓴다. `space_pose`는 모든 공간에서 된다.
 
 ### 2.6 감지 키 (`obs.input.key`)
 컨트롤러가 화면 감지 결과를 F13∼F24 키 입력으로 보낸다. 게임컴 키보드 입력(`from` 121)과 똑같이 다룬다.
@@ -125,6 +130,24 @@ Vishamos(버추얼 캐릭터, 시그니처 11)가 컨트롤러(VishasController,
 - 캐릭터를 바꿔도 눌린 상태는 남지만 새 캐릭터에 누름으로 전해지지 않는다. `character`·`motion`을 보낸 뒤 `up` → `down`으로 다시 보낸다.
 - Vishamos의 Synapse 연결이 끊기면 모두 뗌이 된다. 컨트롤러가 `up` 없이 꺼지면 다음 `up`까지 눌린 채로 남는다.
 - `detect.state`와 `"input":"detect"`(§2.2)는 그대로 동작한다.
+
+### 2.7 배경 면 (`space_faces`, `space_face_fit`, `space_images.get`)
+지금 공간의 면마다 켜고 끄기, 그림, 위치, 크기, 반복을 바꾼다. 면 id는 `back`·`floor`·`ceiling`·`left`·`right`이고 `left`·`right`는 화면에서 본 방향이다.
+```json
+{"space_faces":{"back":{"on":true,"image":"throne.png","x":0,"y":0,"z":0,"size":10,"repeat_x":1,"repeat_y":1},"floor":{"on":false}}}
+```
+| 값 | 범위 | 기본 | 뜻 |
+|---|---|---|---|
+| `on` | `true`/`false` | Vishamos 프리팹 | 끄면 그 자리는 투명 |
+| `image` | 목록에 있는 파일 이름 또는 `null` | `null` | `null`이면 공간의 원래 면. 이때 위치·크기·반복은 쓰지 않는다 |
+| `x`·`y`·`z` | −100∼100 | 0 | 원래 면 위치에서 옮긴 거리(미터) |
+| `size` | 0.1∼200 | 10 | 그림 한 장의 가로(미터). 세로는 그림 비율을 따른다 |
+| `repeat_x`·`repeat_y` | 정수 1∼100 | 1 | 가로·세로 장수. 장수만큼 면이 넓어진다 |
+
+- 그림 목록: `space_images.get`에 `{"images":["throne.png","wall.jpg"]}`(이름순)로 답한다. 요청마다 폴더를 다시 읽는다. 읽지 못하면 빈 배열과 log warn `[공간] 그림 폴더를 읽지 못함 (<예외 종류>)`.
+- 그림을 읽지 못하면 `image`를 이전 값으로 되돌리고 log warn `[공간] <면 id> 그림을 읽지 못함: <파일 이름> (<이유>)`와 `config.get` 답을 다시 보낸다.
+- `space_face_fit`은 그림이 없거나 읽는 중이거나, 화면에 보이지 않는 면이면 바꾸지 않고 `[설정] space_face_fit 값이 잘못됨`. 바뀐 값은 `config.get` 답으로 온다.
+- 슬라이더는 초당 10회 정도로 줄여 보낸다(권장). 받을 때마다 `config.get` 답이 온다.
 
 ## 3. 로그
 | `level` | 보내는 것 |
