@@ -62,12 +62,21 @@ public class SpaceFaceSet
         foreach (JProperty p in o.Properties())
         {
             SpaceFace face = Find(p.Name);
-            if (face == null || !SpaceFace.TryParse(p.Value, out SpaceFace.Values values))
+            if (face == null)
                 return false;
-            parsed.Add((face, values, (JObject)p.Value));
+            SpaceFace.Values values = default;
+            if (p.Value.Type != JTokenType.Null && !SpaceFace.TryParse(p.Value, out values))
+                return false;
+            parsed.Add((face, values, p.Value as JObject));
         }
         foreach (var item in parsed)
         {
+            if (item.sent == null)
+            {
+                item.face.ResetToDefault();
+                saved.Remove(item.face.Id);
+                continue;
+            }
             item.face.Apply(item.values);
             JObject entry = Entry(item.face.Id);
             foreach (string key in ValueKeys)
@@ -85,11 +94,7 @@ public class SpaceFaceSet
         return entry;
     }
 
-    private void Persist()
-    {
-        if (saved.HasValues)
-            FileIOManager.SetSpaceFaces(spaceId, saved);
-    }
+    private void Persist() => FileIOManager.SetSpaceFaces(spaceId, saved);
 
     // 읽기에 실패해 그림이 되돌아갔을 때(명세 09 f13a). 요청 처리 밖이라 직접 저장하고 config.get을 다시 보낸다
     private void OnImageReverted(SpaceFace face)

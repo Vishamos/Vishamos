@@ -28,6 +28,7 @@ public class SpaceFace
     private readonly SpaceRoot.Face def;
     private readonly Transform root;
     private readonly Vector3 basePosition;
+    private readonly bool defaultOn;
     private readonly Action<SpaceFace> onReverted;
 
     private bool on;
@@ -69,7 +70,7 @@ public class SpaceFace
         this.onReverted = onReverted;
         id = def.Id;
         basePosition = root.InverseTransformPoint(def.Target.bounds.center);
-        on = def.Target.enabled && def.Target.gameObject.activeSelf;
+        on = defaultOn = def.Target.enabled && def.Target.gameObject.activeSelf;
         Set(saved);
         if (pending)
         {
@@ -194,6 +195,19 @@ public class SpaceFace
         Refresh();
     }
 
+    // 명세 09 f10a
+    public void ResetToDefault()
+    {
+        on = defaultOn;
+        offset = Vector3.zero;
+        size = DefaultSize;
+        repeatX = 1;
+        repeatY = 1;
+        SetImage(null);
+        UpdateLayout();
+        Refresh();
+    }
+
     // 맞춤 결과. 호출하는 쪽이 범위를 확인했다
     public void ApplyFit(Vector3 newOffset, float newSize)
     {
@@ -295,7 +309,7 @@ public class SpaceFace
         catch (Exception)
         {
         }
-        if (!ok || tex.width > SpaceImageStore.MaxPixels || tex.height > SpaceImageStore.MaxPixels)
+        if (!ok || !SpaceImageStore.IsAllowedSize(tex.width, tex.height))
         {
             UnityEngine.Object.Destroy(tex);
             Fail(name, "이미지 형식 오류");

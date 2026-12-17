@@ -8,7 +8,8 @@ using UnityEngine;
 public static class SpaceImageStore
 {
     public const int MaxFileBytes = 50 * 1024 * 1024;
-    public const int MaxPixels = 8192;
+    private const int MaxSide = 8192;
+    private const long MaxTotalPixels = 4096L * 4096L;
     private const int MaxNameChars = 255;
     private static readonly string[] Extensions = { ".png", ".jpg", ".jpeg" };
 
@@ -109,7 +110,7 @@ public static class SpaceImageStore
 
             if (!TryReadSize(bytes, out int w, out int h))
                 return Fail("이미지 형식 오류");
-            if (w > MaxPixels || h > MaxPixels)
+            if (!IsAllowedSize(w, h))
                 return Fail("그림 크기 한도 초과");
             return new ReadResult { bytes = bytes };
         }
@@ -122,6 +123,9 @@ public static class SpaceImageStore
             return Fail(e.GetType().Name);
         }
     }
+
+    public static bool IsAllowedSize(int width, int height) =>
+        width <= MaxSide && height <= MaxSide && (long)width * height <= MaxTotalPixels;
 
     private static ReadResult Fail(string reason) => new ReadResult { reason = reason };
 
