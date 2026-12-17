@@ -21,3 +21,6 @@
 
 | 항목 | 상태 | 커밋 |
 |---|---|---|
+| p3·p5 망토(`Vishamos_Doom`) | 구현. 코드 없이 프리팹 설정만 씀: 피직스 본 5줄 × 4개(줄마다 맨 위는 고정), 의상 `Doom`(`Default_Anim` 프리셋)에 등록. 알려진 한계: 몸 콜라이더가 없어 망토가 몸을 뚫는 것을 막지 않음 | `4a8a760` |
+| p4 실행 순서(03 2c) | 구현. 플러그인 계산이 `LateUpdate` 순서 20001∼20004로 고정되어 있어 `HumanoidCharacter`(0) 뒤에 돈다. Script Execution Order 설정은 필요 없음 | `1f042cc` |
+| p5a 패키지 커밋 고정 | 구현. `manifest.json`·`packages-lock.json` 모두 `7ebe63e` | `1f042cc` |
