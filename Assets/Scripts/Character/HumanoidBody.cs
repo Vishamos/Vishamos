@@ -31,7 +31,7 @@ public class HumanoidBody : MonoBehaviour
 
     private HumanoidCharacter owner;
     private MotionProfile motion; // 조절 값(명세 02 m26b). 매 프레임 읽는다
-    private BodyColliderShape bodyShape; // 명세 02 m37b. 없으면 몸 충돌 끔
+    private BodyColliderShape bodyShape; // 명세 02 m37b·m37d. 없으면 몸 충돌 끔
 
     public Quaternion FrontInv => bodyFrontInv;
 
@@ -691,6 +691,8 @@ public class HumanoidBody : MonoBehaviour
 
             if (!SolveElbow(s, e, l1, l2, offset, space * Vector3.down, out Vector3 elbow))
                 return false;
+            if (body.bodyShape && profile.ElbowSwivelMax > 0f)
+                elbow = SwivelElbow(s, elbow, target, profile.ElbowSwivelMax);
 
             // m34·m35: IK 결과를 poseLerp로 따라간 뒤 뼈별 트래킹 가중치만큼 반영
             Quaternion fkUp = up.localRotation;
@@ -703,6 +705,39 @@ public class HumanoidBody : MonoBehaviour
             low.localRotation = Quaternion.Slerp(fkLow, SmoothIk(ref lower, fkLow, low.localRotation), lower.Weight);
             return true;
         }
+
+        // 명세 02 m37d: 손목은 두고 팔꿈치를 어깨-손목 축 둘레로 돌려 몸 밖으로 뺀다
+        private Vector3 SwivelElbow(Vector3 s, Vector3 elbow, Vector3 target, float maxAngle)
+        {
+            const float Step = 10f;
+            float bestDepth = ArmDepth(elbow, target);
+            if (bestDepth <= 0f)
+                return elbow;
+
+            Vector3 best = elbow;
+            Vector3 axis = target - s;
+            int steps = Mathf.CeilToInt(maxAngle / Step);
+            for (int i = 1; i <= steps; i++)
+            {
+                float angle = Mathf.Min(i * Step, maxAngle);
+                for (int sign = -1; sign <= 1; sign += 2)
+                {
+                    Vector3 candidate = s + Quaternion.AngleAxis(angle * sign, axis) * (elbow - s);
+                    float depth = ArmDepth(candidate, target);
+                    if (depth >= bestDepth)
+                        continue;
+                    best = candidate;
+                    bestDepth = depth;
+                }
+                if (bestDepth <= 0f)
+                    break;
+            }
+            return best;
+        }
+
+        // 팔꿈치와 아래팔 중간 중 더 깊이 파묻힌 쪽
+        private float ArmDepth(Vector3 elbow, Vector3 target) =>
+            Mathf.Max(body.bodyShape.Depth(elbow), body.bodyShape.Depth((elbow + target) * 0.5f));
 
         // 명세 02 m30g: 사람 어깨→손목 3D 방향 × 뻗은 비율 × 캐릭터 팔 길이(캐릭터 기준 좌표)
         private Vector3 Direction3DTarget(Vector3 person, int shoulderPart, int elbowPart, float len)

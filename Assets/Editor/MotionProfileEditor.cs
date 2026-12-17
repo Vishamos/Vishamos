@@ -73,6 +73,7 @@ public class MotionProfileEditor : Editor
             ["beta"] = AnyFilter,
             ["handBeta"] = so => Bool(so, "useFilter"),
             ["armIKTarget"] = so => Bool(so, "armIK"),
+            ["elbowSwivelMax"] = so => Bool(so, "armIK"),
             ["fingerMinSeg"] = so => Bool(so, "applyFingers"),
             ["fingerTipMinSeg"] = so => Bool(so, "applyFingers"),
             ["fingerHinge"] = so => Bool(so, "applyFingers"),

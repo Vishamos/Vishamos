@@ -95,6 +95,8 @@ public class MotionProfile : ScriptableObject
     [SerializeField] [Range(0f, 180f)] private float highElbowAngle = 45f;
     [Tooltip("손목이 어깨선 위로 이 비율(팔 길이 대비)만큼 올라가면 highElbowAngle")]
     [SerializeField] [Range(0.01f, 1f)] private float highReach = 0.3f;
+    [Tooltip("팔꿈치·아래팔이 BodyColliderShape 안에 들어가면 팔꿈치를 돌려 빼는 최대 각(도). 0이면 끔(명세 02 m37d)")]
+    [SerializeField] [Range(0f, 180f)] private float elbowSwivelMax = 90f;
 
     [Header("책상 아래 팔 (명세 02 m36). 모든 tracking 캐릭터. 0이면 끔")]
     [Tooltip("손목이 어깨보다 이 비율 × personArmLength 넘게 아래면 그 팔 전체를 놓침으로 본다")]
@@ -177,6 +179,7 @@ public class MotionProfile : ScriptableObject
     public float DefaultElbowAngle => defaultElbowAngle;
     public float HighElbowAngle => highElbowAngle;
     public float HighReach => highReach;
+    public float ElbowSwivelMax => elbowSwivelMax;
     public float DeskDrop => deskDrop;
     public float DeskRecover => deskRecover;
     public float FingerMinSeg => fingerMinSeg;

@@ -1,6 +1,6 @@
 using UnityEngine;
 
-// 팔 IK 목표 손목이 몸에 파묻히지 않게 미는 몸 모양(명세 02 m37b). 캐릭터 프리팹에 붙인다. 없으면 기능이 꺼진다.
+// 팔 IK의 손목·팔꿈치·아래팔이 몸에 파묻히지 않게 하는 몸 모양(명세 02 m37b·m37d). 캐릭터 프리팹에 붙인다. 없으면 기능이 꺼진다.
 // Unity 물리 Collider가 아니라 계산만 하며, Scene 뷰 Gizmo로만 보인다(Game 뷰·방송 화면에 안 나옴).
 public class BodyColliderShape : MonoBehaviour
 {
@@ -47,12 +47,32 @@ public class BodyColliderShape : MonoBehaviour
         return point;
     }
 
-    private static Vector3 PushOut(Vector3 p, Vector3 a, Vector3 b, float radius, Vector3 forward)
+    // point가 모양 안으로 파묻힌 깊이(월드 단위). 밖이면 0
+    public float Depth(Vector3 point)
+    {
+        if (!animator)
+            return 0f;
+        float depth = 0f;
+        if (TryGetSphere(head, out Vector3 c, out float r))
+            depth = Mathf.Max(depth, r - Vector3.Distance(point, c));
+        if (TryGetCapsule(chest, out Vector3 a, out Vector3 b, out r))
+            depth = Mathf.Max(depth, r - Vector3.Distance(point, Closest(point, a, b)));
+        if (TryGetCapsule(belly, out a, out b, out r))
+            depth = Mathf.Max(depth, r - Vector3.Distance(point, Closest(point, a, b)));
+        return depth;
+    }
+
+    private static Vector3 Closest(Vector3 p, Vector3 a, Vector3 b)
     {
         Vector3 ab = b - a;
         float len2 = ab.sqrMagnitude;
         float k = len2 > 1e-10f ? Mathf.Clamp01(Vector3.Dot(p - a, ab) / len2) : 0f;
-        Vector3 closest = a + ab * k;
+        return a + ab * k;
+    }
+
+    private static Vector3 PushOut(Vector3 p, Vector3 a, Vector3 b, float radius, Vector3 forward)
+    {
+        Vector3 closest = Closest(p, a, b);
         Vector3 d = p - closest;
         float dist = d.magnitude;
         if (dist >= radius)
