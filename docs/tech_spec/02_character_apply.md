@@ -73,6 +73,7 @@
 | m37 | 높은 손: 손이 어깨선보다 올라갈수록 m30a의 기본 각도를 `defaultElbowAngle`(90°)에서 `highElbowAngle`(45°)로 바꾼다. SD 캐릭터라 머리가 커서 90°면 손이 머리에 묻힌다 | 확정(대화) | 2026-12-04 "손이 어깨선 위로 갈수록 90 → 45", "머리가 큽니다" |
 | m37a | 바꾸는 구간: 손목 높이 h = (사람 손목 − 사람 어깨) y × L / `personArmLength`. 기본 각도 = Lerp(`defaultElbowAngle`, `highElbowAngle`, SmoothStep(0, `highReach`(0.3), h / L)). 어깨선 아래는 `defaultElbowAngle`. `highElbowAngle`·`highReach`는 MotionProfile(m34와 같이 매 프레임 읽음) | AI 제안 | 2026-12-04 승인 |
 | m37b | 몸 충돌: IK 목표 손목이 몸 모양 안에 들어가면 가장 가까운 표면 밖으로 민다(m31 길이 제한 전). 모양은 머리 구 1개, 가슴·배 캡슐 2개. 크기·위치는 캐릭터 프리팹에 붙이는 새 컴포넌트(`BodyColliderShape`, 각 모양은 Humanoid 뼈 기준 오프셋·반지름)에 두고, 에디터 Scene 뷰 Gizmo로만 보인다(방송 화면·Game 뷰에 안 나옴). 컴포넌트가 없으면 끔. Unity 물리 Collider는 쓰지 않는다(계산만) | AI 제안 | 2026-12-04 승인. XR Animator 아이디어 참고(코드 아님) |
+| m37d | 팔꿈치·팔뚝 몸 충돌: 팔꿈치나 아래팔 중간이 `BodyColliderShape` 모양(m37b) 안에 들어가면, 손목 위치는 그대로 두고 팔꿈치를 어깨-손목 축 둘레로 돌려 밖으로 뺀다. 양쪽으로 10°씩 최대 `elbowSwivelMax`(기본 90°)까지 보고 둘 다 밖이 되는 가장 작은 각을 쓴다. 없으면 가장 덜 파묻히는 각을 쓴다. 모양 밖이면 지금과 같다. `elbowSwivelMax`는 MotionProfile(m34와 같이 매 프레임 읽음)이고 0이면 끔. 결과는 m35 스무딩을 거친다. `BodyColliderShape`가 없으면 끔 | AI 제안 | 2026-12-17 사용자: 턱을 괸 자세에서 팔뚝·팔꿈치가 파묻힘. m37b는 손목 한 점만 본다. 손을 밀면 턱에서 떨어지므로 팔꿈치만 돌림. 방법은 구현 세부 |
 | m37c | FBX 본 각도 확인: `nearReach`=`farReach`=1로 두고 손을 어깨 앞에 둔 Scene 뷰 측면 사진(2026-12-04)에서 팔꿈치가 90°로 보여 본 축 문제는 없다 | 확정(대화) | 2026-12-04 사용자 사진, "저도 90도로 보입니다" |
 
 ## 3. 상체
