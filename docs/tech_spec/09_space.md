@@ -78,3 +78,4 @@
 | s2∼s4·s7∼s9·s15·s16 공간·위치 조정·저장 | 구현. 명세 밖 가정: 캐릭터 회전 = 기준점 회전 × yaw × 프리팹 자체 회전, `space_pose`는 같은 값이어도 저장, `SpaceManager`는 처음 쓰일 때 초기화(캐릭터 생성이 먼저일 수 있음). `CharacterManager` `spawnPoint`는 부모로만 쓰고 위치는 기준점 | Space-1 `526ad1a` |
 | s2a·s5·s6·s11·s11a·f3 `SpacePreset`, 프리팹 생성·삭제, `spaces.get` `faces`, `SpaceRoot` 면 목록 | 구현. 명세 밖 가정: 5개 밖의 면 id도 빈 항목처럼 거름, 면의 Renderer 필드 이름은 `target` | Space-2 `578f94f` |
 | §1a f1∼f15 면 그림(`SpaceFace`·`SpaceFaceSet`·`SpaceImageStore`) | 구현. 명세 밖 가정: 면 값 안의 모르는 키는 무시, `back` 면이 없는 공간의 맞춤은 카메라 원평면까지, 링크 파일은 거부, 그림 목록은 메인 스레드에서 읽음(느린 공유폴더면 그 순간 멈춤) | Space-3 `0682d97`, `247fb94` |
+| f10a 면 초기화, f13 총 픽셀 상한 | 구현 | Space-4 `53950ef` |
