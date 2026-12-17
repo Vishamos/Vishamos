@@ -117,3 +117,6 @@ Assets/TextMesh Pro/**/LiberationSans SDF - Fallback.asset.meta
 
 # Claude security 보고서
 .private/
+
+# 배경 그림 기본 폴더(명세 09 f8a)
+/SpaceImages/

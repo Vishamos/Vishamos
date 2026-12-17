@@ -493,13 +493,15 @@ public class SocketManager : SingletonMonoBehaviour<SocketManager>
     // 명세 01 §3.6r. set은 값 검사·적용, get은 config.get 답에 넣을 현재 값(null이면 뺌. 없으면 쓰기 전용).
     // 처리기는 메인 스레드에서 불린다. 같은 키를 다시 등록하면 처리기만 바꾼다(도메인 다시 읽기를 끈 플레이 모드)
     // order가 작을수록 config.set 한 메시지 안에서 먼저 처리한다: 0 character, 1 motion, 2 game·outfit, 3 나머지(08 c5·c17, 01 3.6t·3.6x)
-    // 명세 09 s9·10 w12a·11 k24: 목록 키(3) 뒤에 weapon(4), sub_weapon(5), colors·toon_colors·eye(6), space(7), space_pose(8)
+    // 명세 09 s9·10 w12a·11 k24: 목록 키(3) 뒤에 weapon(4), sub_weapon(5), colors·toon_colors·eye(6), space(7), space_faces(8), space_pose(9), space_face_fit(10)
     public const int OtherConfigOrder = 3;
     public const int WeaponConfigOrder = 4;
     public const int SubWeaponConfigOrder = 5;
     public const int ColorConfigOrder = 6;
     public const int SpaceConfigOrder = 7;
-    public const int SpacePoseConfigOrder = 8;
+    public const int SpaceFacesConfigOrder = 8;
+    public const int SpacePoseConfigOrder = 9;
+    public const int SpaceFaceFitConfigOrder = 10;
 
     // 처리 중인 config.set의 data. 처리기가 같은 메시지의 다른 키를 볼 때 쓴다(character·motion, weapon·sub_weapon). 처리 밖에서는 null
     public static JObject CurrentConfigSet { get; private set; }
@@ -540,7 +542,7 @@ public class SocketManager : SingletonMonoBehaviour<SocketManager>
             if (data == null)
                 Report("warn", "[설정] config.set의 data가 객체가 아니라 처리하지 않음");
             CurrentConfigSet = data;
-            for (int pass = 0; data != null && pass <= SpacePoseConfigOrder; pass++)
+            for (int pass = 0; data != null && pass <= SpaceFaceFitConfigOrder; pass++)
             {
                 foreach (JProperty p in data.Properties())
                 {
@@ -574,6 +576,13 @@ public class SocketManager : SingletonMonoBehaviour<SocketManager>
             return false;
         seconds = (float)value;
         return seconds > 0f && seconds <= MaxConfigSeconds;
+    }
+
+    // 비동기로 끝난 처리가 값을 바꿨을 때 config.get 답을 다시 보낸다(명세 09 f13a)
+    public static void SendConfigToController()
+    {
+        if (Instance && Instance.State == EState.Connected)
+            Instance.SendConfig();
     }
 
     private void SendConfig()

@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using Newtonsoft.Json.Linq;
 using UnityEngine;
 
-// 컨트롤러 키 space·space_pose로 공간(배경)을 켜고 끄고, 캐릭터 위치를 공간 기준점에 맞춘다. 명세 09 s5∼s9·s11·s15·s16, 01 §3.6r·3.6u.
+// 컨트롤러 키 space·space_pose로 공간(배경)을 켜고 끄고, 캐릭터 위치를 공간 기준점에 맞춘다. 명세 09 s5∼s9·s11·s15·s16·f10·f12a, 01 §3.6r·3.6u.
 // 배치: 씬에 하나. 방송 화면에 아무것도 띄우지 않는다(안전 규칙 1).
 public class SpaceManager : SingletonMonoBehaviour<SpaceManager>
 {
@@ -25,6 +25,7 @@ public class SpaceManager : SingletonMonoBehaviour<SpaceManager>
     private int current = -1;
     private Pose currentPose;
     private GameObject currentInstance;
+    private SpaceFaceSet faces;
 
     protected override void OnStart()
     {
@@ -99,6 +100,8 @@ public class SpaceManager : SingletonMonoBehaviour<SpaceManager>
     // 명세 09 s6: 지금 공간을 끄고 없앤 뒤 새 프리팹을 자식으로 만든다(Destroy는 프레임 끝이라 먼저 끈다)
     private void Activate(int index)
     {
+        faces?.Dispose();
+        faces = null;
         if (currentInstance)
         {
             currentInstance.SetActive(false);
@@ -113,6 +116,9 @@ public class SpaceManager : SingletonMonoBehaviour<SpaceManager>
             if (sr)
                 sr.WarnFaces(preset.Id);
             currentInstance = Instantiate(preset.Prefab, transform, false);
+            SpaceRoot instanceRoot = currentInstance.GetComponent<SpaceRoot>();
+            if (instanceRoot && instanceRoot.UsableFaces().Count > 0)
+                faces = new SpaceFaceSet(preset.Id, instanceRoot);
         }
         currentPose = LoadPose(preset.Id);
     }
@@ -195,6 +201,12 @@ public class SpaceManager : SingletonMonoBehaviour<SpaceManager>
         return true;
     }
 
+    private void OnDestroy()
+    {
+        faces?.Dispose();
+        faces = null;
+    }
+
     private bool TrySetPose(JToken value)
     {
         Init();
@@ -223,6 +235,18 @@ public class SpaceManager : SingletonMonoBehaviour<SpaceManager>
             list.Add(new JObject { ["id"] = presets[i].Id, ["faces"] = faces });
         }
         return new JObject { ["spaces"] = list };
+    }
+
+    // 명세 09 f9: 요청마다 폴더를 다시 읽는다
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+    private static void RegisterImageListHandler()
+    {
+        SocketManager.RegisterMessageHandler("space_images.get", 41, _ =>
+        {
+            if (Instance)
+                SocketManager.SendToController("space_images.get", new JObject { ["images"] = new JArray(SpaceImageStore.ListImages()) });
+            return true;
+        });
     }
 
     // 명세 01 §3.6u: 41의 spaces.get에만 같은 type으로 답한다
@@ -259,6 +283,27 @@ public class SpaceManager : SingletonMonoBehaviour<SpaceManager>
             Instance.Init();
             return Instance.current >= 0 ? (JToken)Instance.presets[Instance.current].Id : null;
         }, order: SocketManager.SpaceConfigOrder);
+        SocketManager.RegisterConfigKey("space_faces", value =>
+        {
+            if (!Instance)
+                return CharacterManager.NoManager(nameof(SpaceManager), "space_faces");
+            Instance.Init();
+            return Instance.faces != null && Instance.faces.TryApply(value) ? SocketManager.EConfigResult.Applied : SocketManager.EConfigResult.Invalid;
+        }, () =>
+        {
+            if (!Instance)
+                return null;
+            Instance.Init();
+            return Instance.faces?.ToJson();
+        }, order: SocketManager.SpaceFacesConfigOrder);
+        SocketManager.RegisterConfigKey("space_face_fit", value =>
+        {
+            if (!Instance)
+                return CharacterManager.NoManager(nameof(SpaceManager), "space_face_fit");
+            Instance.Init();
+            string faceId = SocketManager.AsString(value);
+            return faceId != null && Instance.faces != null && Instance.faces.TryFit(faceId) ? SocketManager.EConfigResult.Applied : SocketManager.EConfigResult.Invalid;
+        }, order: SocketManager.SpaceFaceFitConfigOrder);
         SocketManager.RegisterConfigKey("space_pose", value =>
         {
             if (!Instance)
