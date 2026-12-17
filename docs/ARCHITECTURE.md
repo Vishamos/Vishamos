@@ -9,6 +9,7 @@ Assets/Scripts/
   Core/
     FileIOManager.cs                 설정 파일(%LOCALAPPDATA%/VishaSTD/vishamos/config.json) 읽기, 없으면 기본값 생성
     MainManager.cs            MainCharacter 하나를 등록해 두는 싱글턴
+    FrameStats.cs             프레임 통계(명세 01 §3.6aa). 시작할 때 스스로 만들어지고 컨트롤러 frame_stats로 켬
   Math/
     OneEuro.cs                One Euro 필터(OneEuro), 3축 묶음(EuroVector3). 네임스페이스 MyMath
   Network/
