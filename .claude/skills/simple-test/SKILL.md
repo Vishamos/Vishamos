@@ -23,6 +23,6 @@ dotnet build Assembly-CSharp.csproj -nologo -v q -clp:ErrorsOnly
      - 복사본의 아무 `<Compile Include="Assets\…" />` 줄 다음에 새 파일마다 `<Compile Include="Assets\<경로, 역슬래시>" />` 줄을 더한다.
      - `dotnet build Assembly-CSharp.simpletest.csproj -nologo -v q -clp:ErrorsOnly`로 빌드하고, 판정은 위와 같다.
      - 끝나면 복사본을 지운다.
-  3. 커밋에 필요한 짝 `.meta`(`vishamos-git`)가 없을 때만 멈춘다. 그때는 구현·확인을 모두 끝낸 상태로 "커밋 대기: `.meta` 생성(사용자가 에디터에 포커스)"이라고 보고하고, 커밋할 파일 목록과 메시지 초안을 함께 넘긴다. 사용자가 포커스하면 메인 스레드가 `.meta`를 확인하고 그대로 커밋한다(developer를 다시 부르지 않음).
+  3. 커밋에 필요한 짝 `.meta`(`vishamos-git`)가 없으면 먼저 Unity MCP `refresh_unity`를 부르고 `.meta`가 생겼는지 확인한다(플레이 중에는 부르지 않음). MCP가 꺼져 있거나 플레이 중이거나 그래도 생기지 않을 때만 멈춘다. 그때는 구현·확인을 모두 끝낸 상태로 "커밋 대기: `.meta` 생성(사용자가 에디터에 포커스)"이라고 보고하고, 커밋할 파일 목록과 메시지 초안을 함께 넘긴다. 사용자가 포커스하면 메인 스레드가 `.meta`를 확인하고 그대로 커밋한다(developer를 다시 부르지 않음).
 - `.csproj`나 `dotnet`이 없으면 우회하지 않고 중단 보고한다(`setup-check`).
 - 컴파일만 본다. 실행 동작(씬, 인스펙터 연결, 트래킹 수신)은 사용자가 확인할 것으로 보고에 적는다.
