@@ -3,18 +3,10 @@ using System.Collections.Generic;
 using Newtonsoft.Json.Linq;
 using UnityEngine;
 
-// 컨트롤러 키 space·space_pose로 공간(배경)을 켜고 끄고, 캐릭터 위치를 공간 기준점에 맞춘다. 명세 09 s2∼s9·s11·s15·s16, 01 §3.6r·3.6u.
+// 컨트롤러 키 space·space_pose로 공간(배경)을 켜고 끄고, 캐릭터 위치를 공간 기준점에 맞춘다. 명세 09 s5∼s9·s11·s15·s16, 01 §3.6r·3.6u.
 // 배치: 씬에 하나. 방송 화면에 아무것도 띄우지 않는다(안전 규칙 1).
 public class SpaceManager : SingletonMonoBehaviour<SpaceManager>
 {
-    [Serializable]
-    private class SpaceEntry
-    {
-        public string id;
-        [Tooltip("공간 루트 오브젝트. 비우면 투명 공간(아무것도 켜지 않음)")]
-        public GameObject root;
-    }
-
     private struct Pose
     {
         public float x, y, z, yaw;
@@ -22,8 +14,8 @@ public class SpaceManager : SingletonMonoBehaviour<SpaceManager>
         public JObject ToJson() => new JObject { ["x"] = x, ["y"] = y, ["z"] = z, ["yaw"] = yaw };
     }
 
-    [Tooltip("컨트롤러가 고를 수 있는 공간. id가 비거나 겹치는 항목은 목록에서 빠진다")]
-    [SerializeField] private SpaceEntry[] spaces = new SpaceEntry[0];
+    [Tooltip("컨트롤러가 고를 수 있는 공간. 빈 칸과 id가 비거나 겹치는 항목은 목록에서 빠진다")]
+    [SerializeField] private SpacePreset[] presets = new SpacePreset[0];
     [Tooltip("처음 켤 공간 id. 저장된 마지막 공간이 있으면 그것이 먼저. 비면 목록 첫 항목")]
     [SerializeField] private string startSpace;
     [Tooltip("공간 루트에 SpaceRoot·characterPoint가 없을 때 쓰는 캐릭터 기준점(SpaceManager/CharacterPoint)")]
@@ -32,13 +24,14 @@ public class SpaceManager : SingletonMonoBehaviour<SpaceManager>
     private bool initialized;
     private int current = -1;
     private Pose currentPose;
+    private GameObject currentInstance;
 
     protected override void OnStart()
     {
         Init();
     }
 
-    // 목록의 공간을 모두 끄고 시작 공간만 켠다(s5). 캐릭터 생성이 먼저 와도 쓸 수 있게 처음 부를 때 한 번만 한다
+    // 시작 공간만 만든다(s5). 캐릭터 생성이 먼저 와도 쓸 수 있게 처음 부를 때 한 번만 한다
     private void Init()
     {
         if (initialized)
@@ -46,24 +39,11 @@ public class SpaceManager : SingletonMonoBehaviour<SpaceManager>
         initialized = true;
 
         var skipped = new List<string>();
-        var assets = new List<string>();
-        for (int i = 0; i < spaces.Length; i++)
-        {
-            GameObject root = spaces[i] != null ? spaces[i].root : null;
-            if (root && !root.scene.IsValid())
-            {
-                assets.Add(spaces[i].id);
-                continue;
-            }
+        for (int i = 0; i < presets.Length; i++)
             if (!IsValid(i))
-                skipped.Add(spaces[i] != null ? spaces[i].id : null);
-            if (root)
-                root.SetActive(false);
-        }
-        if (assets.Count > 0)
-            Debug.LogWarning($"[공간] 루트가 씬 오브젝트가 아닌 항목을 목록에서 뺍니다: {string.Join(", ", assets)}. 씬의 SpaceManager 아래 오브젝트를 넣으세요.");
+                skipped.Add(presets[i] ? presets[i].Id : null);
         if (skipped.Count > 0)
-            Debug.LogWarning($"[공간] id가 비었거나 겹친 항목을 목록에서 뺍니다: {string.Join(", ", skipped.ConvertAll(s => string.IsNullOrEmpty(s) ? "(빈 id)" : s))}. 인스펙터 spaces의 id를 고치세요.");
+            Debug.LogWarning($"[공간] 빈 칸이거나 id가 비었거나 겹친 항목을 목록에서 뺍니다: {string.Join(", ", skipped.ConvertAll(s => string.IsNullOrEmpty(s) ? "(빈 id)" : s))}. 인스펙터 presets를 고치세요.");
 
         int index = -1;
         string saved = FileIOManager.LastSpace;
@@ -83,7 +63,7 @@ public class SpaceManager : SingletonMonoBehaviour<SpaceManager>
             index = FirstValid();
         if (index < 0)
         {
-            Debug.LogWarning("[공간] 사용할 수 있는 공간이 목록에 없습니다. 인스펙터 spaces에 id를 넣으세요.");
+            Debug.LogWarning("[공간] 사용할 수 있는 공간이 목록에 없습니다. 인스펙터 presets에 SpacePreset을 넣으세요.");
             return;
         }
         Activate(index);
@@ -91,39 +71,50 @@ public class SpaceManager : SingletonMonoBehaviour<SpaceManager>
 
     private bool IsValid(int i)
     {
-        SpaceEntry e = spaces[i];
-        if (e == null || string.IsNullOrEmpty(e.id) || (e.root && !e.root.scene.IsValid()))
+        SpacePreset e = presets[i];
+        if (!e || string.IsNullOrEmpty(e.Id))
             return false;
         for (int k = 0; k < i; k++)
-            if (spaces[k] != null && spaces[k].id == e.id)
+            if (presets[k] && presets[k].Id == e.Id)
                 return false;
         return true;
     }
 
     private int IndexOf(string id)
     {
-        for (int i = 0; i < spaces.Length; i++)
-            if (IsValid(i) && spaces[i].id == id)
+        for (int i = 0; i < presets.Length; i++)
+            if (IsValid(i) && presets[i].Id == id)
                 return i;
         return -1;
     }
 
     private int FirstValid()
     {
-        for (int i = 0; i < spaces.Length; i++)
+        for (int i = 0; i < presets.Length; i++)
             if (IsValid(i))
                 return i;
         return -1;
     }
 
+    // 명세 09 s6: 지금 공간을 끄고 없앤 뒤 새 프리팹을 자식으로 만든다(Destroy는 프레임 끝이라 먼저 끈다)
     private void Activate(int index)
     {
-        if (current >= 0 && spaces[current].root)
-            spaces[current].root.SetActive(false);
+        if (currentInstance)
+        {
+            currentInstance.SetActive(false);
+            Destroy(currentInstance);
+            currentInstance = null;
+        }
         current = index;
-        if (spaces[current].root)
-            spaces[current].root.SetActive(true);
-        currentPose = LoadPose(spaces[current].id);
+        SpacePreset preset = presets[current];
+        if (preset.Prefab)
+        {
+            SpaceRoot sr = preset.Prefab.GetComponent<SpaceRoot>();
+            if (sr)
+                sr.WarnFaces(preset.Id);
+            currentInstance = Instantiate(preset.Prefab, transform, false);
+        }
+        currentPose = LoadPose(preset.Id);
     }
 
     // 저장값이 없으면 0, 형식이 틀리면 그 공간 값만 버리고 warn(s15)
@@ -162,9 +153,9 @@ public class SpaceManager : SingletonMonoBehaviour<SpaceManager>
     // 지금 공간의 캐릭터 기준점. 없으면 null(호출하는 쪽이 옛 spawnPoint를 쓴다)
     private Transform CurrentPoint()
     {
-        if (current >= 0 && spaces[current].root)
+        if (currentInstance)
         {
-            SpaceRoot sr = spaces[current].root.GetComponent<SpaceRoot>();
+            SpaceRoot sr = currentInstance.GetComponent<SpaceRoot>();
             if (sr && sr.CharacterPoint)
                 return sr.CharacterPoint;
         }
@@ -210,17 +201,27 @@ public class SpaceManager : SingletonMonoBehaviour<SpaceManager>
         if (current < 0 || !TryParsePose(value, out Pose pose))
             return false;
         currentPose = pose;
-        FileIOManager.SetSpacePose(spaces[current].id, pose.ToJson());
+        FileIOManager.SetSpacePose(presets[current].Id, pose.ToJson());
         CharacterManager.PlaceCurrent();
         return true;
     }
 
+    // 명세 09 s11: 만들지 않은 공간도 프리팹 에셋의 SpaceRoot에서 면 id를 읽는다
     private JObject BuildSpaceList()
     {
         var list = new JArray();
-        for (int i = 0; i < spaces.Length; i++)
-            if (IsValid(i))
-                list.Add(new JObject { ["id"] = spaces[i].id });
+        for (int i = 0; i < presets.Length; i++)
+        {
+            if (!IsValid(i))
+                continue;
+            var faces = new JArray();
+            GameObject prefab = presets[i].Prefab;
+            SpaceRoot sr = prefab ? prefab.GetComponent<SpaceRoot>() : null;
+            if (sr)
+                foreach (SpaceRoot.Face face in sr.UsableFaces())
+                    faces.Add(face.Id);
+            list.Add(new JObject { ["id"] = presets[i].Id, ["faces"] = faces });
+        }
         return new JObject { ["spaces"] = list };
     }
 
@@ -256,7 +257,7 @@ public class SpaceManager : SingletonMonoBehaviour<SpaceManager>
             if (!Instance)
                 return null;
             Instance.Init();
-            return Instance.current >= 0 ? (JToken)Instance.spaces[Instance.current].id : null;
+            return Instance.current >= 0 ? (JToken)Instance.presets[Instance.current].Id : null;
         }, order: SocketManager.SpaceConfigOrder);
         SocketManager.RegisterConfigKey("space_pose", value =>
         {
