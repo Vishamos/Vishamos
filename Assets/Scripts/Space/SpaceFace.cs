@@ -331,7 +331,7 @@ public class SpaceFace
         image = baseImage;
         startupHide = false;
         failedHidden = image != null && texture == null;
-        Debug.LogWarning($"[공간] {id} 그림을 읽지 못함: {name} ({reason})");
+        SocketManager.Report("warn", $"[공간] {id} 그림을 읽지 못함: {name} ({reason})");
         Refresh();
         onReverted?.Invoke(this);
     }
