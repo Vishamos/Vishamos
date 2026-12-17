@@ -1,7 +1,7 @@
 using UnityEngine;
 
-// 충전된 동안 검지 방향으로 빔을 쏜다. 명세 10 w59∼w65. 배치: 무기 프리팹, WeaponFunctions의 기능3 칸에 연결
-// 방송 화면: 충전된 상태에서 누르는 동안 빔이 나온다. 없애려면 떼거나 무기를 바꾼다
+// 충전된 상태에서 누르면 검지 방향으로 빔을 한 번 쏜다. 명세 10 w59∼w65. 배치: 무기 프리팹, WeaponFunctions의 기능3 칸에 연결
+// 방송 화면: 누를 때마다 빔이 duration 동안 나왔다가 저절로 사라진다
 [DefaultExecutionOrder(100)] // 손뼈를 움직이는 LateUpdate(HumanoidCharacter 등)보다 뒤
 public class WeaponChargeBeam : WeaponFunction
 {
@@ -9,15 +9,21 @@ public class WeaponChargeBeam : WeaponFunction
     [SerializeField] private WeaponChargeEffect charge;
     [Tooltip("빔 전체를 담은 자식 오브젝트. 파란 축(Z)이 빔이 나가는 방향. 실행하면 손에서 떼어 손끝에 맞춘다")]
     [SerializeField] private Transform beamRoot;
-    [Tooltip("누르는 동안만 켤 빔 오브젝트(beamRoot의 자식). 길이와 굵기는 Line Renderer에서 정한다")]
+    [Tooltip("쏠 때 잠깐 켤 빔 오브젝트(beamRoot의 자식). 길이와 처음 굵기는 Line Renderer에서 정한다")]
     [SerializeField] private GameObject line;
+    [Tooltip("빔이 가늘어지며 사라질 때까지의 시간(초)")]
+    [SerializeField, Min(0.01f)] private float duration = 0.15f;
     [Tooltip("쏘는 순간 한 번 퍼지는 구체(beamRoot의 자식, Looping 끔, Simulation Space World)")]
     [SerializeField] private ParticleSystem pellets;
 
     private Transform proximal;
     private Transform intermediate;
     private Transform distal;
+    private LineRenderer[] lines = new LineRenderer[0];
+    private float[] widths = new float[0];
+    private bool pending;
     private bool firing;
+    private float elapsed;
 
     private void Awake()
     {
@@ -26,6 +32,13 @@ public class WeaponChargeBeam : WeaponFunction
         // 파티클 자동 갱신은 손뼈를 움직이는 LateUpdate보다 먼저라, 손 아래에 두면 구체가 트래킹 전 방향으로 나간다. 왼손 반전(w33)도 함께 피한다
         beamRoot.SetParent(null, false);
         beamRoot.localScale = Vector3.one;
+        if (line)
+        {
+            lines = line.GetComponentsInChildren<LineRenderer>(true);
+            widths = new float[lines.Length];
+            for (int i = 0; i < lines.Length; i++)
+                widths[i] = lines[i].widthMultiplier;
+        }
         HideAll();
         FindFinger();
     }
@@ -45,12 +58,44 @@ public class WeaponChargeBeam : WeaponFunction
             Debug.LogWarning("[무기] 모델에 검지 뼈가 없어 빔을 쏘지 않습니다. 모델의 Humanoid 설정에서 검지 뼈 3개를 연결하세요.", this);
     }
 
+    // 손뼈가 아직 트래킹 전 자세일 수 있어 LateUpdate에서 쏜다
     public override void Enter()
     {
-        if (!beamRoot || !proximal || !intermediate || !distal || !charge || !charge.Charged)
+        if (beamRoot && proximal && intermediate && distal && charge && charge.Charged)
+            pending = true;
+    }
+
+    public override void Exit()
+    {
+    }
+
+    private void LateUpdate()
+    {
+        if (pending)
+        {
+            pending = false;
+            Shoot();
             return;
+        }
+        if (!firing)
+            return;
+        elapsed += Time.deltaTime;
+        if (elapsed >= duration)
+        {
+            firing = false;
+            if (line)
+                line.SetActive(false);
+            return;
+        }
+        SetWidth(1f - elapsed / duration);
+    }
+
+    private void Shoot()
+    {
         firing = true;
+        elapsed = 0f;
         Place();
+        SetWidth(1f);
         if (line)
             line.SetActive(true);
         if (pellets)
@@ -60,24 +105,10 @@ public class WeaponChargeBeam : WeaponFunction
         }
     }
 
-    // 이미 퍼진 구체는 그대로 날아가 사라지게 둔다
-    public override void Exit()
+    private void SetWidth(float ratio)
     {
-        firing = false;
-        if (line)
-            line.SetActive(false);
-    }
-
-    private void LateUpdate()
-    {
-        if (!firing)
-            return;
-        if (!charge.Charged) // 쏘는 중에 폭발시켰으면 끝낸다
-        {
-            Exit();
-            return;
-        }
-        Place();
+        for (int i = 0; i < lines.Length; i++)
+            lines[i].widthMultiplier = widths[i] * ratio;
     }
 
     private void Place()
@@ -89,6 +120,7 @@ public class WeaponChargeBeam : WeaponFunction
 
     private void HideAll()
     {
+        pending = false;
         firing = false;
         if (line)
             line.SetActive(false);
