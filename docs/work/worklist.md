@@ -3,17 +3,17 @@
 ## 현재 진행 (갱신: 2026-12-17)
 - 진행 중: 없음
 - 마지막 완료: Char-68 `DarkFlame` 레이저 빔 단발(이 줄을 고친 커밋)
-- 대기: 서브모듈 참조 갱신(`b05377c`) ← 사용자 답(서브모듈은 커밋·push됨. `M_Doom.mat` 텍스처 교체 포함)
-- 대기: Face 기록을 컨트롤러로 켜기(04 §1b 마지막 행 `face_record`), `frame_stats`·`face_record` 컨트롤러 이슈 올리기 ← 사용자 답
+- 대기: 없음
 - 다음: Net-10 → Char-69 → 명세 12 점검
 
 ## 영역
-Net(연결), Data(수신 데이터), Char(캐릭터 적용, 테스트 구현), Space(공간), Doc(문서), Fix(명세 밖 버그), QA(검증 도구) / 다음 번호: Net-11, Data-9, Char-70, Space-2, Doc-10, Fix-14, QA-2
+Net(연결), Data(수신 데이터), Char(캐릭터 적용, 테스트 구현), Space(공간), Doc(문서), Fix(명세 밖 버그), QA(검증 도구) / 다음 번호: Net-11, Data-10, Char-70, Space-2, Doc-10, Fix-14, QA-2
 
 ## Data. 수신 데이터
+- [ ] Data-9 [P2] Face 기록을 컨트롤러로 켜고 끄기 `face_record` — 기획: 없음(사용자 요청) / 명세: 04 §1b-12 (보류 대기: 04 §1b-10)
 
 ## Net. 연결
-- [ ] Net-10 [P1] 프레임 통계 `frame_stats`(평균 FPS·가장 느린 프레임), 규약 문서 갱신 — 기획: 없음(사용자 요청) / 명세: 01 §3.6aa / 이슈: Vishamos-#24
+- [ ] Net-10 [P1] 프레임 통계 `frame_stats`(평균 FPS·가장 느린 프레임), 규약 문서 갱신 — 기획: 없음(사용자 요청) / 명세: 01 §3.6aa / 이슈: Vishamos-#24, VishasController-#28
 
 ## Char. 캐릭터 적용
 - [ ] Char-69 [P1] 팔꿈치·팔뚝이 몸에 파묻히지 않게 팔꿈치 돌리기 — 기획: 없음(사용자 요청) / 명세: 02 m37d / 이슈: Vishamos-#24
