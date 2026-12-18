@@ -51,6 +51,22 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SpaceRoot
   characterPoint: {fileID: 3892355669536389917}
+  faces:
+  - face: 1
+    target: {fileID: 7037014552643884387}
+    imageMaterial: {fileID: 2100000, guid: 00f77342dc3f3e44cb8200d187a19138, type: 2}
+  - face: 2
+    target: {fileID: 9147848380615515396}
+    imageMaterial: {fileID: 2100000, guid: 00f77342dc3f3e44cb8200d187a19138, type: 2}
+  - face: 3
+    target: {fileID: 5793586477991456308}
+    imageMaterial: {fileID: 2100000, guid: 00f77342dc3f3e44cb8200d187a19138, type: 2}
+  - face: 4
+    target: {fileID: 744089074022151378}
+    imageMaterial: {fileID: 2100000, guid: 00f77342dc3f3e44cb8200d187a19138, type: 2}
+  - face: 0
+    target: {fileID: 2371453931709146749}
+    imageMaterial: {fileID: 2100000, guid: 00f77342dc3f3e44cb8200d187a19138, type: 2}
 --- !u!1 &2256452358876518259
 GameObject:
   m_ObjectHideFlags: 0
