@@ -103,3 +103,4 @@
 | §1a f1∼f15 면 그림(`SpaceFace`·`SpaceFaceSet`·`SpaceImageStore`) | 구현. 명세 밖 가정: 면 값 안의 모르는 키는 무시, `back` 면이 없는 공간의 맞춤은 카메라 원평면까지, 링크 파일은 거부, 그림 목록은 메인 스레드에서 읽음(느린 공유폴더면 그 순간 멈춤) | Space-3 `0682d97`, `247fb94` |
 | f10a 면 초기화, f13 총 픽셀 상한 | 구현 | Space-4 `53950ef` |
 | f3 면을 enum으로 고르기 | 구현(기존 프리팹의 면 선택은 다시 해야 함) | 명세 밖 수정 |
+| §1b o1∼o11 배치 오브젝트(`SpaceObjectPreset`·`SpaceObjectImage`·`SpaceObjectSet`) | 구현. 명세 밖 가정: 회전은 ±1e6 밖만 거부하고 −180∼180으로 감아 저장, uid는 `o1`, `o2`…이며 지운 번호를 다시 쓸 수 있음, `SpaceObjectImage.target`은 프리팹 루트가 아닌 자식이어야 함, 그림 읽기는 `SpaceFace`와 같은 코드를 복사함 | Space-5 `b065ed3` |
