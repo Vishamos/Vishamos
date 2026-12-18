@@ -35,7 +35,7 @@
 |---|---|---|---|
 | f1 | 면은 5개: 뒷면·바닥·천장·왼쪽·오른쪽. 면마다 따로 켜고 끄고, 그림을 바꾸고, 좌표와 크기를 조정한다. 모두 컨트롤러에서 한다 | 확정(대화) | 2026-12-17 "5면 전부 교체 가능하게", "천장 바닥, 양 옆을 끄고 뒷배경만", "각 배경 좌표도 이동" |
 | f2 | 처음에는 뒷면만 쓴다. 이름 붙인 면 조합(프리셋) 저장은 만들지 않는다 | 확정(대화) | 2026-12-17 "일단은 뒷면만 넣고" |
-| f3 | 구성: `SpaceRoot`에 `faces` = 항목 `{면 id, Renderer, imageMaterial(Material)}`를 더한다. 면 id는 `back`·`floor`·`ceiling`·`left`·`right`이고 left·right는 화면에서 본 방향이다(`Room`의 `LeftWall`·`RightWall`과 같음). Renderer는 지금 있는 Plane(원래 면)이다. `Renderer`나 `imageMaterial`이 비었거나 면 id가 앞 항목과 겹친 항목은 없는 것으로 보고, 그 공간을 만들 때 Unity 로그 warn 한 줄. 쓸 수 있는 항목이 없는 공간(투명 공간 포함)은 면 수정 기능이 없다(s11a) | AI 제안 | 2026-12-17 승인. 프리팹의 면을 다시 만들지 않고 목록만 채우면 됨 |
+| f3 | 구성: `SpaceRoot`에 `faces` = 항목 `{면, Renderer, imageMaterial(Material)}`를 더한다. 면은 인스펙터에서 enum(`Back`·`Floor`·`Ceiling`·`Left`·`Right`)으로 고르고, 컨트롤러·저장에는 면 id `back`·`floor`·`ceiling`·`left`·`right`로 나간다. left·right는 left·right는 화면에서 본 방향이다(`Room`의 `LeftWall`·`RightWall`과 같음). Renderer는 지금 있는 Plane(원래 면)이다. `Renderer`나 `imageMaterial`이 비었거나 면 id가 앞 항목과 겹친 항목은 없는 것으로 보고, 그 공간을 만들 때 Unity 로그 warn 한 줄. 쓸 수 있는 항목이 없는 공간(투명 공간 포함)은 면 수정 기능이 없다(s11a) | AI 제안 | 2026-12-17 승인. 프리팹의 면을 다시 만들지 않고 목록만 채우면 됨. enum 선택은 2026-12-18 사용자 "목록은 enum으로"(문자열 입력 실수로 면이 모두 빠짐) |
 | f4 | 표시: 그림이 있으면 원래 면을 끄고, 코드가 만든 Quad를 원래 면 위치 + 조정 좌표에 둔다. 그림이 없으면(`null`) 원래 면을 프리팹 그대로 보이고 좌표·크기·반복은 쓰지 않는다. Quad 방향은 면 id로 정한다(공간 루트 로컬). 앞면: back +Z, floor +Y, ceiling −Y, left −X, right +X. 그림 위쪽: back·left·right는 +Y, floor는 −Z(뒷면 쪽), ceiling은 +Z(카메라 쪽). 좌우가 뒤집히지 않게 한다 | AI 제안 | 2026-12-17 승인. Plane은 면마다 로컬 축이 달라 그림이 돌아감 |
 | f5 | 재질: 면마다 `imageMaterial`을 복제해 텍스처(`_BaseMap`)와 반복만 바꾼다. URP Unlit·Lit 어느 쪽이든 넣을 수 있고 코드는 구분하지 않는다. 권장 기본은 Unlit(Opaque). Lit을 넣으면 씬 조명과 그림자를 받는다. 비어 있으면 f3대로 그 면은 수정할 수 없다. 그림의 투명한 부분은 투명하게 나오지 않는다 | AI 제안 | 2026-12-17 승인. 2026-12-17 사용자 "그냥 lit도 상관없지 않나요?". 지금 조명으로는 Lit이면 면마다 밝기가 다름(오른쪽 면은 직사광을 받지 않음). 반투명은 s4 보류 |
 | f6 | 크기: `size` = 그림 한 장의 가로(미터). 세로는 그림 비율을 따른다. 기본 10 | AI 제안 | 2026-12-17 승인. 크기는 사용자가 직접 조정(2026-12-17). 값 하나면 그림을 바꿔도 찌그러지지 않음 |
@@ -79,3 +79,4 @@
 | s2a·s5·s6·s11·s11a·f3 `SpacePreset`, 프리팹 생성·삭제, `spaces.get` `faces`, `SpaceRoot` 면 목록 | 구현. 명세 밖 가정: 5개 밖의 면 id도 빈 항목처럼 거름, 면의 Renderer 필드 이름은 `target` | Space-2 `578f94f` |
 | §1a f1∼f15 면 그림(`SpaceFace`·`SpaceFaceSet`·`SpaceImageStore`) | 구현. 명세 밖 가정: 면 값 안의 모르는 키는 무시, `back` 면이 없는 공간의 맞춤은 카메라 원평면까지, 링크 파일은 거부, 그림 목록은 메인 스레드에서 읽음(느린 공유폴더면 그 순간 멈춤) | Space-3 `0682d97`, `247fb94` |
 | f10a 면 초기화, f13 총 픽셀 상한 | 구현 | Space-4 `53950ef` |
+| f3 면을 enum으로 고르기 | 구현(기존 프리팹의 면 선택은 다시 해야 함) | 명세 밖 수정 |

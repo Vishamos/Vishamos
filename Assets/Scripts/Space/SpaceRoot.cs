@@ -5,27 +5,32 @@ using UnityEngine;
 // 명세 09 f3: 그림을 바꿀 수 있는 면 목록. 공간 밖 씬 오브젝트를 참조하지 않는다(s2a).
 public class SpaceRoot : MonoBehaviour
 {
-    // 명세 09 s11·f3: 컨트롤러에 보내는 면 순서
+    // 명세 09 f3: left·right는 화면에서 본 방향
+    public enum EFace { Back, Floor, Ceiling, Left, Right }
+
+    // 명세 09 s11·f3: 컨트롤러에 보내는 면 id와 순서. EFace 순서와 같다
     public static readonly string[] FaceIds = { "back", "floor", "ceiling", "left", "right" };
 
     [System.Serializable]
     public class Face
     {
-        [Tooltip("back, floor, ceiling, left, right 중 하나(left·right는 화면에서 본 방향)")]
-        [SerializeField] private string id;
+        [Tooltip("어느 면인지(Left·Right는 화면에서 본 방향)")]
+        [SerializeField] private EFace face;
         [Tooltip("그 면의 Plane")]
         [SerializeField] private Renderer target;
         [Tooltip("그림을 입힐 때 쓰는 머티리얼")]
         [SerializeField] private Material imageMaterial;
 
-        public string Id => id;
+        private bool KnownFace => (int)face >= 0 && (int)face < FaceIds.Length;
+
+        public string Id => KnownFace ? FaceIds[(int)face] : null;
         public Renderer Target => target;
         public Material ImageMaterial => imageMaterial;
-        public bool IsValid => System.Array.IndexOf(FaceIds, id) >= 0 && target && imageMaterial;
+        public bool IsValid => KnownFace && target && imageMaterial;
     }
 
     [SerializeField] private Transform characterPoint;
-    [Tooltip("그림을 바꿀 수 있는 면. 비우면 이 공간은 면 수정이 없다. 면 id가 겹치거나 Renderer·imageMaterial이 빈 항목은 빠진다")]
+    [Tooltip("그림을 바꿀 수 있는 면. 비우면 이 공간은 면 수정이 없다. 면이 겹치거나 Renderer·imageMaterial이 빈 항목은 빠진다")]
     [SerializeField] private Face[] faces = new Face[0];
 
     public Transform CharacterPoint => characterPoint;
@@ -51,7 +56,7 @@ public class SpaceRoot : MonoBehaviour
         foreach (Face face in faces)
             if (face == null || !face.IsValid || !seen.Add(face.Id))
             {
-                Debug.LogWarning($"[공간] {spaceId}: 면 목록에 비었거나 id가 겹친 항목이 있어 뺍니다. 프리팹 SpaceRoot의 faces를 고치세요.");
+                Debug.LogWarning($"[공간] {spaceId}: 면 목록에 비었거나 면이 겹친 항목이 있어 뺍니다. 프리팹 SpaceRoot의 faces를 고치세요.");
                 return;
             }
     }
