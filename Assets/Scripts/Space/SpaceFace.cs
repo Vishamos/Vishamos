@@ -151,7 +151,7 @@ public class SpaceFace
         return true;
     }
 
-    private static bool TryRange(JToken t, float min, float max, out float value)
+    public static bool TryRange(JToken t, float min, float max, out float value)
     {
         value = 0f;
         if (t is not JValue jv || !(jv.Value is long || jv.Value is int || jv.Value is double || jv.Value is float || jv.Value is decimal))

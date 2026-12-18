@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using Newtonsoft.Json.Linq;
 using UnityEngine;
 
-// 컨트롤러 키 space·space_pose로 공간(배경)을 켜고 끄고, 캐릭터 위치를 공간 기준점에 맞춘다. 명세 09 s5∼s9·s11·s15·s16·f10·f12a, 01 §3.6r·3.6u.
+// 컨트롤러 키 space·space_pose로 공간(배경)을 켜고 끄고, 캐릭터 위치를 공간 기준점에 맞춘다. 명세 09 s5∼s9·s11·s15·s16·f10·f12a·o1∼o11, 01 §3.6r·3.6u.
 // 배치: 씬에 하나. 방송 화면에 아무것도 띄우지 않는다(안전 규칙 1).
 public class SpaceManager : SingletonMonoBehaviour<SpaceManager>
 {
@@ -21,11 +21,17 @@ public class SpaceManager : SingletonMonoBehaviour<SpaceManager>
     [Tooltip("공간 루트에 SpaceRoot·characterPoint가 없을 때 쓰는 캐릭터 기준점(SpaceManager/CharacterPoint)")]
     [SerializeField] private Transform defaultCharacterPoint;
 
+    [Tooltip("공간에 배치할 수 있는 오브젝트. 모든 공간이 함께 쓴다. 빈 칸·빈 프리팹·id가 비거나 겹치는 항목은 목록에서 빠진다")]
+    [SerializeField] private SpaceObjectPreset[] objectPresets = new SpaceObjectPreset[0];
+    [Tooltip("공간 하나에 배치할 수 있는 오브젝트 수의 상한")]
+    [SerializeField] private int maxObjectsPerSpace = 32;
+
     private bool initialized;
     private int current = -1;
     private Pose currentPose;
     private GameObject currentInstance;
     private SpaceFaceSet faces;
+    private SpaceObjectSet objects;
 
     protected override void OnStart()
     {
@@ -45,6 +51,13 @@ public class SpaceManager : SingletonMonoBehaviour<SpaceManager>
                 skipped.Add(presets[i] ? presets[i].Id : null);
         if (skipped.Count > 0)
             Debug.LogWarning($"[공간] 빈 칸이거나 id가 비었거나 겹친 항목을 목록에서 뺍니다: {string.Join(", ", skipped.ConvertAll(s => string.IsNullOrEmpty(s) ? "(빈 id)" : s))}. 인스펙터 presets를 고치세요.");
+
+        var skippedObjects = new List<string>();
+        for (int i = 0; i < objectPresets.Length; i++)
+            if (!IsObjectValid(i))
+                skippedObjects.Add(objectPresets[i] ? objectPresets[i].Id : null);
+        if (skippedObjects.Count > 0)
+            Debug.LogWarning($"[공간] 빈 칸이거나 프리팹·id가 비었거나 겹친 오브젝트를 목록에서 뺍니다: {string.Join(", ", skippedObjects.ConvertAll(s => string.IsNullOrEmpty(s) ? "(빈 id)" : s))}. 인스펙터 objectPresets를 고치세요.");
 
         int index = -1;
         string saved = FileIOManager.LastSpace;
@@ -81,6 +94,25 @@ public class SpaceManager : SingletonMonoBehaviour<SpaceManager>
         return true;
     }
 
+    private bool IsObjectValid(int i)
+    {
+        SpaceObjectPreset e = objectPresets[i];
+        if (!e || !e.Prefab || string.IsNullOrEmpty(e.Id))
+            return false;
+        for (int k = 0; k < i; k++)
+            if (objectPresets[k] && objectPresets[k].Id == e.Id)
+                return false;
+        return true;
+    }
+
+    private SpaceObjectPreset FindObjectPreset(string id)
+    {
+        for (int i = 0; i < objectPresets.Length; i++)
+            if (IsObjectValid(i) && objectPresets[i].Id == id)
+                return objectPresets[i];
+        return null;
+    }
+
     private int IndexOf(string id)
     {
         for (int i = 0; i < presets.Length; i++)
@@ -102,6 +134,8 @@ public class SpaceManager : SingletonMonoBehaviour<SpaceManager>
     {
         faces?.Dispose();
         faces = null;
+        objects?.Dispose();
+        objects = null;
         if (currentInstance)
         {
             currentInstance.SetActive(false);
@@ -119,6 +153,7 @@ public class SpaceManager : SingletonMonoBehaviour<SpaceManager>
             SpaceRoot instanceRoot = currentInstance.GetComponent<SpaceRoot>();
             if (instanceRoot && instanceRoot.UsableFaces().Count > 0)
                 faces = new SpaceFaceSet(preset.Id, instanceRoot);
+            objects = new SpaceObjectSet(preset.Id, currentInstance.transform, FindObjectPreset, maxObjectsPerSpace);
         }
         currentPose = LoadPose(preset.Id);
     }
@@ -205,6 +240,8 @@ public class SpaceManager : SingletonMonoBehaviour<SpaceManager>
     {
         faces?.Dispose();
         faces = null;
+        objects?.Dispose();
+        objects = null;
     }
 
     private bool TrySetPose(JToken value)
@@ -237,6 +274,16 @@ public class SpaceManager : SingletonMonoBehaviour<SpaceManager>
         return new JObject { ["spaces"] = list };
     }
 
+    // 명세 09 o5: image = 그림을 받는 오브젝트인지
+    private JObject BuildObjectList()
+    {
+        var list = new JArray();
+        for (int i = 0; i < objectPresets.Length; i++)
+            if (IsObjectValid(i))
+                list.Add(new JObject { ["id"] = objectPresets[i].Id, ["image"] = SpaceObjectSet.CanImage(objectPresets[i]) });
+        return new JObject { ["objects"] = list };
+    }
+
     // 명세 09 f9: 요청마다 폴더를 다시 읽는다
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
     private static void RegisterImageListHandler()
@@ -245,6 +292,20 @@ public class SpaceManager : SingletonMonoBehaviour<SpaceManager>
         {
             if (Instance)
                 SocketManager.SendToController("space_images.get", new JObject { ["images"] = new JArray(SpaceImageStore.ListImages()) });
+            return true;
+        });
+    }
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+    private static void RegisterObjectListHandler()
+    {
+        SocketManager.RegisterMessageHandler("space_objects.get", 41, _ =>
+        {
+            if (Instance)
+            {
+                Instance.Init();
+                SocketManager.SendToController("space_objects.get", Instance.BuildObjectList());
+            }
             return true;
         });
     }
@@ -304,6 +365,27 @@ public class SpaceManager : SingletonMonoBehaviour<SpaceManager>
             string faceId = SocketManager.AsString(value);
             return faceId != null && Instance.faces != null && Instance.faces.TryFit(faceId) ? SocketManager.EConfigResult.Applied : SocketManager.EConfigResult.Invalid;
         }, order: SocketManager.SpaceFaceFitConfigOrder);
+        SocketManager.RegisterConfigKey("space_object_add", value =>
+        {
+            if (!Instance)
+                return CharacterManager.NoManager(nameof(SpaceManager), "space_object_add");
+            Instance.Init();
+            string presetId = SocketManager.AsString(value);
+            return presetId != null && Instance.objects != null && Instance.objects.TryAdd(presetId) ? SocketManager.EConfigResult.Applied : SocketManager.EConfigResult.Invalid;
+        }, order: SocketManager.SpaceObjectAddConfigOrder);
+        SocketManager.RegisterConfigKey("space_objects", value =>
+        {
+            if (!Instance)
+                return CharacterManager.NoManager(nameof(SpaceManager), "space_objects");
+            Instance.Init();
+            return Instance.objects != null && Instance.objects.TryApply(value) ? SocketManager.EConfigResult.Applied : SocketManager.EConfigResult.Invalid;
+        }, () =>
+        {
+            if (!Instance)
+                return null;
+            Instance.Init();
+            return Instance.objects?.ToJson();
+        }, order: SocketManager.SpaceObjectsConfigOrder);
         SocketManager.RegisterConfigKey("space_pose", value =>
         {
             if (!Instance)

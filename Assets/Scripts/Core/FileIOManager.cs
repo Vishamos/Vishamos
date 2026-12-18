@@ -152,6 +152,12 @@ public class FileIOManager : SingletonMonoBehaviour<FileIOManager>
     public static void SetSpaceFaces(string spaceId, JObject faces) =>
         EnsureObject(EnsureObject(extra, "Spaces"), spaceId)["faces"] = faces;
 
+    public static JToken GetSpaceObjects(string spaceId) =>
+        extra["Spaces"] is JObject all && all[spaceId] is JObject entry ? entry["objects"] : null;
+
+    public static void SetSpaceObjects(string spaceId, JObject objects) =>
+        EnsureObject(EnsureObject(extra, "Spaces"), spaceId)["objects"] = objects;
+
     // 명세 09 f8a: 비면 null(기본 폴더). PC별 경로라 로그·컨트롤러에 내보내지 않는다
     public static string SpaceImageFolder =>
         extra["SpaceImageFolder"] is JValue { Type: JTokenType.String } v && !string.IsNullOrWhiteSpace((string)v) ? ((string)v).Trim() : null;
