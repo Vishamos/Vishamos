@@ -365,6 +365,13 @@ public class SpaceManager : SingletonMonoBehaviour<SpaceManager>
             string faceId = SocketManager.AsString(value);
             return faceId != null && Instance.faces != null && Instance.faces.TryFit(faceId) ? SocketManager.EConfigResult.Applied : SocketManager.EConfigResult.Invalid;
         }, order: SocketManager.SpaceFaceFitConfigOrder);
+        SocketManager.RegisterConfigKey("space_objects_set", value =>
+        {
+            if (!Instance)
+                return CharacterManager.NoManager(nameof(SpaceManager), "space_objects_set");
+            Instance.Init();
+            return Instance.objects != null && Instance.objects.TrySet(value) ? SocketManager.EConfigResult.Applied : SocketManager.EConfigResult.Invalid;
+        }, order: SocketManager.SpaceObjectsSetConfigOrder);
         SocketManager.RegisterConfigKey("space_object_add", value =>
         {
             if (!Instance)

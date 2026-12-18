@@ -228,6 +228,62 @@ public class SpaceObjectSet
         return true;
     }
 
+    private static bool IsValidUid(string uid)
+    {
+        if (string.IsNullOrEmpty(uid) || uid.Length > 32)
+            return false;
+        foreach (char c in uid)
+            if (!(c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c >= '0' && c <= '9' || c == '_' || c == '-'))
+                return false;
+        return true;
+    }
+
+    // 명세 09 o13·o13a: 전체를 검사한 뒤 바꾼다. uid·preset이 같은 배치는 다시 만들지 않는다
+    public bool TrySet(JToken value)
+    {
+        if (value is not JObject o || o.Count > max)
+            return false;
+        var parsed = new List<(string uid, SpaceObjectPreset preset, Values values)>();
+        foreach (JProperty p in o.Properties())
+        {
+            if (!IsValidUid(p.Name) || p.Value is not JObject entry
+                || entry["preset"] is not JValue { Type: JTokenType.String } pv)
+                return false;
+            SpaceObjectPreset preset = findPreset((string)pv);
+            if (!preset || !TryParse(entry, out Values v))
+                return false;
+            if (!(v.hasOn && v.hasImage && v.hasX && v.hasY && v.hasZ && v.hasRx && v.hasRy && v.hasRz && v.hasSize))
+                return false;
+            if (v.image != null && !CanImage(preset))
+                return false;
+            parsed.Add((p.Name, preset, v));
+        }
+
+        for (int i = items.Count - 1; i >= 0; i--)
+        {
+            Item old = items[i];
+            bool keep = false;
+            foreach (var e in parsed)
+                if (e.uid == old.uid && e.preset.Id == old.preset)
+                {
+                    keep = true;
+                    break;
+                }
+            if (!keep)
+            {
+                items.RemoveAt(i);
+                UnityEngine.Object.Destroy(old.go);
+            }
+        }
+        foreach (var e in parsed)
+        {
+            Item it = FindItem(e.uid) ?? Create(e.uid, e.preset);
+            Apply(it, e.values);
+        }
+        Persist();
+        return true;
+    }
+
     // 하나라도 틀리면 아무것도 바꾸지 않는다(명세 09 o7)
     public bool TryApply(JToken value)
     {
