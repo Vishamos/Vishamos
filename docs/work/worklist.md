@@ -1,13 +1,14 @@
 # 작업 목록
 
-## 현재 진행 (갱신: 2026-12-18)
-- 진행 중: 없음
-- 마지막 완료: Space-6 `320975e`
-- 대기: push 뒤 Vishamos-#35에 완료 댓글(`320975e`)과 `확인필요`
-- 다음: 이슈 #24 사용자 댓글 qa 판정
+## 현재 진행 (갱신: 2026-12-20)
+- 진행 중: Char-70 셰이더 명암 유지 모드 (Developer)
+- 마지막 완료: 그림 오브젝트 에셋 `abdb379`
+- qa: #24 판정 완료(2026-12-20). 팔 IK는 기본 `direction3D`로 비교해 무효, `planar` 재비교 필요
+- 대기: 명세 05 §7(#34) 초안 사용자 승인 → Char-71로 나눔
+- 다음: Char-70 → (§7 승인 뒤) Char-71
 
 ## 영역
-Net(연결), Data(수신 데이터), Char(캐릭터 적용, 테스트 구현), Space(공간), Doc(문서), Fix(명세 밖 버그), QA(검증 도구) / 다음 번호: Net-11, Data-10, Char-70, Space-7, Doc-10, Fix-14, QA-2
+Net(연결), Data(수신 데이터), Char(캐릭터 적용, 테스트 구현), Space(공간), Doc(문서), Fix(명세 밖 버그), QA(검증 도구) / 다음 번호: Net-11, Data-10, Char-71, Space-7, Doc-10, Fix-15, QA-2
 
 ## Data. 수신 데이터
 - [ ] Data-9 [P2] Face 기록을 컨트롤러로 켜고 끄기 `face_record` — 기획: 없음(사용자 요청) / 명세: 04 §1b-12 (보류 대기: 04 §1b-10)
@@ -17,9 +18,10 @@ Net(연결), Data(수신 데이터), Char(캐릭터 적용, 테스트 구현), S
 ## Space. 공간
 
 ## Char. 캐릭터 적용
+- [ ] Char-70 [P1] 툰 셰이더 색 맵 명암 유지 모드 `_SlotBaseN` — 기획: 없음(Blender 제안) / 명세: 05 §6 6f∼6h / 이슈: Vishamos-#32
 - [ ] Char-2 [P1] 표정 입 마무리: uLipSync 마이크 세팅·입 블렌딩 결정 — 기획: 없음(사용자 요청) / 이슈: Vishamos-#6 (보류: 녹음 데이터·입모양 블렌드셰이프 준비 뒤, 04 §1b-11)
 
 ## Fix. 명세 밖 버그
+- [ ] Fix-14 [P2] 연결 직후 `[설정] space 값이 잘못됨` 경고: `space` 거부 때 Unity 로그 warn에 받은 id를 남기고 원인 확인(가설: 컨트롤러에 저장된 예전 id, 빈 값, 다른 Vishamos에서 고른 공간) — 기획: 없음(사용자 보고 2026-12-18) / 명세: 09 s9
 
 ## 올린 이슈
-- VishasController-#33: 공간 배치 오브젝트 화면(space_objects.get·space_object_add·space_objects)

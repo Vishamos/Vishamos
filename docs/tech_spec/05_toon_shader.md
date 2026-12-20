@@ -59,6 +59,7 @@
 | 배경을 어둡게 | 가장자리에 림라이트 | 4a |
 | `Silhouette` / `Normal` 머티리얼 바꿔 끼우기 | `Silhouette`는 바깥 윤곽에만 림, 눈두덩·입꼬리에는 없음. `Normal`은 지금과 같음. 카메라를 당겨도 `Silhouette` 림 굵기가 비슷 | 4c∼4e |
 | Frame Debugger | 캐릭터 머티리얼이 SRP Batcher로 묶임 | 1b |
+| 슬롯 하나를 모드 1, `_SlotBaseN`에 바탕색을 넣고 슬롯 색을 바꾸기 | 그 영역의 무늬·줄이 새 색의 밝고 어두운 판으로 남음. 모드 0이면 지금처럼 한 색 | 6f∼6h |
 | 플레이 중 Body·Face 수신 | 60fps 유지 | 2026-11-25 |
 
 ## 6. 색 맵 (명세 11)
@@ -70,6 +71,22 @@
 | 6c | 색 맵 UV는 `_BaseMap`과 같은 UV·Tiling/Offset을 쓴다. 텍스처 임포트(사용자): sRGB 끔, 압축은 채널 경계가 번지지 않게(필요하면 압축 없음) | 해석 | 2026-12-09 승인. 색 맵이 바탕 텍스처와 같은 UV 배치로 그려진다고 봄 |
 | 6d | 외곽선 패스 색(`_OutlineColor`)에는 색 맵을 쓰지 않는다. SRP Batcher 호환 유지(1b) | AI 제안 | 2026-12-09 승인. k5에서 외곽선은 캐릭터 전체 한 색 |
 | 6e | 칠하기를 끈 슬롯(색을 받지 않음)은 `_BaseMap` 그림이 그대로 나오고, 켠 슬롯만 색 맵 영역을 슬롯 색으로 칠한다. 켜짐/꺼짐은 슬롯 색 알파(1 켜짐, 0 꺼짐)로 나타낸다. 사용자는 `_BaseMap`에 원래 그림을 넣는다(칠할 영역을 흰색으로 만든 바탕 그림은 따로 두지 않는다) | 확정(대화) | 2026-12-09 사용자 "Base는 색상 칠하기 off일 때, Mask는 칠할 영역". 알파로 나타내는 방식은 AI 제안(2026-12-09 승인) |
+| 6f | 명암 유지 모드: 슬롯마다 `_SlotBase0`∼`_SlotBase7`(Color, 기본 (1, 1, 1, 0)). rgb = `_BaseMap`에 그려진 그 슬롯 영역의 바탕색(사용자가 머티리얼에 넣음), 알파 = 모드(0 바꾸기 = 6b 그대로, 1 명암 유지). 기본값이면 지금 머티리얼·색 맵이 그대로 보인다 | 확정(대화) | 2026-12-20 "#32 적용". 형태는 Vishamos-#32(Blender 제안) |
+| 6g | 명암 유지 계산: `목표색 = _SlotColorN.rgb × clamp(L(원래 바탕색) / max(L(_SlotBaseN.rgb), 0.0001), 0, _SlotShadeRatioMax)`, 그 뒤 6b와 같은 `lerp(바탕색, 목표색, 채널 값 × _SlotColorN.a)`. `L`은 URP `Luminance()`(선형 색 공간 값). 원래 바탕색은 슬롯을 적용하기 전 `_BaseMap` × `_BaseColor`라서 겹친 슬롯 순서와 무관하다. 그려 둔 어두운 줄은 새 색의 어두운 판, 밝은 곳은 밝은 판이 된다 | 확정(대화) | 2026-12-20 "#32 적용"(Vishamos-#32 식). 원래 바탕색 기준·`Luminance` 함수는 AI 제안 |
+| 6h | `_SlotShadeRatioMax`(Float, 기본 2, 1∼4): 밝기 비율 상한. 바탕색이 아주 어두운 슬롯(예: 검은 장갑)은 작은 칠 얼룩이 크게 부풀므로 모드 0을 권한다. 6f·6h 속성은 `UnityPerMaterial`에 둔다(1b). 컨트롤러 규약(명세 11 k20)과 `CharacterColor`는 바뀌지 않는다(`_SlotBaseN`은 건드리지 않음) | AI 제안 | Vishamos-#32 "상한은 Vishamos가 정함". 상수는 머티리얼 조절 값 + 기본값 |
+
+## 7. 금속 하이라이트 (초안, 승인 전)
+
+| # | 내용 | 구분 | 근거 |
+|---|---|---|---|
+| 7a | 금속 반응을 더한다: 금속 부분에 빛·시선을 따라 움직이는 단계형 하이라이트 | 확정(대화) | 2026-12-20 "#34 추가합시다". Vishamos-#34(Blender 제안), #32 다음 순서 |
+| 7b | 속성 `_MetalRoughMap`(2D, 기본 `black` = 금속 0 → 지금과 같음). R = metallic, G = roughness. UV는 `_BaseMap`과 같음(6c). 임포트(사용자): sRGB 끔 | AI 제안 | Vishamos-#34 맵 형식(Doom 의상 맵이 이미 있음) |
+| 7c | 하이라이트: 메인 라이트 Blinn-Phong `h = pow(saturate(N·H), 지수)`, `지수 = lerp(_SpecPowerSmooth, _SpecPowerRough, roughness)`. 단계로 끊는다 `smoothstep(_SpecThreshold - _SpecSoftness, _SpecThreshold + _SpecSoftness, h)`(2a 명암처럼). 밝은 쪽(2a)에서만 나온다 | AI 제안 | 툰 느낌 유지(2단계 명암과 같은 방식) |
+| 7d | 하이라이트 색 = 메인 라이트 색 × 색 맵을 적용한 바탕색 × `_SpecStrength` × metallic. 그래서 천(metallic 0)에는 없고, 색을 바꾼 금속은 새 색으로 빛난다. 금속 부분 확산색은 `1 - metallic × _MetalDiffuseDarken`만큼 어둡게 한다 | AI 제안 | Vishamos-#34 "metallic이 하이라이트를 바탕색으로 물들이고 확산을 조금 어둡게" |
+| 7e | 순서: 색 맵(§6) → 명암(§2) + 하이라이트 → 림(§4). 외곽선 패스에는 쓰지 않는다 | AI 제안 | Vishamos-#34 "색 맵 뒤, 림 전" |
+| 7f | 기본값: `_SpecPowerSmooth` 128(1∼512), `_SpecPowerRough` 8(1∼128), `_SpecThreshold` 0.5(0∼1), `_SpecSoftness` 0.05(0∼0.5), `_SpecStrength` 1(0∼4), `_MetalDiffuseDarken` 0.3(0∼1). 모두 머티리얼 조절 값, `UnityPerMaterial`에 둔다(1b) | AI 제안 | 상수는 조절 값 + 기본값. 화면 보며 사용자가 맞춤 |
+| 7g | 맵이 없는 머티리얼도 같은 계산을 한다(키워드 분기 없음). 캐릭터 하나라 텍스처 1회·`pow` 1회 비용은 작다 | AI 제안 | 60fps, 머티리얼 설정 단순 |
+| 7h | 반사 프로브·SH 반사(금속에 주변을 비춤) | 보류 | Vishamos-#34 "선택". 재개: 7a∼7g를 화면에서 본 뒤 사용자가 원할 때 |
 
 ---
 
