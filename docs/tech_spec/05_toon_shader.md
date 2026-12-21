@@ -137,3 +137,4 @@ Blender 쪽이 의상마다 내보내는 설정 파일을 읽어 `Vishamos/Toon`
 | 6f∼6h 명암 유지 모드 | 구현 (에디터 컴파일 오류 없음 2026-12-20) | Char-70 `4025e18` |
 | 7a∼7h 금속 하이라이트·반사 | 구현 | Char-71 `73db993` |
 | 8a∼8f 몸 숨김 마스크 | 구현. 뒤 3개 패스는 URP 기본 include 대신 같은 값을 내는 자체 패스(법선 맵·알파 테스트·LOD 크로스페이드 분기는 이 셰이더에서 안 쓰여 뺌), 마스크 샘플러는 `sampler_BaseMap` 재사용 | Char-72 `ddf5224` |
+| 9a∼9l 머티리얼 설정 JSON 적용 도구 | 구현(컴파일 확인, 실행 미확인). `Assets/Editor/MaterialJsonApplier.cs`, 메뉴 `Assets/Vishamos/Apply Material JSON`(선택에 .json 없으면 비활성). 파싱은 Newtonsoft(`metal` 자유 키). `rgb`·`keepShade` 중 하나만 있으면 없는 쪽은 그대로 | Char-74 `ccb8e47` |
