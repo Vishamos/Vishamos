@@ -3,7 +3,7 @@
 - 작성: 2026-11-26
 - 상태: **승인** (2026-12-08 일괄 승인)
 - 근거: 2026-11-25 대화(URP 기반 툰), 명세 04 2c(`_BaseMap` Tiling/Offset 유지, 눈은 URP Unlit), 2026-11-26 대화(직접 작성, 2단계, 메시 뒤집기 외곽선, 림라이트), 2026-11-30 대화(실루엣 림)
-- 범위: 캐릭터 몸 머티리얼용 셰이더 하나(색 맵 §6 포함, 2026-12-09). 눈은 URP Unlit 그대로. 배경·다른 물체는 범위 밖.
+- 범위: 캐릭터 몸 머티리얼용 셰이더 하나(색 맵 §6 포함, 2026-12-09, 머티리얼 설정 JSON 적용 도구 §9, 2026-12-21). 눈은 URP Unlit 그대로. 배경·다른 물체는 범위 밖.
 
 항목 구분: `확정(사용자 답변)` 대화로 정한 것 / `AI 제안` 근거가 없는 것(승인 필요)
 
@@ -103,6 +103,25 @@
 | 8d | 키워드 분기 없이 늘 마스크를 읽는다(7g와 같음) | 확정(대화) | 2026-12-21 사용자 "권장대로". 캐릭터 하나라 텍스처 1회 비용은 작고, 키워드면 패스 5개의 변형이 두 배 |
 | 8e | 다섯 패스 모두에서 버린다: `ForwardToon`, `Outline`(§3), `ShadowCaster`, `DepthOnly`, `DepthNormals`(1c). 뒤의 세 패스는 지금 URP 기본 파일을 그대로 쓰므로 조각 셰이더를 직접 두어 마스크로 버린 뒤 URP 기본과 같은 값을 낸다(정점 처리·그림자 바이어스는 URP 기본과 같게) | AI 제안 | Vishamos-#37. Outline에서 빠지면 구멍 둘레에 선이 남고, 깊이에서 빠지면 실루엣 림(4d)과 그림자가 구멍을 무시함. 2026-12-21 사용자 "권장대로" |
 | 8f | 확인: `_HideMaskOn` 1인 머티리얼에 마스크를 넣으면 흰 부분의 몸이 사라지고, 그 자리에 외곽선 고리·그림자·실루엣 림이 남지 않는다. `_HideMaskOn` 0이거나 마스크가 `black`이면 지금과 같다 | AI 제안 | 8b·8e |
+
+## 9. 머티리얼 설정 JSON과 적용 도구
+
+Blender 쪽이 의상마다 내보내는 설정 파일을 읽어 `Vishamos/Toon` 머티리얼과 텍스처 임포트 설정을 맞추는 에디터 도구. 형식의 기준은 이 절이고, Blender 쪽은 이 절을 참조해 파일을 쓴다.
+
+| # | 내용 | 구분 | 근거 |
+|---|---|---|---|
+| 9a | 의상마다 `<의상>.material.json` 하나. FBX·텍스처와 같은 폴더(`Assets/Imports/…`)에 둔다. Blender 쪽이 쓰고 Vishamos는 읽기만 한다 | 확정(대화) | 2026-12-21 Vishamos-#38(Blender 제안) 수용, 사용자 "권장대로" |
+| 9b | 도구는 사용자가 직접 실행한다: JSON 에셋을 고르고 Project 창 우클릭 메뉴 `Vishamos/Apply Material JSON`(여럿 고르면 각각). `AssetPostprocessor`로 자동 실행하지 않는다(Unity에서 조정한 값을 다시 임포트할 때마다 덮지 않게). 새로 내보낸 뒤 다시 실행하는 것이 갱신 방법이다 | 확정(대화) | 2026-12-21 #38 제안, 사용자 "권장대로" |
+| 9c | 머티리얼: JSON의 `material` 이름으로 JSON과 같은 폴더의 `<material>.mat`을 찾고, 없으면 셰이더 `Vishamos/Toon`으로 만든다. 있는데 셰이더가 `Vishamos/Toon`이 아니면 바꾸지 않고 Unity 로그 error 한 줄 뒤 그 JSON은 건너뛴다 | 확정(대화) | 2026-12-21 사용자 "없으면 만드시구요" |
+| 9d | JSON에 없는 속성·칸은 건드리지 않는다(빈 칸·빠진 키 = 그대로 둠) | 확정(대화) | #38 제안, 사용자 "권장대로" |
+| 9e | 형식(`version` 1):<br>`{"version":1, "material":"M_Doom", "textures":{"base":"Doom_Base.png", "colorMask0":"…", "colorMask1":"…", "metalRough":"…", "hideMask":"…"}, "slotBase":[{"slot":0, "rgb":[r,g,b], "keepShade":1}, …], "metal":{"_SpecPowerSmooth":128, …}}`<br>`textures`의 값은 JSON 폴더 기준 상대 경로. 모든 키는 `version`·`material` 말고 생략 가능 | AI 제안 | 2026-12-21 승인. #38 제안 형식을 따름 |
+| 9f | 텍스처 → 속성: `base` → `_BaseMap`, `colorMask0`·`colorMask1` → `_ColorMask0`·`_ColorMask1`, `metalRough` → `_MetalRoughMap`. `hideMask`는 머티리얼에 넣지 않고 임포트 설정만 한다(마스크는 몸 머티리얼에 코드가 넣음, 8a·08 c6e) | AI 제안 | 2026-12-21 승인. 8a. 의상 머티리얼에 넣으면 의상이 잘림 |
+| 9g | 임포트 설정은 역할로 정한다(JSON에 sRGB 칸을 두지 않음): `base`는 sRGB 켬, 나머지 넷은 sRGB 끔(6c·7b·8b). `colorMask0`·`colorMask1`은 압축 없음(6c 채널 경계). 그 밖의 설정(압축 등)은 건드리지 않는다. 바뀐 텍스처만 다시 임포트한다 | AI 제안 | 2026-12-21 승인. 역할마다 sRGB가 하나로 정해져 있어 칸을 두면 어긋날 여지만 생김(#38은 sRGB 칸을 제안) |
+| 9h | `slotBase`: `slot` 0∼7 → `_SlotBase<slot>`. `rgb`는 sRGB 0∼255 정수(머티리얼 인스펙터에 보이는 값과 같음), `keepShade`는 0/1 → 알파(6f). 목록에 없는 슬롯은 그대로 둔다(9d) | AI 제안 | 2026-12-21 승인. 6f. #38은 0∼255와 0∼1 중 하나를 제안 |
+| 9i | `metal`: 키는 셰이더 속성 이름 그대로, 7장의 Float 속성(`_SpecPowerSmooth`·`_SpecPowerRough`·`_SpecThreshold`·`_SpecSoftness`·`_SpecStrength`·`_MetalDiffuseDarken`·`_ReflStrength`)만 받는다. 셰이더 Range 밖이면 잘라 넣고 warn | AI 제안 | 2026-12-21 승인. #38 |
+| 9j | 실패: JSON을 못 읽음, `version`이 1이 아님, `material`이 없음 → error 한 줄, 그 JSON은 아무것도 바꾸지 않는다. 텍스처 파일이 없음, `slot` 범위 밖, 모르는 `metal` 키 → warn 한 줄, 그 칸만 건너뛰고 나머지는 적용한다. 로그 머리 `[머티리얼]`, 파일 이름까지만 적는다 | AI 제안 | 2026-12-21 승인. 일부만 틀린 파일로 나머지까지 막지 않음 |
+| 9k | 끝나면 JSON마다 Unity 로그 한 줄: 머티리얼 이름, 새로 만들었는지, 넣은 텍스처 수·슬롯 수·metal 값 수, 다시 임포트한 텍스처 수. 에디터 전용이라 방송 화면·빌드에는 아무것도 없다 | AI 제안 | 2026-12-21 승인 |
+| 9l | 확인: Doom 폴더에 9e 형식 JSON을 두고 실행하면 `M_Doom`의 텍스처·슬롯 바탕색이 JSON대로 바뀌고 색 맵·금속 맵의 sRGB가 꺼진다. 같은 JSON을 다시 실행하면 다시 임포트하는 텍스처는 0개다 | AI 제안 | 2026-12-21 승인 |
 
 ---
 
