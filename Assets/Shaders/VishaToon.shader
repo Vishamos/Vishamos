@@ -56,6 +56,10 @@ Shader "Vishamos/Toon"
         _SpecStrength ("Spec Strength", Range(0, 4)) = 1
         _MetalDiffuseDarken ("Metal Diffuse Darken", Range(0, 1)) = 0.3
         _ReflStrength ("Reflection Strength", Range(0, 2)) = 0.5
+
+        [Header(Hide Mask)]
+        [NoScaleOffset] _HideMask ("Hide Mask (R > 0.5 = hidden, sRGB off)", 2D) = "black" {}
+        [Toggle] _HideMaskOn ("Hide Mask On", Float) = 0
     }
 
     SubShader
@@ -110,6 +114,7 @@ Shader "Vishamos/Toon"
             half _SpecStrength;
             half _MetalDiffuseDarken;
             half _ReflStrength;
+            half _HideMaskOn;
         CBUFFER_END
 
         TEXTURE2D(_BaseMap);
@@ -117,6 +122,14 @@ Shader "Vishamos/Toon"
         TEXTURE2D(_ColorMask0);
         TEXTURE2D(_ColorMask1);
         TEXTURE2D(_MetalRoughMap);
+        TEXTURE2D(_HideMask);
+
+        // 명세 05 §8b·8c. _HideMaskOn 1이고 마스크 R > 0.5면 버린다. 모든 패스가 같이 쓴다
+        void ClipHideMask(float2 uv)
+        {
+            half hideMask = SAMPLE_TEXTURE2D(_HideMask, sampler_BaseMap, uv).r;
+            clip((_HideMaskOn > 0.5h && hideMask > 0.5h) ? -1.0h : 1.0h);
+        }
         ENDHLSL
 
         Pass
@@ -200,6 +213,8 @@ Shader "Vishamos/Toon"
                 UNITY_SETUP_INSTANCE_ID(input);
                 UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
 
+                ClipHideMask(input.uv);
+
                 half3 normalWS = NormalizeNormalPerPixel(input.normalWS);
                 half3 viewDirWS = GetWorldSpaceNormalizeViewDir(input.positionWS);
                 half3 albedo = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uv).rgb * _BaseColor.rgb;
@@ -281,12 +296,14 @@ Shader "Vishamos/Toon"
             {
                 float4 positionOS : POSITION;
                 float3 normalOS : NORMAL;
+                float2 uv : TEXCOORD0;
                 UNITY_VERTEX_INPUT_INSTANCE_ID
             };
 
             struct Varyings
             {
                 float4 positionCS : SV_POSITION;
+                float2 uv : TEXCOORD0;
                 UNITY_VERTEX_INPUT_INSTANCE_ID
                 UNITY_VERTEX_OUTPUT_STEREO
             };
@@ -298,6 +315,7 @@ Shader "Vishamos/Toon"
                 UNITY_TRANSFER_INSTANCE_ID(input, output);
                 UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(output);
 
+                output.uv = TRANSFORM_TEX(input.uv, _BaseMap);
                 if (_OutlineWidth <= 0.0)
                 {
                     output.positionCS = float4(2.0, 2.0, 2.0, 1.0);
@@ -321,6 +339,7 @@ Shader "Vishamos/Toon"
             half4 Frag(Varyings input) : SV_Target
             {
                 UNITY_SETUP_INSTANCE_ID(input);
+                ClipHideMask(input.uv);
                 return half4(_OutlineColor.rgb, 1.0h);
             }
             ENDHLSL
@@ -343,7 +362,51 @@ Shader "Vishamos/Toon"
             #pragma multi_compile_instancing
             #pragma multi_compile_vertex _ _CASTING_PUNCTUAL_LIGHT_SHADOW
 
-            #include "Packages/com.unity.render-pipelines.universal/Shaders/ShadowCasterPass.hlsl"
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Shadows.hlsl"
+
+            // URP ShadowCasterPass.hlsl와 같은 정점 처리·바이어스. 조각에서 숨김 마스크(§8e)만 더한다
+            float3 _LightDirection;
+            float3 _LightPosition;
+
+            struct Attributes
+            {
+                float4 positionOS : POSITION;
+                float3 normalOS : NORMAL;
+                float2 uv : TEXCOORD0;
+                UNITY_VERTEX_INPUT_INSTANCE_ID
+            };
+
+            struct Varyings
+            {
+                float2 uv : TEXCOORD0;
+                float4 positionCS : SV_POSITION;
+                UNITY_VERTEX_INPUT_INSTANCE_ID
+            };
+
+            Varyings ShadowPassVertex(Attributes input)
+            {
+                Varyings output;
+                UNITY_SETUP_INSTANCE_ID(input);
+                UNITY_TRANSFER_INSTANCE_ID(input, output);
+
+                float3 positionWS = TransformObjectToWorld(input.positionOS.xyz);
+                float3 normalWS = TransformObjectToWorldNormal(input.normalOS);
+            #if _CASTING_PUNCTUAL_LIGHT_SHADOW
+                float3 lightDirectionWS = normalize(_LightPosition - positionWS);
+            #else
+                float3 lightDirectionWS = _LightDirection;
+            #endif
+                output.positionCS = ApplyShadowClamping(TransformWorldToHClip(ApplyShadowBias(positionWS, normalWS, lightDirectionWS)));
+                output.uv = TRANSFORM_TEX(input.uv, _BaseMap);
+                return output;
+            }
+
+            half4 ShadowPassFragment(Varyings input) : SV_TARGET
+            {
+                UNITY_SETUP_INSTANCE_ID(input);
+                ClipHideMask(input.uv);
+                return 0;
+            }
             ENDHLSL
         }
 
@@ -362,7 +425,41 @@ Shader "Vishamos/Toon"
             #pragma fragment DepthOnlyFragment
             #pragma multi_compile_instancing
 
-            #include "Packages/com.unity.render-pipelines.universal/Shaders/DepthOnlyPass.hlsl"
+            // URP DepthOnlyPass.hlsl와 같은 값. 조각에서 숨김 마스크(§8e)만 더한다
+            struct Attributes
+            {
+                float4 positionOS : POSITION;
+                float2 uv : TEXCOORD0;
+                UNITY_VERTEX_INPUT_INSTANCE_ID
+            };
+
+            struct Varyings
+            {
+                float2 uv : TEXCOORD0;
+                float4 positionCS : SV_POSITION;
+                UNITY_VERTEX_INPUT_INSTANCE_ID
+                UNITY_VERTEX_OUTPUT_STEREO
+            };
+
+            Varyings DepthOnlyVertex(Attributes input)
+            {
+                Varyings output = (Varyings)0;
+                UNITY_SETUP_INSTANCE_ID(input);
+                UNITY_TRANSFER_INSTANCE_ID(input, output);
+                UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(output);
+
+                output.uv = TRANSFORM_TEX(input.uv, _BaseMap);
+                output.positionCS = TransformObjectToHClip(input.positionOS.xyz);
+                return output;
+            }
+
+            half DepthOnlyFragment(Varyings input) : SV_TARGET
+            {
+                UNITY_SETUP_INSTANCE_ID(input);
+                UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
+                ClipHideMask(input.uv);
+                return input.positionCS.z;
+            }
             ENDHLSL
         }
 
@@ -381,7 +478,56 @@ Shader "Vishamos/Toon"
             #pragma multi_compile_instancing
             #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/RenderingLayers.hlsl"
 
-            #include "Packages/com.unity.render-pipelines.universal/Shaders/SimpleLitDepthNormalsPass.hlsl"
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+
+            // URP SimpleLitDepthNormalsPass.hlsl와 같은 값(법선 맵·알파 테스트 없음). 조각에서 숨김 마스크(§8e)만 더한다
+            struct Attributes
+            {
+                float4 positionOS : POSITION;
+                float3 normalOS : NORMAL;
+                float2 uv : TEXCOORD0;
+                UNITY_VERTEX_INPUT_INSTANCE_ID
+            };
+
+            struct Varyings
+            {
+                float4 positionCS : SV_POSITION;
+                float2 uv : TEXCOORD1;
+                half3 normalWS : TEXCOORD2;
+                UNITY_VERTEX_INPUT_INSTANCE_ID
+                UNITY_VERTEX_OUTPUT_STEREO
+            };
+
+            Varyings DepthNormalsVertex(Attributes input)
+            {
+                Varyings output = (Varyings)0;
+                UNITY_SETUP_INSTANCE_ID(input);
+                UNITY_TRANSFER_INSTANCE_ID(input, output);
+                UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(output);
+
+                output.uv = TRANSFORM_TEX(input.uv, _BaseMap);
+                output.positionCS = TransformObjectToHClip(input.positionOS.xyz);
+                output.normalWS = half3(NormalizeNormalPerVertex(TransformObjectToWorldNormal(input.normalOS)));
+                return output;
+            }
+
+            void DepthNormalsFragment(
+                Varyings input
+                , out half4 outNormalWS : SV_Target0
+            #ifdef _WRITE_RENDERING_LAYERS
+                , out uint outRenderingLayers : SV_Target1
+            #endif
+            )
+            {
+                UNITY_SETUP_INSTANCE_ID(input);
+                UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
+                ClipHideMask(input.uv);
+
+                outNormalWS = half4(NormalizeNormalPerPixel(input.normalWS), 0.0);
+            #ifdef _WRITE_RENDERING_LAYERS
+                outRenderingLayers = EncodeMeshRenderingLayer();
+            #endif
+            }
             ENDHLSL
         }
     }
