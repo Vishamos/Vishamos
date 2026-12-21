@@ -27,6 +27,8 @@
 | 2a | 루트(Animator가 있는 오브젝트)에 `HumanoidCharacter`, `FaceExpression`을 붙인다. | 확정(사용자 답변) | 현재 `InfectedUnitychan` 구성 |
 | 2b | Animator Controller는 명세 06 a3·a4대로 넣는다(Apply Root Motion 끔). 표정·자세를 덮어쓰는 스크립트(Unity-chan의 `FaceUpdate`, `AutoBlink` 등)는 붙이지 않는다. | 확정 | 코드가 매 프레임 뼈 회전·블렌드셰이프를 직접 넣음. 있으면 덮어써짐 |
 | 2c | 본 피직스 플러그인(12)을 쓰면 실행 순서를 `HumanoidCharacter` → 본 피직스 순으로 둔다(Script Execution Order). | AI 제안 | 2026-12-03 일괄 승인. 반대면 한 프레임 전 자세 기준으로 움직여 늦게 따라오거나 떨림 |
+| 2d | 프리팹은 두 종류다(08 c6). **기본 모델 프리팹**: 2a∼2c와 모델 고유 컴포넌트(08 c10)를 모두 가진다. **옷 프리팹**: 옷 메시와 뼈대만, `HumanoidCharacter`·`FaceExpression`·Avatar는 두지 않는다. 옷 쪽 컴포넌트(망토 본 피직스 등)는 의상 전용 뼈와 옷 메시만 가리킨다. 기본 모델에도 있는 뼈를 가리켜도 되는 것은 본 피직스의 뼈 참조뿐이다(08 c6c ④에서 이름으로 바꿈). 그런 컴포넌트는 옷 프리팹 루트나 의상 전용 뼈에 붙인다 | AI 제안 | 2026-12-21 Vishamos-#37. 붙일 때 옷의 중복 뼈대는 지워지므로(08 c6c ⑤) 거기를 가리키는 참조는 끊어짐 |
+| 2e | 숨김 마스크: 의상마다 몸 UV(`Body.png`와 같은 UV) 텍스처 한 장, 흰색(R > 0.5) = 숨김(05 §8). 몸 머티리얼(`M_Body`)의 `_HideMaskOn`을 켜 둔다(05 8c) | AI 제안 | 2026-12-21 Vishamos-#37. 마스크는 Blender 쪽이 잘린 몸에서 만든다 |
 
 ## 3. 블렌드셰이프
 
@@ -42,7 +44,9 @@
 | # | 내용 | 구분 | 근거 |
 |---|---|---|---|
 | 4a | 단위 미터, Apply Transform, Add Leaf Bones 끔, 블렌드셰이프(Shape Keys) 포함. 축은 Unity에서 앞이 +Z가 되게 맞춘다(1d). 첫 내보내기 때 Unity에서 축·크기를 확인하고 설정값을 이 절에 적는다. | 확인 필요 | Blender 버전마다 축 옵션 기본값이 다름. 실측으로 확정 |
-| 4b | Unity 임포트: Rig = Humanoid(Avatar 생성), Import BlendShapes 켬. | 확정 | 1a, 3a |
+| 4b | Unity 임포트: Rig = Humanoid(Avatar 생성), Import BlendShapes 켬. 기본 모델 FBX에 해당한다 | 확정 | 1a, 3a |
+| 4c | 옷 FBX: 옷 메시 + 아마추어만 내보낸다(머리·몸·눈 메시 없음). 기본 모델과 같은 아마추어에서 내보내 뼈 이름·쉬는 자세가 같다(08 c6d). 의상 전용 뼈(예: 망토 `Cloak.*`, 부모 `Chest`)는 이 FBX에 넣고, 부모는 기본 모델에 있는 뼈 이름이어야 한다(08 c6c ②) | AI 제안 | 2026-12-21 Vishamos-#37 |
+| 4d | 옷 FBX의 Unity 임포트 Rig는 Generic이나 None 어느 쪽이든 된다(Avatar 필요 없음). Animator가 생기면 붙일 때 지운다(08 c6c ⑤). 어느 쪽으로 할지는 사용자가 임포트하며 고른다 | AI 제안 | 2026-12-21. 코드는 둘 다 처리하므로 미리 정하지 않음 |
 
 ---
 
