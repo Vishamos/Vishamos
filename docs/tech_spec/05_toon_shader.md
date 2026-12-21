@@ -75,18 +75,23 @@
 | 6g | 명암 유지 계산: `목표색 = _SlotColorN.rgb × clamp(L(원래 바탕색) / max(L(_SlotBaseN.rgb), 0.0001), 0, _SlotShadeRatioMax)`, 그 뒤 6b와 같은 `lerp(바탕색, 목표색, 채널 값 × _SlotColorN.a)`. `L`은 URP `Luminance()`(선형 색 공간 값). 원래 바탕색은 슬롯을 적용하기 전 `_BaseMap` × `_BaseColor`라서 겹친 슬롯 순서와 무관하다. 그려 둔 어두운 줄은 새 색의 어두운 판, 밝은 곳은 밝은 판이 된다 | 확정(대화) | 2026-12-20 "#32 적용"(Vishamos-#32 식). 원래 바탕색 기준·`Luminance` 함수는 AI 제안 |
 | 6h | `_SlotShadeRatioMax`(Float, 기본 2, 1∼4): 밝기 비율 상한. 바탕색이 아주 어두운 슬롯(예: 검은 장갑)은 작은 칠 얼룩이 크게 부풀므로 모드 0을 권한다. 6f·6h 속성은 `UnityPerMaterial`에 둔다(1b). 컨트롤러 규약(명세 11 k20)과 `CharacterColor`는 바뀌지 않는다(`_SlotBaseN`은 건드리지 않음) | AI 제안 | Vishamos-#32 "상한은 Vishamos가 정함". 상수는 머티리얼 조절 값 + 기본값 |
 
-## 7. 금속 하이라이트 (초안, 승인 전)
+## 7. 금속 하이라이트·반사
 
 | # | 내용 | 구분 | 근거 |
 |---|---|---|---|
 | 7a | 금속 반응을 더한다: 금속 부분에 빛·시선을 따라 움직이는 단계형 하이라이트 | 확정(대화) | 2026-12-20 "#34 추가합시다". Vishamos-#34(Blender 제안), #32 다음 순서 |
-| 7b | 속성 `_MetalRoughMap`(2D, 기본 `black` = 금속 0 → 지금과 같음). R = metallic, G = roughness. UV는 `_BaseMap`과 같음(6c). 임포트(사용자): sRGB 끔 | AI 제안 | Vishamos-#34 맵 형식(Doom 의상 맵이 이미 있음) |
-| 7c | 하이라이트: 메인 라이트 Blinn-Phong `h = pow(saturate(N·H), 지수)`, `지수 = lerp(_SpecPowerSmooth, _SpecPowerRough, roughness)`. 단계로 끊는다 `smoothstep(_SpecThreshold - _SpecSoftness, _SpecThreshold + _SpecSoftness, h)`(2a 명암처럼). 밝은 쪽(2a)에서만 나온다 | AI 제안 | 툰 느낌 유지(2단계 명암과 같은 방식) |
-| 7d | 하이라이트 색 = 메인 라이트 색 × 색 맵을 적용한 바탕색 × `_SpecStrength` × metallic. 그래서 천(metallic 0)에는 없고, 색을 바꾼 금속은 새 색으로 빛난다. 금속 부분 확산색은 `1 - metallic × _MetalDiffuseDarken`만큼 어둡게 한다 | AI 제안 | Vishamos-#34 "metallic이 하이라이트를 바탕색으로 물들이고 확산을 조금 어둡게" |
-| 7e | 순서: 색 맵(§6) → 명암(§2) + 하이라이트 → 림(§4). 외곽선 패스에는 쓰지 않는다 | AI 제안 | Vishamos-#34 "색 맵 뒤, 림 전" |
-| 7f | 기본값: `_SpecPowerSmooth` 128(1∼512), `_SpecPowerRough` 8(1∼128), `_SpecThreshold` 0.5(0∼1), `_SpecSoftness` 0.05(0∼0.5), `_SpecStrength` 1(0∼4), `_MetalDiffuseDarken` 0.3(0∼1). 모두 머티리얼 조절 값, `UnityPerMaterial`에 둔다(1b) | AI 제안 | 상수는 조절 값 + 기본값. 화면 보며 사용자가 맞춤 |
-| 7g | 맵이 없는 머티리얼도 같은 계산을 한다(키워드 분기 없음). 캐릭터 하나라 텍스처 1회·`pow` 1회 비용은 작다 | AI 제안 | 60fps, 머티리얼 설정 단순 |
-| 7h | 반사 프로브·SH 반사(금속에 주변을 비춤) | 보류 | Vishamos-#34 "선택". 재개: 7a∼7g를 화면에서 본 뒤 사용자가 원할 때 |
+| 7b | 속성 `_MetalRoughMap`(2D, 기본 `black` = 금속 0 → 지금과 같음). R = metallic, G = roughness. UV는 `_BaseMap`과 같음(6c). 임포트(사용자): sRGB 끔 | AI 제안 | Vishamos-#34 맵 형식(Doom 의상 맵이 이미 있음). 2026-12-21 승인 |
+| 7c | 하이라이트: 메인 라이트 Blinn-Phong `h = pow(saturate(N·H), 지수)`, `지수 = lerp(_SpecPowerSmooth, _SpecPowerRough, roughness)`. 단계로 끊는다 `smoothstep(_SpecThreshold - _SpecSoftness, _SpecThreshold + _SpecSoftness, h)`(2a 명암처럼). 밝은 쪽(2a)에서만 나온다 | AI 제안 | 툰 느낌 유지(2단계 명암과 같은 방식). 2026-12-21 승인 |
+| 7d | 하이라이트 색 = 메인 라이트 색 × 색 맵을 적용한 바탕색 × `_SpecStrength` × metallic. 그래서 천(metallic 0)에는 없고, 색을 바꾼 금속은 새 색으로 빛난다. 금속 부분 확산색은 `1 - metallic × _MetalDiffuseDarken`만큼 어둡게 한다 | AI 제안 | Vishamos-#34 "metallic이 하이라이트를 바탕색으로 물들이고 확산을 조금 어둡게". 2026-12-21 승인 |
+| 7e | 순서: 색 맵(§6) → 명암(§2) + 하이라이트 → 림(§4). 외곽선 패스에는 쓰지 않는다 | AI 제안 | Vishamos-#34 "색 맵 뒤, 림 전". 2026-12-21 승인 |
+| 7f | 기본값: `_SpecPowerSmooth` 128(1∼512), `_SpecPowerRough` 8(1∼128), `_SpecThreshold` 0.5(0∼1), `_SpecSoftness` 0.05(0∼0.5), `_SpecStrength` 1(0∼4), `_MetalDiffuseDarken` 0.3(0∼1). 모두 머티리얼 조절 값, `UnityPerMaterial`에 둔다(1b) | AI 제안 | 상수는 조절 값 + 기본값. 화면 보며 사용자가 맞춤. 2026-12-21 승인 |
+| 7g | 맵이 없는 머티리얼도 같은 계산을 한다(키워드 분기 없음). 캐릭터 하나라 텍스처 1회·`pow` 1회 비용은 작다 | AI 제안 | 60fps, 머티리얼 설정 단순. 2026-12-21 승인 |
+| 7h | 반사를 더한다: 금속에 주변(반사 프로브 또는 환경 반사)이 비친다 | 확정(대화) | 2026-12-21 "적용하면 좋겠습니다". Vishamos-#34 "선택" 항목 |
+| 7h-1 | 반사 소스: 반사 방향(`reflect(-V, N)`)과 roughness로 URP `GlossyEnvironmentReflection`을 부른다(거칠수록 흐림, occlusion 1). 근처 반사 프로브가 없으면 Lighting의 환경 반사(지금은 기본 하늘)를 쓴다. 공간 프리팹에 반사 프로브를 두는 것은 선택이며 사용자 에디터 작업 | AI 제안 | 프로브 없이도 동작. 2026-12-21 승인 |
+| 7h-2 | 반사 색 = 반사색 × 색 맵을 적용한 바탕색 × metallic × `_ReflStrength`. 명암(2a) 밝은 쪽·어두운 쪽 모두 더한다. 순서는 7e의 하이라이트와 같은 자리(림 전), 외곽선 패스에는 쓰지 않는다. 기존 SH 주변광(`_AmbientStrength`)은 그대로 둔다 | AI 제안 | 7d와 같은 물들임. 2026-12-21 승인 |
+| 7h-3 | 기본값: `_ReflStrength` 0.5(0∼2), 머티리얼 조절 값, `UnityPerMaterial`(1b). 0이면 반사 없음 | AI 제안 | 툰 명암 위에서 겉돌 수 있어 약하게 시작. 2026-12-21 승인 |
+| 7h-4 | 키워드 분기 없이 늘 계산한다(7g). 비용은 큐브맵 1회 추가 | AI 제안 | 60fps, 캐릭터 하나. 2026-12-21 승인 |
+| 7i | 반사도 단계로 끊을지(툰화). 재개: 7h를 화면에서 본 뒤 매끈해 겉돌면 | 보류 | 2026-12-21 AI 제안, 사용자 승인 |
 
 ---
 
