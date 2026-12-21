@@ -46,6 +46,16 @@ Shader "Vishamos/Toon"
         _SlotBase6 ("Slot Base 6 (RGB = Base Color, A = Keep Shade)", Color) = (1, 1, 1, 0)
         _SlotBase7 ("Slot Base 7 (RGB = Base Color, A = Keep Shade)", Color) = (1, 1, 1, 0)
         _SlotShadeRatioMax ("Slot Shade Ratio Max", Range(1, 4)) = 2
+
+        [Header(Metal)]
+        [NoScaleOffset] _MetalRoughMap ("Metal Rough Map (R = Metallic, G = Roughness, sRGB off)", 2D) = "black" {}
+        _SpecPowerSmooth ("Spec Power Smooth", Range(1, 512)) = 128
+        _SpecPowerRough ("Spec Power Rough", Range(1, 128)) = 8
+        _SpecThreshold ("Spec Threshold", Range(0, 1)) = 0.5
+        _SpecSoftness ("Spec Softness", Range(0, 0.5)) = 0.05
+        _SpecStrength ("Spec Strength", Range(0, 4)) = 1
+        _MetalDiffuseDarken ("Metal Diffuse Darken", Range(0, 1)) = 0.3
+        _ReflStrength ("Reflection Strength", Range(0, 2)) = 0.5
     }
 
     SubShader
@@ -93,12 +103,20 @@ Shader "Vishamos/Toon"
             half4 _SlotBase6;
             half4 _SlotBase7;
             half _SlotShadeRatioMax;
+            half _SpecPowerSmooth;
+            half _SpecPowerRough;
+            half _SpecThreshold;
+            half _SpecSoftness;
+            half _SpecStrength;
+            half _MetalDiffuseDarken;
+            half _ReflStrength;
         CBUFFER_END
 
         TEXTURE2D(_BaseMap);
         SAMPLER(sampler_BaseMap);
         TEXTURE2D(_ColorMask0);
         TEXTURE2D(_ColorMask1);
+        TEXTURE2D(_MetalRoughMap);
         ENDHLSL
 
         Pass
@@ -114,6 +132,8 @@ Shader "Vishamos/Toon"
             #pragma vertex Vert
             #pragma fragment Frag
             #pragma multi_compile_instancing
+            #pragma multi_compile_fragment _ _REFLECTION_PROBE_BLENDING
+            #pragma multi_compile_fragment _ _REFLECTION_PROBE_BOX_PROJECTION
 
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareDepthTexture.hlsl"
@@ -202,8 +222,24 @@ Shader "Vishamos/Toon"
                 half lit = smoothstep(_ShadeThreshold - _ShadeSoftness, _ShadeThreshold + _ShadeSoftness, halfLambert);
                 half3 shade = lerp(_ShadeColor.rgb, half3(1, 1, 1), lit);
 
-                half3 color = albedo * shade * mainLight.color;
-                color += albedo * SampleSH(normalWS) * _AmbientStrength;
+                // 명세 05 §7. R = metallic, G = roughness
+                half2 metalRough = SAMPLE_TEXTURE2D(_MetalRoughMap, sampler_BaseMap, input.uv).rg;
+                half metallic = metalRough.r;
+                half roughness = metalRough.g;
+
+                half3 diffuseAlbedo = albedo * (1.0h - metallic * _MetalDiffuseDarken);
+                half3 color = diffuseAlbedo * shade * mainLight.color;
+                color += diffuseAlbedo * SampleSH(normalWS) * _AmbientStrength;
+
+                half3 halfDir = SafeNormalize(mainLight.direction + viewDirWS);
+                half specPower = lerp(_SpecPowerSmooth, _SpecPowerRough, roughness);
+                half specBase = pow(saturate(dot(normalWS, halfDir)), specPower);
+                half specStep = smoothstep(_SpecThreshold - _SpecSoftness, _SpecThreshold + _SpecSoftness, specBase) * lit;
+                color += mainLight.color * albedo * (_SpecStrength * metallic * specStep);
+
+                half3 reflectVector = reflect(-viewDirWS, normalWS);
+                half3 reflection = GlossyEnvironmentReflection(reflectVector, input.positionWS, roughness, 1.0h, GetNormalizedScreenSpaceUV(input.positionCS));
+                color += reflection * albedo * (metallic * _ReflStrength);
 
                 half rimMask;
                 if (_RimMode > 0.5)
