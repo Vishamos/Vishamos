@@ -3,7 +3,7 @@ using Newtonsoft.Json.Linq;
 using UnityEngine;
 
 // 컨트롤러 키 eye로 눈 머티리얼의 _BaseMap 텍스처만 바꾼다(Tiling/Offset은 그대로). 명세 11 k13·k22∼k24·k26.
-// 배치: 눈 대상이 EyeGazeUvDriver와 다를 때만 모델(의상) 프리팹에 붙인다. 없으면 CharacterManager가 캐릭터를 만들 때 붙인다. 방송 화면에 아무것도 띄우지 않는다(안전 규칙 1).
+// 배치: 눈 대상이 EyeGazeUvDriver와 다를 때만 기본 모델 프리팹에 붙인다. 없으면 CharacterManager가 캐릭터를 만들 때 붙인다. 방송 화면에 아무것도 띄우지 않는다(안전 규칙 1).
 public class EyeTextureSet : MonoBehaviour
 {
     [System.Serializable]
@@ -86,7 +86,7 @@ public class EyeTextureSet : MonoBehaviour
         if (materials.Length == 0 && id != null && !warnedNoTarget)
         {
             warnedNoTarget = true;
-            Debug.LogWarning($"[눈] {name}: 눈 대상이 없어 eye를 화면에 적용하지 못함. 의상 프리팹에 EyeGazeUvDriver나 EyeTextureSet 대상을 지정하세요");
+            Debug.LogWarning($"[눈] {name}: 눈 대상이 없어 eye를 화면에 적용하지 못함. 기본 모델 프리팹에 EyeGazeUvDriver나 EyeTextureSet 대상을 지정하세요");
         }
         for (int i = 0; i < materials.Length; i++)
             if (materials[i])

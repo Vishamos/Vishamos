@@ -26,6 +26,7 @@ public class CharacterColor : MonoBehaviour
     private Slot[] slots;
     private Material[] materials; // slots와 같은 순서. 처음 바꿀 때 만든 인스턴스(k10)
     private Color[] originals; // 머티리얼마다 PropertyCount개(k11)
+    private Dictionary<Material, Material> maskInstances; // 숨김 마스크가 만든 인스턴스 → 원래 에셋(명세 08 c6e)
     private readonly List<string> colorNames = new List<string>(); // 색 항목 이름, k15 순서
     private readonly Dictionary<string, string> colorValues = new Dictionary<string, string>(); // 받은 값 그대로(k23). 없거나 null = 원래 값
     private readonly Dictionary<string, List<Vector2Int>> colorTargets = new Dictionary<string, List<Vector2Int>>(); // 이름 -> (slots 번호, 슬롯 번호)
@@ -42,17 +43,18 @@ public class CharacterColor : MonoBehaviour
         return ids;
     }
 
-    // 무기 등 나중에 붙는 오브젝트가 들어오지 않게 만들 때 한 번만 모은다(k10)
-    public static CharacterColor Attach(GameObject model, string presetId, CharacterPreset.Outfit outfit)
+    // 무기 등 나중에 붙는 오브젝트가 들어오지 않게 만들 때 한 번만 모은다(k10). 마스크 인스턴스는 원래 에셋으로 색 항목과 맞춘다(k16)
+    public static CharacterColor Attach(GameObject model, string presetId, CharacterPreset.Outfit outfit, Dictionary<Material, Material> maskInstances)
     {
         var color = model.AddComponent<CharacterColor>();
+        color.maskInstances = maskInstances;
         var list = new List<Slot>();
         foreach (Renderer renderer in model.GetComponentsInChildren<Renderer>(true))
         {
             Material[] shared = renderer.sharedMaterials;
             for (int i = 0; i < shared.Length; i++)
                 if (shared[i] && shared[i].shader && shared[i].shader.name == ToonShaderName)
-                    list.Add(new Slot { renderer = renderer, index = i, shared = shared[i] });
+                    list.Add(new Slot { renderer = renderer, index = i, shared = maskInstances.TryGetValue(shared[i], out Material asset) ? asset : shared[i] });
         }
         color.slots = list.ToArray();
         color.BuildTargets(presetId, outfit);
@@ -179,11 +181,14 @@ public class CharacterColor : MonoBehaviour
 
     private void OnDestroy()
     {
-        if (materials == null)
-            return;
-        foreach (Material material in materials)
-            if (material)
-                Destroy(material);
+        if (materials != null)
+            foreach (Material material in materials)
+                if (material)
+                    Destroy(material);
+        if (maskInstances != null)
+            foreach (Material material in maskInstances.Keys)
+                if (material)
+                    Destroy(material);
     }
 
     // null 또는 "#RRGGBB"(hasAlpha면 "#RRGGBBAA"). 알파가 없으면 1. 슬롯·그림자·외곽선 색의 알파는 셰이더가 쓰지 않는다(k12)

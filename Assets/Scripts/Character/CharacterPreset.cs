@@ -2,13 +2,15 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Serialization;
 
-// 캐릭터(체형) = 의상별 모델 프리팹 + 무기 목록 + 움직임별 모션 구성. 에디터에서 만드는 읽기 전용 정의다(명세 08 c10·c11).
+// 캐릭터(체형) = 기본 모델 프리팹 + 의상(옷 프리팹·숨김 마스크) 목록 + 무기 목록 + 움직임별 모션 구성. 에디터에서 만드는 읽기 전용 정의다(명세 08 c10·c11).
 [CreateAssetMenu(fileName = "CharacterPreset", menuName = "Vishamos/Character Preset")]
 public class CharacterPreset : ScriptableObject
 {
     [Tooltip("컨트롤러 config.set의 character 값과 똑같이 적는다(대소문자·공백 포함). 저장 키이기도 해서 바꾸면 이전 저장값을 못 씀")]
     [SerializeField] private string id;
-    [Tooltip("같은 체형의 의상(명세 08 c6). 첫 항목이 처음 의상. id나 프리팹이 빈 항목은 빠지고, 쓸 수 있는 의상이 없으면 이 프리셋도 목록에서 빠진다")]
+    [Tooltip("체형의 기본 모델 프리팹(명세 08 c10). 머리·몸·눈 메시, 뼈대, Avatar와 모델 고유 컴포넌트를 가진다. 비우면 이 프리셋은 목록에서 빠진다")]
+    [SerializeField] private GameObject model;
+    [Tooltip("같은 체형의 의상(명세 08 c6). 첫 항목이 처음 의상. id가 빈 항목은 빠지고, 쓸 수 있는 의상이 없으면 이 프리셋도 목록에서 빠진다")]
     [SerializeField] private Outfit[] outfits = new Outfit[0];
     [Tooltip("이 캐릭터가 쓰는 무기(주무기·보조무기 공용, 두 움직임 공용). 무기 번호 1 = 첫 항목, 0 = 맨손(기본 Controller, 든 것 없음). 빈 칸은 쓸 수 없는 무기")]
     [SerializeField] private WeaponData[] weapons = new WeaponData[0];
@@ -38,14 +40,18 @@ public class CharacterPreset : ScriptableObject
     {
         [Tooltip("컨트롤러 outfit 값과 똑같이 적는다. 저장값이기도 해서 바꾸면 이전 선택을 못 씀")]
         [SerializeField] private string id;
-        [SerializeField] private GameObject model;
+        [Tooltip("옷 메시와 뼈대만 담은 프리팹(명세 08 c6c, 03 2d). 비우면 기본 모델 그대로")]
+        [SerializeField] private GameObject clothes;
+        [Tooltip("옷에 가려지는 몸을 숨길 마스크(기본 모델 UV, 명세 08 c6e). _HideMaskOn을 켠 머티리얼만 숨는다. 비우면 숨기지 않음")]
+        [SerializeField] private Texture hideMask;
         [Tooltip("컨트롤러에 보이는 색 항목(명세 11 k15). 목록 순서가 보이는 순서. 같은 이름이 여럿이면 한 색으로 묶고, 이름이나 머티리얼이 빈 항목은 없는 것으로 본다")]
         [SerializeField] private ColorEntry[] colors = new ColorEntry[0];
 
         public string Id => id;
-        public GameObject Model => model;
+        public GameObject Clothes => clothes;
+        public Texture HideMask => hideMask;
         public ColorEntry[] Colors => colors;
-        public bool IsValid => !string.IsNullOrEmpty(id) && model;
+        public bool IsValid => !string.IsNullOrEmpty(id);
 
         // 쓸 수 있는 항목의 이름을 처음 나온 순서로, 중복 없이(명세 11 k15)
         public List<string> ColorNames()
@@ -62,7 +68,7 @@ public class CharacterPreset : ScriptableObject
     public class ColorEntry
     {
         [SerializeField] private string name;
-        [Tooltip("색을 바꿀 머티리얼 에셋. 의상 모델에서 이 머티리얼을 쓰는 칸이 대상(명세 11 k16)")]
+        [Tooltip("색을 바꿀 머티리얼 에셋. 기본 모델과 옷에서 이 머티리얼을 쓰는 칸이 대상(명세 11 k16)")]
         [SerializeField] private Material material;
         [Tooltip("그 머티리얼의 색 슬롯(색 맵 채널, 명세 11 k2)")]
         [Range(0, 7)]
@@ -92,11 +98,12 @@ public class CharacterPreset : ScriptableObject
     [SerializeField] private SetActionNames[] collectedSets = new SetActionNames[0];
 
     public string Id => id;
+    public GameObject Model => model;
     public Outfit[] Outfits => outfits;
     public WeaponData[] Weapons => weapons;
     public int WeaponCount => 1 + weapons.Length;
     public SetActionNames[] CollectedSets => collectedSets;
-    public bool IsValid => !string.IsNullOrEmpty(id) && FirstOutfit() != null && (Supports(ECharacterMode.tracking) || Supports(ECharacterMode.game));
+    public bool IsValid => !string.IsNullOrEmpty(id) && model && FirstOutfit() != null && (Supports(ECharacterMode.tracking) || Supports(ECharacterMode.game));
 
     // 쓸 수 있는 의상이 없으면 null
     public Outfit FirstOutfit()

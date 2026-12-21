@@ -9,11 +9,13 @@ public class CharacterManager : SingletonMonoBehaviour<CharacterManager>
 {
     private delegate bool TryParse<T>(JToken value, out T result);
 
-    [Tooltip("컨트롤러가 고를 수 있는 캐릭터. id가 비었거나 쓸 수 있는 의상·움직임이 하나도 없는 프리셋은 목록에서 빠진다(characters.get에도 안 나옴)")]
+    [Tooltip("컨트롤러가 고를 수 있는 캐릭터. id·기본 모델이 비었거나 쓸 수 있는 의상·움직임이 하나도 없는 프리셋은 목록에서 빠진다(characters.get에도 안 나옴)")]
     [SerializeField] private CharacterPreset[] presets = new CharacterPreset[0];
     [Tooltip("처음 띄울 캐릭터의 프리셋 id(컨트롤러 character 값과 같은 문자열). 저장된 마지막 캐릭터가 있으면 그것이 먼저. 비면 목록 첫 항목")]
     [SerializeField] private string startCharacter;
     [SerializeField] private Transform spawnPoint; // 캐릭터를 만들 부모이자 위치·회전. 비우면 이 오브젝트
+    [Tooltip("옷 뼈대의 Hips·Head 위치가 기본 모델과 이만큼(m) 넘게 다르면 Unity 로그 warn(명세 08 c6d)")]
+    [SerializeField] private float restPoseTolerance = 0.001f;
 
     private GameObject holder; // 꺼 둔 임시 부모. 여기서 값을 넣은 뒤 spawnPoint로 옮겨야 컴포넌트가 값을 받은 채 초기화된다(c11)
     private GameObject currentObject;
@@ -69,7 +71,7 @@ public class CharacterManager : SingletonMonoBehaviour<CharacterManager>
             index = FirstValid();
         if (index < 0)
         {
-            Debug.LogWarning("[캐릭터] 사용할 수 있는 CharacterPreset(id, 의상·움직임 하나 이상)이 목록에 없습니다.");
+            Debug.LogWarning("[캐릭터] 사용할 수 있는 CharacterPreset(id, 기본 모델, 의상·움직임 하나 이상)이 목록에 없습니다.");
             return;
         }
         Spawn(presets[index], PickOutfit(presets[index], null), PickMode(presets[index], SavedMode()));
@@ -134,7 +136,7 @@ public class CharacterManager : SingletonMonoBehaviour<CharacterManager>
         return -1;
     }
 
-    // 컴포넌트가 초기화되기 전(꺼 둔 부모 아래)에 에셋·저장값을 넣고 spawnPoint 아래로 옮겨 켠다(c3·c11)
+    // 컴포넌트가 초기화되기 전(꺼 둔 부모 아래)에 옷을 붙이고(c6c∼c6e) 에셋·저장값을 넣은 뒤 spawnPoint 아래로 옮겨 켠다(c3·c11)
     private void Spawn(CharacterPreset preset, CharacterPreset.Outfit outfit, ECharacterMode mode)
     {
         if (!holder)
@@ -144,7 +146,8 @@ public class CharacterManager : SingletonMonoBehaviour<CharacterManager>
             holder.transform.SetParent(transform, false);
         }
 
-        GameObject obj = Instantiate(outfit.Model, holder.transform);
+        GameObject obj = Instantiate(preset.Model, holder.transform);
+        Dictionary<Material, Material> maskInstances = OutfitAttacher.Attach(obj, preset.Id, outfit, restPoseTolerance);
         Configure(obj, preset, mode);
 
         Transform t = obj.transform;
@@ -152,13 +155,13 @@ public class CharacterManager : SingletonMonoBehaviour<CharacterManager>
         if (SpaceManager.TryGetCharacterPose(out Vector3 position, out Quaternion rotation))
         {
             // 공간 기준점(명세 09 s7). 꺼 둔 부모 아래에서 월드 위치를 정한 뒤 옮긴다
-            t.SetPositionAndRotation(position, rotation * outfit.Model.transform.rotation);
+            t.SetPositionAndRotation(position, rotation * preset.Model.transform.rotation);
             t.SetParent(parent, true);
         }
         else
         {
             t.localPosition = Vector3.zero;
-            t.localRotation = outfit.Model.transform.rotation; // 프리팹 자신의 방향(예: y 180°)은 spawnPoint 기준으로 유지
+            t.localRotation = preset.Model.transform.rotation; // 프리팹 자신의 방향(예: y 180°)은 spawnPoint 기준으로 유지
             t.SetParent(parent, false);
         }
 
@@ -171,7 +174,7 @@ public class CharacterManager : SingletonMonoBehaviour<CharacterManager>
         currentMotion = obj.GetComponent<GameInputMotion>();
         currentSockets = obj.GetComponent<WeaponSockets>();
         currentFuncInput = obj.GetComponent<WeaponFunctionInput>();
-        currentColor = CharacterColor.Attach(obj, preset.Id, outfit); // 명세 11 k10: 무기가 붙기 전에 툰 머티리얼 슬롯을 모은다
+        currentColor = CharacterColor.Attach(obj, preset.Id, outfit, maskInstances); // 명세 11 k10: 무기가 붙기 전에 툰 머티리얼 슬롯을 모은다
         currentEye = EyeTextureSet.Attach(obj, preset);
         socketWarned = false;
     }
@@ -365,7 +368,7 @@ public class CharacterManager : SingletonMonoBehaviour<CharacterManager>
         if (!Instance || !Instance.currentObject || !Instance.currentPreset)
             return;
         if (SpaceManager.TryGetCharacterPose(out Vector3 position, out Quaternion rotation))
-            Instance.currentObject.transform.SetPositionAndRotation(position, rotation * Instance.currentOutfit.Model.transform.rotation);
+            Instance.currentObject.transform.SetPositionAndRotation(position, rotation * Instance.currentPreset.Model.transform.rotation);
     }
 
     // 명세 08 c13·c14. 값만 바꾸고 파일은 config.set 처리 뒤 SocketManager가 쓴다. save는 F10처럼 config.set 밖에서 바뀔 때
