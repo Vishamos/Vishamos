@@ -123,11 +123,12 @@ Shader "Vishamos/Toon"
         TEXTURE2D(_ColorMask1);
         TEXTURE2D(_MetalRoughMap);
         TEXTURE2D(_HideMask);
+        SAMPLER(sampler_HideMask);
 
         // 명세 05 §8b·8c. _HideMaskOn 1이고 마스크 R > 0.5면 버린다. 모든 패스가 같이 쓴다
         void ClipHideMask(float2 uv)
         {
-            half hideMask = SAMPLE_TEXTURE2D(_HideMask, sampler_BaseMap, uv).r;
+            half hideMask = SAMPLE_TEXTURE2D(_HideMask, sampler_HideMask, uv).r;
             clip((_HideMaskOn > 0.5h && hideMask > 0.5h) ? -1.0h : 1.0h);
         }
         ENDHLSL
