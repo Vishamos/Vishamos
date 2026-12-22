@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using Newtonsoft.Json.Linq;
 using UnityEngine;
 
-// 컨트롤러 키 space·space_pose로 공간(배경)을 켜고 끄고, 캐릭터 위치를 공간 기준점에 맞춘다. 명세 09 s5∼s9·s11·s15·s16·f10·f12a·o1∼o11·i6∼i10, 01 §3.6r·3.6u.
+// 컨트롤러 키 space·space_pose로 공간(배경)을 켜고 끄고, 캐릭터 위치를 공간 기준점에 맞춘다. 명세 09 s5∼s9·s5a·s11·s15·s16·f10·f12a·o1∼o11·i6∼i10, 01 §3.6r·3.6u.
 // 배치: 씬에 하나. 방송 화면에 아무것도 띄우지 않는다(안전 규칙 1).
 public class SpaceManager : SingletonMonoBehaviour<SpaceManager>
 {
@@ -14,18 +14,18 @@ public class SpaceManager : SingletonMonoBehaviour<SpaceManager>
         public JObject ToJson() => new JObject { ["x"] = x, ["y"] = y, ["z"] = z, ["yaw"] = yaw };
     }
 
-    [Tooltip("컨트롤러가 고를 수 있는 공간. 빈 칸과 id가 비거나 겹치는 항목은 목록에서 빠진다")]
-    [SerializeField] private SpacePreset[] presets = new SpacePreset[0];
+    [Tooltip("공간과 배치 오브젝트 목록 에셋. id가 비거나 겹치는 항목, 프리팹이 빈 오브젝트는 목록에서 빠진다")]
+    [SerializeField] private SpaceCatalog catalog;
     [Tooltip("처음 켤 공간 id. 저장된 마지막 공간이 있으면 그것이 먼저. 비면 목록 첫 항목")]
     [SerializeField] private string startSpace;
     [Tooltip("공간 루트에 SpaceRoot·characterPoint가 없을 때 쓰는 캐릭터 기준점(SpaceManager/CharacterPoint)")]
     [SerializeField] private Transform defaultCharacterPoint;
 
-    [Tooltip("공간에 배치할 수 있는 오브젝트. 모든 공간이 함께 쓴다. 빈 칸·빈 프리팹·id가 비거나 겹치는 항목은 목록에서 빠진다")]
-    [SerializeField] private SpaceObjectPreset[] objectPresets = new SpaceObjectPreset[0];
     [Tooltip("공간 하나에 배치할 수 있는 오브젝트 수의 상한")]
     [SerializeField] private int maxObjectsPerSpace = 32;
 
+    private SpaceCatalog.Entry[] presets = new SpaceCatalog.Entry[0];
+    private SpaceCatalog.Entry[] objectPresets = new SpaceCatalog.Entry[0];
     private bool initialized;
     private int current = -1;
     private Pose currentPose;
@@ -46,19 +46,27 @@ public class SpaceManager : SingletonMonoBehaviour<SpaceManager>
             return;
         initialized = true;
 
+        if (!catalog)
+        {
+            Debug.LogWarning("[공간] 목록 에셋이 없어 공간·오브젝트 없이 동작합니다. SpaceManager 인스펙터 catalog에 SpaceCatalog를 넣으세요.");
+            return;
+        }
+        presets = catalog.Spaces;
+        objectPresets = catalog.Objects;
+
         var skipped = new List<string>();
         for (int i = 0; i < presets.Length; i++)
             if (!IsValid(i))
-                skipped.Add(presets[i] ? presets[i].Id : null);
+                skipped.Add(presets[i].Id);
         if (skipped.Count > 0)
-            Debug.LogWarning($"[공간] 빈 칸이거나 id가 비었거나 겹친 항목을 목록에서 뺍니다: {string.Join(", ", skipped.ConvertAll(s => string.IsNullOrEmpty(s) ? "(빈 id)" : s))}. 인스펙터 presets를 고치세요.");
+            Debug.LogWarning($"[공간] id가 비었거나 겹친 항목을 목록에서 뺍니다: {string.Join(", ", skipped.ConvertAll(s => string.IsNullOrEmpty(s) ? "(빈 id)" : s))}. SpaceCatalog의 spaces를 고치세요.");
 
         var skippedObjects = new List<string>();
         for (int i = 0; i < objectPresets.Length; i++)
             if (!IsObjectValid(i))
-                skippedObjects.Add(objectPresets[i] ? objectPresets[i].Id : null);
+                skippedObjects.Add(objectPresets[i].Id);
         if (skippedObjects.Count > 0)
-            Debug.LogWarning($"[공간] 빈 칸이거나 프리팹·id가 비었거나 겹친 오브젝트를 목록에서 뺍니다: {string.Join(", ", skippedObjects.ConvertAll(s => string.IsNullOrEmpty(s) ? "(빈 id)" : s))}. 인스펙터 objectPresets를 고치세요.");
+            Debug.LogWarning($"[공간] 프리팹·id가 비었거나 겹친 오브젝트를 목록에서 뺍니다: {string.Join(", ", skippedObjects.ConvertAll(s => string.IsNullOrEmpty(s) ? "(빈 id)" : s))}. SpaceCatalog의 objects를 고치세요.");
         for (int i = 0; i < objectPresets.Length; i++)
             if (IsObjectValid(i))
             {
@@ -85,7 +93,7 @@ public class SpaceManager : SingletonMonoBehaviour<SpaceManager>
             index = FirstValid();
         if (index < 0)
         {
-            Debug.LogWarning("[공간] 사용할 수 있는 공간이 목록에 없습니다. 인스펙터 presets에 SpacePreset을 넣으세요.");
+            Debug.LogWarning("[공간] 사용할 수 있는 공간이 목록에 없습니다. SpaceCatalog의 spaces에 공간을 넣으세요.");
             return;
         }
         Activate(index);
@@ -93,27 +101,27 @@ public class SpaceManager : SingletonMonoBehaviour<SpaceManager>
 
     private bool IsValid(int i)
     {
-        SpacePreset e = presets[i];
-        if (!e || string.IsNullOrEmpty(e.Id))
+        SpaceCatalog.Entry e = presets[i];
+        if (string.IsNullOrEmpty(e.Id))
             return false;
         for (int k = 0; k < i; k++)
-            if (presets[k] && presets[k].Id == e.Id)
+            if (presets[k].Id == e.Id)
                 return false;
         return true;
     }
 
     private bool IsObjectValid(int i)
     {
-        SpaceObjectPreset e = objectPresets[i];
-        if (!e || !e.Prefab || string.IsNullOrEmpty(e.Id))
+        SpaceCatalog.Entry e = objectPresets[i];
+        if (!e.Prefab || string.IsNullOrEmpty(e.Id))
             return false;
         for (int k = 0; k < i; k++)
-            if (objectPresets[k] && objectPresets[k].Id == e.Id)
+            if (objectPresets[k].Id == e.Id)
                 return false;
         return true;
     }
 
-    private SpaceObjectPreset FindObjectPreset(string id)
+    private SpaceCatalog.Entry FindObjectPreset(string id)
     {
         for (int i = 0; i < objectPresets.Length; i++)
             if (IsObjectValid(i) && objectPresets[i].Id == id)
@@ -152,7 +160,7 @@ public class SpaceManager : SingletonMonoBehaviour<SpaceManager>
             currentInstance = null;
         }
         current = index;
-        SpacePreset preset = presets[current];
+        SpaceCatalog.Entry preset = presets[current];
         if (preset.Prefab)
         {
             SpaceRoot sr = preset.Prefab.GetComponent<SpaceRoot>();
@@ -357,7 +365,7 @@ public class SpaceManager : SingletonMonoBehaviour<SpaceManager>
                 list.Add(new JObject
                 {
                     ["id"] = objectPresets[i].Id,
-                    ["image"] = SpaceObjectSet.CanImage(objectPresets[i]),
+                    ["image"] = SpaceObjectSet.CanImage(objectPresets[i].Prefab),
                     ["interactions"] = SpaceInteractions.ToJson(objectPresets[i].Prefab),
                 });
         return new JObject { ["objects"] = list };

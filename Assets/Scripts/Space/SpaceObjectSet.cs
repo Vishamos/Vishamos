@@ -34,13 +34,13 @@ public class SpaceObjectSet
 
     private readonly string spaceId;
     private readonly Transform root;
-    private readonly Func<string, SpaceObjectPreset> findPreset;
+    private readonly Func<string, SpaceCatalog.Entry> findPreset;
     private readonly int max;
     private readonly Action<GameObject> onHiding; // 배치를 끄거나 지우기 직전(명세 09 i14)
     private readonly List<Item> items = new List<Item>();
     private int nextUid = 1;
 
-    public SpaceObjectSet(string spaceId, Transform root, Func<string, SpaceObjectPreset> findPreset, int max, Action<GameObject> onHiding)
+    public SpaceObjectSet(string spaceId, Transform root, Func<string, SpaceCatalog.Entry> findPreset, int max, Action<GameObject> onHiding)
     {
         this.spaceId = spaceId;
         this.root = root;
@@ -57,29 +57,27 @@ public class SpaceObjectSet
         }
     }
 
-    private static bool CanImage(GameObject prefab)
+    public static bool CanImage(GameObject prefab)
     {
         SpaceObjectImage img = prefab ? prefab.GetComponentInChildren<SpaceObjectImage>(true) : null;
         return img && img.IsValid;
     }
 
-    public static bool CanImage(SpaceObjectPreset preset) => preset && CanImage(preset.Prefab);
-
     private bool TryLoad(string uid, JToken token)
     {
         if (token is not JObject o || o["preset"] is not JValue { Type: JTokenType.String } pv || FindItem(uid) != null)
             return false;
-        SpaceObjectPreset preset = findPreset((string)pv);
-        if (!preset || !TryParse(o, out Values v))
+        SpaceCatalog.Entry preset = findPreset((string)pv);
+        if (preset == null || !TryParse(o, out Values v))
             return false;
-        if (v.hasImage && v.image != null && !CanImage(preset))
+        if (v.hasImage && v.image != null && !CanImage(preset.Prefab))
             return false;
         Item it = Create(uid, preset);
         Apply(it, v, true);
         return true;
     }
 
-    private Item Create(string uid, SpaceObjectPreset preset)
+    private Item Create(string uid, SpaceCatalog.Entry preset)
     {
         var it = new Item { uid = uid, preset = preset.Id };
         it.go = UnityEngine.Object.Instantiate(preset.Prefab, root, false);
@@ -219,8 +217,8 @@ public class SpaceObjectSet
     // 명세 09 o6: 공간 루트 위치(좌표·회전 0, size 1, on, image null)에 만든다
     public bool TryAdd(string presetId)
     {
-        SpaceObjectPreset preset = findPreset(presetId);
-        if (!preset || items.Count >= max)
+        SpaceCatalog.Entry preset = findPreset(presetId);
+        if (preset == null || items.Count >= max)
             return false;
         string uid;
         do
@@ -249,18 +247,18 @@ public class SpaceObjectSet
     {
         if (value is not JObject o || o.Count > max)
             return false;
-        var parsed = new List<(string uid, SpaceObjectPreset preset, Values values)>();
+        var parsed = new List<(string uid, SpaceCatalog.Entry preset, Values values)>();
         foreach (JProperty p in o.Properties())
         {
             if (!IsValidUid(p.Name) || p.Value is not JObject entry
                 || entry["preset"] is not JValue { Type: JTokenType.String } pv)
                 return false;
-            SpaceObjectPreset preset = findPreset((string)pv);
-            if (!preset || !TryParse(entry, out Values v))
+            SpaceCatalog.Entry preset = findPreset((string)pv);
+            if (preset == null || !TryParse(entry, out Values v))
                 return false;
             if (!(v.hasOn && v.hasImage && v.hasX && v.hasY && v.hasZ && v.hasRx && v.hasRy && v.hasRz && v.hasSize))
                 return false;
-            if (v.image != null && !CanImage(preset))
+            if (v.image != null && !CanImage(preset.Prefab))
                 return false;
             parsed.Add((p.Name, preset, v));
         }
