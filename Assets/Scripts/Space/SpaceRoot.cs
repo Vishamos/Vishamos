@@ -29,9 +29,24 @@ public class SpaceRoot : MonoBehaviour
         public bool IsValid => KnownFace && target && imageMaterial;
     }
 
+    // 명세 09 i8: 공간에 고정된 상호작용 오브젝트
+    [System.Serializable]
+    public class Interactable
+    {
+        [Tooltip("컨트롤러에는 앞에 @를 붙여 나간다. 영문·숫자·_·-, 1∼32자")]
+        [SerializeField] private string id;
+        [Tooltip("상호작용 컴포넌트(SpaceChair 등)가 붙은 이 프리팹 안의 오브젝트")]
+        [SerializeField] private GameObject target;
+
+        public string Id => id;
+        public GameObject Target => target;
+    }
+
     [SerializeField] private Transform characterPoint;
     [Tooltip("그림을 바꿀 수 있는 면. 비우면 이 공간은 면 수정이 없다. 면이 겹치거나 Renderer·imageMaterial이 빈 항목은 빠진다")]
     [SerializeField] private Face[] faces = new Face[0];
+    [Tooltip("컨트롤러로 상호작용할 수 있는 고정 오브젝트. id가 틀리거나 겹치거나, 상호작용 컴포넌트가 없는 항목은 빠진다")]
+    [SerializeField] private Interactable[] interactables = new Interactable[0];
 
     public Transform CharacterPoint => characterPoint;
 
@@ -59,5 +74,36 @@ public class SpaceRoot : MonoBehaviour
                 Debug.LogWarning($"[공간] {spaceId}: 면 목록에 비었거나 면이 겹친 항목이 있어 뺍니다. 프리팹 SpaceRoot의 faces를 고치세요.");
                 return;
             }
+    }
+
+    // 쓸 수 있는 항목만. 빠진 항목·컴포넌트가 있으면 skipped(명세 09 i6a·i8)
+    public List<Interactable> UsableInteractables(out bool skipped)
+    {
+        skipped = false;
+        var result = new List<Interactable>();
+        foreach (Interactable item in interactables)
+        {
+            if (item == null || !SpaceObjectSet.IsValidUid(item.Id) || result.Exists(i => i.Id == item.Id)
+                || SpaceInteractions.Collect(item.Target, out bool inner).Count == 0)
+            {
+                skipped = true;
+                continue;
+            }
+            skipped |= inner;
+            result.Add(item);
+        }
+        return result;
+    }
+
+    public GameObject FindInteractable(string id)
+    {
+        return UsableInteractables(out _).Find(i => i.Id == id)?.Target;
+    }
+
+    public void WarnInteractables(string spaceId)
+    {
+        UsableInteractables(out bool skipped);
+        if (skipped)
+            Debug.LogWarning($"[공간] {spaceId}: 상호작용 목록에 id가 틀리거나 겹치거나 상호작용 컴포넌트가 없는 항목이 있어 뺍니다. 프리팹 SpaceRoot의 interactables와 그 오브젝트를 고치세요.");
     }
 }

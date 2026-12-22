@@ -36,15 +36,17 @@ public class SpaceObjectSet
     private readonly Transform root;
     private readonly Func<string, SpaceObjectPreset> findPreset;
     private readonly int max;
+    private readonly Action<GameObject> onHiding; // 배치를 끄거나 지우기 직전(명세 09 i14)
     private readonly List<Item> items = new List<Item>();
     private int nextUid = 1;
 
-    public SpaceObjectSet(string spaceId, Transform root, Func<string, SpaceObjectPreset> findPreset, int max)
+    public SpaceObjectSet(string spaceId, Transform root, Func<string, SpaceObjectPreset> findPreset, int max, Action<GameObject> onHiding)
     {
         this.spaceId = spaceId;
         this.root = root;
         this.findPreset = findPreset;
         this.max = max;
+        this.onHiding = onHiding;
 
         if (FileIOManager.GetSpaceObjects(spaceId) is not JObject stored)
             return;
@@ -160,7 +162,7 @@ public class SpaceObjectSet
         return true;
     }
 
-    private static void Apply(Item it, Values v, bool startup = false)
+    private void Apply(Item it, Values v, bool startup = false)
     {
         if (v.hasOn) it.on = v.on;
         if (v.hasX) it.pos.x = v.x;
@@ -179,6 +181,8 @@ public class SpaceObjectSet
         t.localPosition = it.pos;
         t.localRotation = Quaternion.Euler(it.rot);
         t.localScale = Vector3.one * it.size;
+        if (!it.on)
+            onHiding(it.go);
         it.go.SetActive(it.on);
     }
 
@@ -228,7 +232,9 @@ public class SpaceObjectSet
         return true;
     }
 
-    private static bool IsValidUid(string uid)
+    public GameObject FindObject(string uid) => FindItem(uid)?.go;
+
+    public static bool IsValidUid(string uid)
     {
         if (string.IsNullOrEmpty(uid) || uid.Length > 32)
             return false;
@@ -272,6 +278,7 @@ public class SpaceObjectSet
             if (!keep)
             {
                 items.RemoveAt(i);
+                onHiding(old.go);
                 UnityEngine.Object.Destroy(old.go);
             }
         }
@@ -309,6 +316,7 @@ public class SpaceObjectSet
             if (item.delete)
             {
                 items.Remove(item.item);
+                onHiding(item.item.go);
                 UnityEngine.Object.Destroy(item.item.go);
                 continue;
             }

@@ -12,6 +12,8 @@ public class HumanoidAway : MonoBehaviour
     private float lostTime;       // 몸 전체와 얼굴을 함께 놓친 시간(초)
     private bool awayActive;
     private bool awayStateValid;
+    private bool clipPlaying; // Base 레이어를 awayState로 바꿔 둔 동안
+    private bool poseHeld;    // 자세 고정 중에는 Base 레이어를 건드리지 않는다(명세 09 i17)
     private int awayReturnState; // 자리비움 시작 때 Base 레이어에 있던 상태(fullPathHash)
 
     private Animator animator;
@@ -56,12 +58,12 @@ public class HumanoidAway : MonoBehaviour
         if (away != awayActive)
         {
             awayActive = away;
-            if (awayStateValid)
+            if (awayStateValid && !poseHeld)
             {
+                clipPlaying = away;
                 if (away)
                 {
-                    awayReturnState = (animator.IsInTransition(0)
-                        ? animator.GetNextAnimatorStateInfo(0) : animator.GetCurrentAnimatorStateInfo(0)).fullPathHash; // 명세 06 a14∼a16
+                    awayReturnState = HumanoidCharacter.GetBaseState(animator); // 명세 06 a14∼a16
                     animator.CrossFadeInFixedTime(awayState, awayFade, 0);
                 }
                 else
@@ -70,5 +72,25 @@ public class HumanoidAway : MonoBehaviour
             Debug.Log(away ? "[모션] 자리비움 켜짐" : "[모션] 자리비움 꺼짐"); // 명세 06 a20
         }
         return away;
+    }
+
+    // 자세 고정을 시작한다. 고정이 끝나면 돌아갈 상태(자리비움 클립 중이면 그 전 상태)를 돌려준다
+    public int BeginHold()
+    {
+        int state = clipPlaying ? awayReturnState : HumanoidCharacter.GetBaseState(animator);
+        clipPlaying = false;
+        poseHeld = true;
+        return state;
+    }
+
+    // 자세 고정을 끝내고 Base 레이어가 갈 상태를 돌려준다. 자리비움 중이면 자리비움 클립
+    public int EndHold(int returnState)
+    {
+        poseHeld = false;
+        if (!awayActive || !awayStateValid)
+            return returnState;
+        awayReturnState = returnState;
+        clipPlaying = true;
+        return Animator.StringToHash(awayState);
     }
 }

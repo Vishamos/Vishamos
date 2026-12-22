@@ -38,6 +38,7 @@ public class HumanoidRoot : MonoBehaviour
     public void Configure(bool locked) => lockRoot = locked;
 
     private bool ready;
+    private bool held; // 자세 고정 중(명세 09 i16)
 
     private void Awake()
     {
@@ -116,11 +117,20 @@ public class HumanoidRoot : MonoBehaviour
         Debug.Log($"[Humanoid] 루트 이동 {(lockRoot ? "고정" : "해제")}");
     }
 
+    // 자세 고정 동안 이동량을 바로 0으로 둔다. lockRoot는 바꾸지 않는다(명세 09 i16)
+    public void SetHeld(bool value)
+    {
+        held = value;
+        rootMoveTarget = rootMoveCurrent = rootMoveVelocity = Vector3.zero;
+        if (held && rootTarget)
+            rootTarget.localPosition = rootTargetBase;
+    }
+
     // rootTarget을 "배치한 자리 + (루트 위치 − 원점) × rootScale"로 옮긴다. 이동량은 캐릭터 기준이라
     // 캐릭터 회전으로 세계 방향으로 바꾼 뒤, rootTarget 부모의 좌표로 바꿔 넣는다. 단위는 미터.
     public void Apply(Quaternion space)
     {
-        if (!rootTarget)
+        if (!rootTarget || held)
             return;
         if (!lockRoot && (!hasRoot || needOrigin))
             return;

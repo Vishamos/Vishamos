@@ -24,8 +24,16 @@ Assets/Scripts/
     HandTrack.cs              손 21점 필터(손별 초기화, 반복 값 건너뜀). HumanoidCharacter가 씀
     LostFade.cs               놓침 복귀 계산 구조체(hold 뒤 duration에 걸쳐 0→1, SmoothStep). 팔·척추·손·Face 쪽이 씀(명세 02 m25)
     FaceLostFade.cs           캐릭터 루트의 Face 놓침 가중치(hold·duration 인스펙터, 프레임당 한 번 계산). 머리·표정·시선이 읽음
+  Space/
+    SpaceManager.cs           공간·배치·space_interact 키 처리. 상호작용은 대상에 전달하고 활성인 것 하나만 기억(명세 09 i6a)
+    SpaceRoot.cs              공간 프리팹 루트: 캐릭터 기준점, 수정할 면, 고정된 상호작용 오브젝트 목록
+    SpaceObjectSet.cs         지금 공간의 배치 오브젝트. 끄거나 지우기 직전에 SpaceManager에 알림
+    ISpaceInteraction.cs      상호작용 인터페이스(Id·Type·IsActive·Trigger·Release)
+    SpaceInteractions.cs      오브젝트에 붙은 상호작용 찾기와 목록 JSON
+    SpaceChair.cs             앉기(sit). 캐릭터를 sitPoint에 두고 HumanoidCharacter의 HoldPose·ReleasePose를 부름
 ```
 
+- 상호작용: `SpaceManager` → `ISpaceInteraction.Trigger(캐릭터)` → 구현(`SpaceChair`) → `HumanoidCharacter.HoldPose`. `SpaceManager`는 앉기를, 캐릭터는 의자를 알지 못한다.
 - 데이터 흐름: `SocketManager` → `BodyReceiveManager.Receive` → `OnChangeFrameID` 이벤트 → 각 캐릭터가 필터 → `LateUpdate`에서 적용
 - `BodyFrame`의 Left/Right는 **미러 후 캐릭터 기준**이다(명세 07 4.3i). 캐릭터는 +z를 바라보는 기준이라, 모델 루트를 y 180° 돌려 카메라를 보게 한다.
 - `MainCharacter`와 `HumanoidCharacter`는 서로 독립이고 필터를 각자 가진다. 손 필터는 둘 다 공용 `HandTrack`을 쓴다.

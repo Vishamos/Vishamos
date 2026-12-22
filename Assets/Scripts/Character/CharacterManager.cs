@@ -329,6 +329,7 @@ public class CharacterManager : SingletonMonoBehaviour<CharacterManager>
         long start = System.Diagnostics.Stopwatch.GetTimestamp();
         if (currentObject)
         {
+            SpaceManager.ReleaseInteraction("캐릭터가 바뀌어"); // 명세 09 i14
             // 비활성화로 OnDisable(Current 해제)을 지금 일으킨 뒤 없앤다. Destroy는 프레임 끝이라 새 캐릭터와 겹치지 않게 한다
             currentObject.SetActive(false);
             Destroy(currentObject);
@@ -362,10 +363,12 @@ public class CharacterManager : SingletonMonoBehaviour<CharacterManager>
         Debug.Log($"[캐릭터] {oldLabel} → {newLabel} (생성 {spawnMs:F1}ms, 프레임 {switchFrame:F1}·{nextFrame:F1}ms)");
     }
 
-    // 명세 09 s7: 공간·조정 값이 바뀌면 지금 캐릭터를 다시 놓는다
+    // 명세 09 s7: 공간·조정 값이 바뀌면 지금 캐릭터를 다시 놓는다. 자세를 고정한 쪽이 위치도 정하는 동안은 두고 해제할 때 놓는다(i12)
     public static void PlaceCurrent()
     {
         if (!Instance || !Instance.currentObject || !Instance.currentPreset)
+            return;
+        if (HumanoidCharacter.Current && HumanoidCharacter.Current.IsPoseHeld)
             return;
         if (SpaceManager.TryGetCharacterPose(out Vector3 position, out Quaternion rotation))
             Instance.currentObject.transform.SetPositionAndRotation(position, rotation * Instance.currentPreset.Model.transform.rotation);

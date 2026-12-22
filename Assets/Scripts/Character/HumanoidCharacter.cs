@@ -31,6 +31,14 @@ public class HumanoidCharacter : MonoBehaviour
 
     private int lastRestart;
     private Animator animator;
+    private bool started; // 기본 자세를 잡은 뒤
+
+    // 자세 고정(명세 09 i6b). 고정한 쪽이 캐릭터 위치도 정한다
+    private object poseOwner;
+    private int poseState;
+    private int poseReturnState;
+    private RuntimeAnimatorController poseController;
+
     private float poseLerp = 1f; // 이번 프레임의 보간 비율 (LateUpdate에서 계산)
 
     public ECharacterMode Mode => characterMode;
@@ -85,6 +93,12 @@ public class HumanoidCharacter : MonoBehaviour
             root.Init(body, motion);
         if (away)
             away.Init(animator, characterMode);
+        started = true;
+        if (IsPoseHeld)
+        {
+            EnterPose(0f);
+            animator.Update(0f); // 이번 프레임의 Animator 계산이 이미 지났을 수 있다
+        }
 
         if (!BodyReceiveManager.Instance)
         {
@@ -93,6 +107,81 @@ public class HumanoidCharacter : MonoBehaviour
             return;
         }
         BodyReceiveManager.Instance.OnChangeFrameID += OnBodyFrame;
+    }
+
+    public bool IsPoseHeld => poseOwner != null;
+    public bool IsPoseHeldBy(object owner) => owner != null && ReferenceEquals(poseOwner, owner);
+
+    // Base 레이어를 state로 바꾸고 owner가 풀 때까지 유지한다. 이미 고정 중이면 owner와 자세만 바꾼다. 쓸 수 없으면 아무것도 바꾸지 않고 false
+    public bool HoldPose(object owner, string state, float fade)
+    {
+        int hash = Animator.StringToHash(state);
+        if (characterMode != ECharacterMode.tracking || !HasBaseState(hash))
+            return false;
+        bool wasHeld = IsPoseHeld;
+        poseOwner = owner;
+        poseState = hash;
+        poseController = animator.runtimeAnimatorController;
+        if (!started)
+            return true; // 기본 자세(명세 06 a19)를 잡기 전에 자세를 바꾸지 않게 Start에서 들어간다
+        if (wasHeld)
+            PlayBase(hash, fade);
+        else
+            EnterPose(fade);
+        return true;
+    }
+
+    public void ReleasePose(object owner, float fade)
+    {
+        if (!IsPoseHeldBy(owner))
+            return;
+        poseOwner = null;
+        poseController = null;
+        if (!started)
+            return;
+        if (root)
+            root.SetHeld(false);
+        PlayBase(away ? away.EndHold(poseReturnState) : poseReturnState, fade);
+    }
+
+    private void EnterPose(float fade)
+    {
+        poseReturnState = away ? away.BeginHold() : GetBaseState(animator);
+        if (root)
+            root.SetHeld(true);
+        PlayBase(poseState, fade);
+    }
+
+    // 명세 09 i14: 고정 중에 Controller가 바뀌면 새 Controller에서 다시 들어가고, 상태가 없으면 푼다
+    private void CheckPoseController()
+    {
+        if (!IsPoseHeld || !started || animator.runtimeAnimatorController == poseController)
+            return;
+        poseController = animator.runtimeAnimatorController;
+        poseReturnState = poseController ? GetBaseState(animator) : 0;
+        if (HasBaseState(poseState))
+            PlayBase(poseState, 0f);
+        else
+            ReleasePose(poseOwner, 0f);
+    }
+
+    private bool HasBaseState(int hash) => animator.runtimeAnimatorController && animator.HasState(0, hash);
+
+    private void PlayBase(int state, float fade)
+    {
+        if (!animator || !animator.isActiveAndEnabled || !animator.runtimeAnimatorController)
+            return;
+        if (fade > 0f)
+            animator.CrossFadeInFixedTime(state, fade, 0);
+        else
+            animator.Play(state, 0, 0f);
+    }
+
+    // Base 레이어의 지금 상태(전환 중이면 가는 쪽). 같은 프레임에 넣은 전환이 아직 반영되지 않았을 수 있어 먼저 계산한다
+    public static int GetBaseState(Animator animator)
+    {
+        animator.Update(0f);
+        return (animator.IsInTransition(0) ? animator.GetNextAnimatorStateInfo(0) : animator.GetCurrentAnimatorStateInfo(0)).fullPathHash;
     }
 
     private T FindPart<T>(string feature) where T : Component
@@ -237,12 +326,14 @@ public class HumanoidCharacter : MonoBehaviour
 
     private void OnDisable()
     {
+        ReleasePose(poseOwner, 0f);
         if (Current == this)
             Current = null;
     }
 
     private void Update()
     {
+        CheckPoseController();
         ApplyMode();
     }
 

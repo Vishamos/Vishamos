@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using Newtonsoft.Json.Linq;
 using UnityEngine;
 
-// 컨트롤러 키 space·space_pose로 공간(배경)을 켜고 끄고, 캐릭터 위치를 공간 기준점에 맞춘다. 명세 09 s5∼s9·s11·s15·s16·f10·f12a·o1∼o11, 01 §3.6r·3.6u.
+// 컨트롤러 키 space·space_pose로 공간(배경)을 켜고 끄고, 캐릭터 위치를 공간 기준점에 맞춘다. 명세 09 s5∼s9·s11·s15·s16·f10·f12a·o1∼o11·i6∼i10, 01 §3.6r·3.6u.
 // 배치: 씬에 하나. 방송 화면에 아무것도 띄우지 않는다(안전 규칙 1).
 public class SpaceManager : SingletonMonoBehaviour<SpaceManager>
 {
@@ -32,6 +32,7 @@ public class SpaceManager : SingletonMonoBehaviour<SpaceManager>
     private GameObject currentInstance;
     private SpaceFaceSet faces;
     private SpaceObjectSet objects;
+    private ISpaceInteraction activeInteraction;
 
     protected override void OnStart()
     {
@@ -58,6 +59,13 @@ public class SpaceManager : SingletonMonoBehaviour<SpaceManager>
                 skippedObjects.Add(objectPresets[i] ? objectPresets[i].Id : null);
         if (skippedObjects.Count > 0)
             Debug.LogWarning($"[공간] 빈 칸이거나 프리팹·id가 비었거나 겹친 오브젝트를 목록에서 뺍니다: {string.Join(", ", skippedObjects.ConvertAll(s => string.IsNullOrEmpty(s) ? "(빈 id)" : s))}. 인스펙터 objectPresets를 고치세요.");
+        for (int i = 0; i < objectPresets.Length; i++)
+            if (IsObjectValid(i))
+            {
+                SpaceInteractions.Collect(objectPresets[i].Prefab, out bool interactionSkipped);
+                if (interactionSkipped)
+                    Debug.LogWarning($"[공간] 오브젝트 {objectPresets[i].Id}: id가 비었거나 겹친 상호작용을 뺍니다. 프리팹의 상호작용 컴포넌트를 고치세요.");
+            }
 
         int index = -1;
         string saved = FileIOManager.LastSpace;
@@ -132,6 +140,7 @@ public class SpaceManager : SingletonMonoBehaviour<SpaceManager>
     // 명세 09 s6: 지금 공간을 끄고 없앤 뒤 새 프리팹을 자식으로 만든다(Destroy는 프레임 끝이라 먼저 끈다)
     private void Activate(int index)
     {
+        Release("공간이 바뀌어");
         faces?.Dispose();
         faces = null;
         objects?.Dispose();
@@ -148,12 +157,15 @@ public class SpaceManager : SingletonMonoBehaviour<SpaceManager>
         {
             SpaceRoot sr = preset.Prefab.GetComponent<SpaceRoot>();
             if (sr)
+            {
                 sr.WarnFaces(preset.Id);
+                sr.WarnInteractables(preset.Id);
+            }
             currentInstance = Instantiate(preset.Prefab, transform, false);
             SpaceRoot instanceRoot = currentInstance.GetComponent<SpaceRoot>();
             if (instanceRoot && instanceRoot.UsableFaces().Count > 0)
                 faces = new SpaceFaceSet(preset.Id, instanceRoot);
-            objects = new SpaceObjectSet(preset.Id, currentInstance.transform, FindObjectPreset, maxObjectsPerSpace);
+            objects = new SpaceObjectSet(preset.Id, currentInstance.transform, FindObjectPreset, maxObjectsPerSpace, OnObjectHiding);
         }
         currentPose = LoadPose(preset.Id);
     }
@@ -255,6 +267,64 @@ public class SpaceManager : SingletonMonoBehaviour<SpaceManager>
         return true;
     }
 
+    // 명세 09 i9·i10: 거부하면 지금 상태를 그대로 둔다
+    private bool TryInteract(JToken value)
+    {
+        Init();
+        if (value.Type == JTokenType.Null)
+        {
+            Release(null);
+            return true;
+        }
+        if (value is not JObject o)
+            return false;
+        string uid = SocketManager.AsString(o["uid"]);
+        string action = SocketManager.AsString(o["action"]);
+        HumanoidCharacter character = HumanoidCharacter.Current;
+        if (string.IsNullOrEmpty(uid) || action == null || !character)
+            return false;
+
+        ISpaceInteraction target = SpaceInteractions.Find(FindInteractionObject(uid), action);
+        if (target is not Behaviour { isActiveAndEnabled: true } || !target.Trigger(character))
+            return false;
+        if (activeInteraction != target)
+            Release(null);
+        activeInteraction = target.IsActive ? target : null;
+        return true;
+    }
+
+    private GameObject FindInteractionObject(string uid)
+    {
+        if (uid[0] != '@')
+            return objects?.FindObject(uid);
+        SpaceRoot sr = currentInstance ? currentInstance.GetComponent<SpaceRoot>() : null;
+        return sr ? sr.FindInteractable(uid.Substring(1)) : null;
+    }
+
+    // 명세 09 i14: 자동 해제면 reason을 로그로 남긴다
+    private void Release(string reason)
+    {
+        ISpaceInteraction target = activeInteraction;
+        activeInteraction = null;
+        if (target is not Component component || !component)
+            return;
+        if (reason != null && target.IsActive)
+            Debug.Log($"[공간] {reason} 상호작용 {target.Id}를 해제했습니다.");
+        target.Release();
+    }
+
+    public static void ReleaseInteraction(string reason)
+    {
+        if (Instance)
+            Instance.Release(reason);
+    }
+
+    private void OnObjectHiding(GameObject go)
+    {
+        if (activeInteraction is Component component && component && component.transform.IsChildOf(go.transform))
+            Release("오브젝트가 꺼지거나 지워져");
+    }
+
     // 명세 09 s11: 만들지 않은 공간도 프리팹 에셋의 SpaceRoot에서 면 id를 읽는다
     private JObject BuildSpaceList()
     {
@@ -269,7 +339,11 @@ public class SpaceManager : SingletonMonoBehaviour<SpaceManager>
             if (sr)
                 foreach (SpaceRoot.Face face in sr.UsableFaces())
                     faces.Add(face.Id);
-            list.Add(new JObject { ["id"] = presets[i].Id, ["faces"] = faces });
+            var interactables = new JArray();
+            if (sr)
+                foreach (SpaceRoot.Interactable item in sr.UsableInteractables(out _))
+                    interactables.Add(new JObject { ["uid"] = "@" + item.Id, ["interactions"] = SpaceInteractions.ToJson(item.Target) });
+            list.Add(new JObject { ["id"] = presets[i].Id, ["faces"] = faces, ["interactables"] = interactables });
         }
         return new JObject { ["spaces"] = list };
     }
@@ -280,7 +354,12 @@ public class SpaceManager : SingletonMonoBehaviour<SpaceManager>
         var list = new JArray();
         for (int i = 0; i < objectPresets.Length; i++)
             if (IsObjectValid(i))
-                list.Add(new JObject { ["id"] = objectPresets[i].Id, ["image"] = SpaceObjectSet.CanImage(objectPresets[i]) });
+                list.Add(new JObject
+                {
+                    ["id"] = objectPresets[i].Id,
+                    ["image"] = SpaceObjectSet.CanImage(objectPresets[i]),
+                    ["interactions"] = SpaceInteractions.ToJson(objectPresets[i].Prefab),
+                });
         return new JObject { ["objects"] = list };
     }
 
@@ -407,5 +486,11 @@ public class SpaceManager : SingletonMonoBehaviour<SpaceManager>
             Instance.Init();
             return Instance.current >= 0 ? Instance.currentPose.ToJson() : null;
         }, order: SocketManager.SpacePoseConfigOrder);
+        SocketManager.RegisterConfigKey("space_interact", value =>
+        {
+            if (!Instance)
+                return CharacterManager.NoManager(nameof(SpaceManager), "space_interact");
+            return Instance.TryInteract(value) ? SocketManager.EConfigResult.Handled : SocketManager.EConfigResult.Invalid;
+        }, order: SocketManager.SpaceInteractConfigOrder);
     }
 }
