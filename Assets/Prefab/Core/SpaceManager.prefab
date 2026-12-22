@@ -83,4 +83,5 @@ MonoBehaviour:
   defaultCharacterPoint: {fileID: 5160493084438839781}
   objectPresets:
   - {fileID: 11400000, guid: 3d914260b017d394d910a65aa7afb0aa, type: 2}
+  - {fileID: 11400000, guid: 7cf5f9530cadf064d8e2689409887c88, type: 2}
   maxObjectsPerSpace: 32

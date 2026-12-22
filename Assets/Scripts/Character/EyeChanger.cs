@@ -15,7 +15,20 @@ public class EyeChanger : MonoBehaviour
 
     private void Awake()
     {
-        eyeMat = eyeMesh.materials[0];
+        if (eyeMesh)
+        {
+            eyeMat = eyeMesh.materials[0];
+            return;
+        }
+
+        EyeGazeUvDriver driver = GetComponentInParent<EyeGazeUvDriver>(true);
+        if (!driver || !driver.TargetRenderer)
+        {
+            Debug.LogWarning("[EyeChanger] 체형에서 눈 메시를 찾지 못했습니다. 체형 프리팹의 EyeGazeUvDriver를 확인하세요.");
+            enabled = false;
+            return;
+        }
+        eyeMat = driver.TargetRenderer.materials[driver.MaterialIndex];
     }
 
     private void Update()

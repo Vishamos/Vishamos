@@ -1,0 +1,16 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 387347d20705f7d4ca7b5031cd269be3, type: 3}
+  m_Name: Roof
+  m_EditorClassIdentifier: Assembly-CSharp::SpacePreset
+  id: Roof
+  prefab: {fileID: 2212047095261290033, guid: fac916ebed2ea9243b20ff9d2c5f77f9, type: 3}

@@ -13,15 +13,18 @@ MonoBehaviour:
   m_Name: Default_Anim
   m_EditorClassIdentifier: Assembly-CSharp::CharacterPreset
   id: default_anim
+  model: {fileID: 4756916845269254186, guid: fc665f553e1c1ed439ed40b2312dac10, type: 3}
   outfits:
   - id: Default
-    model: {fileID: 4756916845269254186, guid: fc665f553e1c1ed439ed40b2312dac10, type: 3}
+    clothes: {fileID: 0}
+    hideMask: {fileID: 0}
     colors:
     - name: Body
       material: {fileID: 2100000, guid: aded5fffa7e930041a8b9fcb3d34be52, type: 2}
       slot: 0
   - id: Layton
-    model: {fileID: 5174837490977548789, guid: c9188d858d70b7f408e9c32b3206f6e2, type: 3}
+    clothes: {fileID: 9084393634283168373, guid: 566492a3406babe40beb5ae15c2f439e, type: 3}
+    hideMask: {fileID: 2800000, guid: b5485a6624e7b1e4b98720d5ebe77537, type: 3}
     colors:
     - name: Body
       material: {fileID: 2100000, guid: aded5fffa7e930041a8b9fcb3d34be52, type: 2}
@@ -30,7 +33,8 @@ MonoBehaviour:
       material: {fileID: 2100000, guid: 446dc35180002aa45a19acf37488aada, type: 2}
       slot: 0
   - id: VestSuit
-    model: {fileID: 5174837490977548789, guid: 9fc7a7921e7be02448a9494d6cec9a73, type: 3}
+    clothes: {fileID: 3252831882512663153, guid: 694ff214d3b225f4da0c25539b3ac4e9, type: 3}
+    hideMask: {fileID: 2800000, guid: 41a406491a03a2d45acf8ecbe1a8ac0a, type: 3}
     colors:
     - name: Body
       material: {fileID: 2100000, guid: aded5fffa7e930041a8b9fcb3d34be52, type: 2}
@@ -39,7 +43,8 @@ MonoBehaviour:
       material: {fileID: 2100000, guid: f3bf205f5f6918f4cb0fbe1982a1b163, type: 2}
       slot: 0
   - id: Vest_Sp
-    model: {fileID: 5174837490977548789, guid: ccc71e3ec1921694c9eaaf35a5e36c7c, type: 3}
+    clothes: {fileID: 3252831882512663153, guid: b2d3d87938f3dc64d994399093df8151, type: 3}
+    hideMask: {fileID: 2800000, guid: 41a406491a03a2d45acf8ecbe1a8ac0a, type: 3}
     colors:
     - name: Body
       material: {fileID: 2100000, guid: aded5fffa7e930041a8b9fcb3d34be52, type: 2}
@@ -48,13 +53,24 @@ MonoBehaviour:
       material: {fileID: 2100000, guid: f3bf205f5f6918f4cb0fbe1982a1b163, type: 2}
       slot: 1
   - id: Doom
-    model: {fileID: 5174837490977548789, guid: 8bcc65d8238a1ad4c8d80f53f524fcbe, type: 3}
+    clothes: {fileID: 7895627787215203203, guid: 40d64f8a5e9aa464e9e676233e9f47f2, type: 3}
+    hideMask: {fileID: 2800000, guid: 50b813acbd0baf54d87aa78f78e40c4e, type: 3}
     colors:
     - name: Body
       material: {fileID: 2100000, guid: aded5fffa7e930041a8b9fcb3d34be52, type: 2}
       slot: 0
-    - name: Suit
-      material: {fileID: 2100000, guid: f3bf205f5f6918f4cb0fbe1982a1b163, type: 2}
+    - name: Doom
+      material: {fileID: 2100000, guid: c4383997d42cc4646b1c6cc98ccc1135, type: 2}
+      slot: 1
+  - id: Santa
+    clothes: {fileID: 3694127754217780137, guid: 8c262a614bc5deb4f97143bad0df70ec, type: 3}
+    hideMask: {fileID: 2800000, guid: 6b4488825dbf88e4e935a0924d80020b, type: 3}
+    colors:
+    - name: Body
+      material: {fileID: 2100000, guid: aded5fffa7e930041a8b9fcb3d34be52, type: 2}
+      slot: 0
+    - name: Santa
+      material: {fileID: 2100000, guid: 1d383015ef2b98846a353f958bfc4a81, type: 2}
       slot: 1
   weapons:
   - {fileID: 11400000, guid: 0bd2c13fdd8271f499f6c2b4bc6b048e, type: 2}
