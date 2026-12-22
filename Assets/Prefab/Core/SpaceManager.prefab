@@ -79,6 +79,7 @@ MonoBehaviour:
   presets:
   - {fileID: 11400000, guid: b56336838413b974e8be91151b9821d0, type: 2}
   - {fileID: 11400000, guid: 97889fb2c35e5d848adb1e6c2fed8d3a, type: 2}
+  - {fileID: 11400000, guid: 7495dbcc34042cc4abf92cb878211a76, type: 2}
   startSpace: Empty
   defaultCharacterPoint: {fileID: 5160493084438839781}
   objectPresets:

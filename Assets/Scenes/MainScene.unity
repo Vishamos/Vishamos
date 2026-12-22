@@ -567,14 +567,6 @@ PrefabInstance:
       propertyPath: m_Name
       value: SpaceManager
       objectReference: {fileID: 0}
-    - target: {fileID: 5393779661406521207, guid: d6c8219f15da70e44810032ce216559a, type: 3}
-      propertyPath: presets.Array.size
-      value: 3
-      objectReference: {fileID: 0}
-    - target: {fileID: 5393779661406521207, guid: d6c8219f15da70e44810032ce216559a, type: 3}
-      propertyPath: 'presets.Array.data[2]'
-      value: 
-      objectReference: {fileID: 11400000, guid: 7495dbcc34042cc4abf92cb878211a76, type: 2}
     - target: {fileID: 6134627889627894844, guid: d6c8219f15da70e44810032ce216559a, type: 3}
       propertyPath: m_LocalPosition.x
       value: 0
