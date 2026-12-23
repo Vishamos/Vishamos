@@ -15,15 +15,24 @@ description: Vishamos 상태 보고 때 visha-common:status에 더하는 항목.
 - 예외: 다음 추천 작업이 그 확인 결과 없이는 시작할 수 없으면 그 줄에 이슈 번호만 덧붙인다.
 
 ## 추가 수집
-| 대상 | 볼 것 |
-|---|---|
-| `docs/tech_spec/*.md` "구현 현황" 표 | 명세별 완료·미착수 수 |
-| 외부 규약 | 명세 머리에 적힌 참조 커밋과 GitHub HEAD가 다른지. `gh api repos/Vishamos/<repo>/commits?path=docs/protocol/README.md&per_page=1 --jq '.[0].sha[:7]'` (repo: VishaSynapse, VishasBody, VishaFace_IOS) |
+아래 명령을 그대로 쓴다. 표의 행과 바뀐 내용(patch)은 출력하지 않는다.
+
+```bash
+# 1. 구현 현황: 명세별 개수만. 상태 칸이 미착수·미구현·진행·대기·보류로 시작하면 미착수로 센다
+awk -F'|' 'FNR==1{on=0; n=split(FILENAME,p,"/"); id=substr(p[n],1,2)} /^## /{on=/구현 현황/} on&&/^\|/&&!/^\|[-: |]+\|\r?$/&&!/^\| *항목/{s=$3; sub(/^ */,"",s); if(s ~ /^(미착수|미구현|진행|대기|보류)/) t[id]++; else d[id]++; ids[id]=1} END{for(i in ids) printf "%s 완료 %d / 미착수 %d\n", i, d[i], t[i]}' docs/tech_spec/[0-9]*.md | sort
+
+# 2. 외부 규약: 07 머리에 적힌 커밋보다 새 커밋의 해시와 제목만. 세 저장소의 참조 판은 07 머리에 모두 있다
+for r in VishaSynapse VishasBody VishaFace_IOS; do
+  out=$(gh api "repos/Vishamos/$r/commits?path=docs/protocol/README.md&per_page=20" --jq '.[]|.sha[:7]+" "+(.commit.message|split("\n")[0])') || { echo "$r: 조회 실패"; continue; }
+  echo "$out" | while read -r h m; do head -14 docs/tech_spec/07_data_receive.md | grep -q "$h" && break; echo "$r $h $m"; done
+done
+```
+2번에 출력이 없으면 새 판이 없는 것이다. 바뀐 내용은 "명세 참조 갱신" 작업을 시작할 때 읽는다.
 
 ## 보고에 더할 줄
 ```
 - 진행도: 01 완료 N / 미착수 N, 03 …
-- 외부 규약 변경: <참조 커밋보다 새 커밋이 있는 저장소와 바뀐 절> / 없음
+- 외부 규약 변경: <저장소: 새 커밋 해시와 제목> / 없음
 ```
 
 ## 다음 추천에 더할 것

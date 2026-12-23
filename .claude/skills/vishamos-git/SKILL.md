@@ -17,8 +17,12 @@ description: Vishamos에서 커밋할 때 visha-common:git-commit에 더하는 �
 - 씬(`*.unity`)·프리팹은 사용자가 에디터에서 바꾼 것이다. 이번 작업으로 사용자가 바꿨다고 확인된 것만 넣는다. 작업 폴더에 바뀐 채 있어도 묻지 않고 섞지 않는다.
 - `*.csproj`, `*.sln`, `Library/`, `Temp/`, `obj/`, `Logs/`는 커밋하지 않는다(`.gitignore`).
 
+## git 훅 (비밀 값 차단)
+- `.githooks/pre-commit`이 커밋할 내용을 `.githooks/scan.js`로 검사하고, 의심 항목이 있으면 커밋을 막는다. 원본은 플러그인 `visha-common:secret-scan`이라 여기서 고치지 않는다.
+- 새 PC에서는 한 번 `git config core.hooksPath .githooks`를 실행한다.
+
 ## security 실행 조건
-push 안 한 커밋에 아래가 하나라도 있을 때만 security를 돌린다. 없으면 "해당 변경 없음"이라고 알리고 돌리지 않는다. 시점은 `visha-common:main-thread` 4절을 따른다(1∼2번은 커밋 전, 나머지는 push 전 1회).
+점검 범위에 아래가 하나라도 있을 때만 security를 돌린다. 없으면 "해당 변경 없음"이라고 알리고 돌리지 않는다. 시점과 범위는 `visha-common:main-thread` 4절을 따른다.
 1. 새 외부 통신, 새 프로세스 실행
 2. 권한 규칙 완화(`deny`·`ask` 삭제·축소)
 3. 패키지 추가·버전 변경(`Packages/manifest.json`)
