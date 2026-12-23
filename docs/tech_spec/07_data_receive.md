@@ -4,7 +4,7 @@
 - 상태: **승인** (2026-12-08 일괄 승인)
 - 근거: 노션 `VishaSTD / Vishamos` 2026-11-22 판(1단계 범위 절), 노션 `[vm-Input-Key] 키 입력` 2026-12-01 05:36 판(§4.5)
 - 참조한 외부 규약 (옮겨 적지 않고 절 번호로 참조한다). 연결·등록·컨트롤러 연동은 `01_synapse_link.md`(아래 "01 §" 또는 "01 3.x")
-  - Synapse: `Vishamos/VishaSynapse` `docs/protocol/README.md` §4 바이너리 크기, 게임컴 입력은 §5e @`8c89aa9`(2026-12-14 맞춤. `ca67815` 뒤 §5e 아래에 컨트롤러 감지 키 41 → 11 `obs.input.key` 등록, 4.5p와 같음)(실측 반영: 키는 `rawcode`, 휠은 `rotation` 부호, 이슈 Vishamos-#9) (아래 "Synapse §")
+  - Synapse: `Vishamos/VishaSynapse` `docs/protocol/README.md` §4 바이너리 크기, 게임컴 입력은 §5e @`0d02918`(2026-12-23 맞춤. `8c89aa9` 뒤 변경은 §5g 방송 정보(서버 ↔ 41)뿐이라 11과 무관. `ca67815` 뒤 §5e 아래에 컨트롤러 감지 키 41 → 11 `obs.input.key` 등록, 4.5p와 같음)(실측 반영: 키는 `rawcode`, 휠은 `rotation` 부호, 이슈 Vishamos-#9) (아래 "Synapse §")
   - Body: `Vishamos/VishasBody` `docs/protocol/README.md` 2026-12-05 확인 `e5853c6`(§6.2 `seat_radius_m`: 기준 자리를 벗어나면 flags 0 빈 패킷을 매 프레임 보내고 `seq`는 이어짐, 형식 그대로라 받는 쪽 변경 없음). 그 전 2026-12-02 커밋(`56f0dfb`. `8e96cff` 뒤 변경: §1 빈도 초당 약 60회(30 FPS 카메라·CPU 백엔드는 약 30회), §5 추론 멈춤 때 flags 0 빈 패킷 1번 뒤 수신 없음(4.3c·4.2c로 처리), §3.3 앉은 자세 루트 계산 방식(형식 변화 없음), §6 Body ↔ 컨트롤러(11과 무관)), **v2**, 상태 확정 (아래 "Body §"). 트래커는 v2를 보낸다(구현됨)
   - Face: `Vishamos/VishaFace_IOS` `docs/protocol/README.md` 2026-11-30 커밋(`97a5fe1`, 판 유지. §5 블렌드셰이프를 자르지 않음, §5a 회전 w ≥ 0·화면 방향 기준·위치 부호. 2026-11-24판 §4a 거울 기준·§5a 정면·축 부호), v1, **판 변경 규칙 적용**(Face §6, 2026-11-24부터) (아래 "Face §")
 - `근거` 열 규칙: 기획 태그나 외부 규약 절만 적는다. `해석`·`AI 제안` 행에는 이유를 한 문장 덧붙인다.
