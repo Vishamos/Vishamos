@@ -142,5 +142,5 @@
 | §1b o1∼o11 배치 오브젝트(`SpaceObjectPreset`·`SpaceObjectImage`·`SpaceObjectSet`) | 구현. 명세 밖 가정: 회전은 ±1e6 밖만 거부하고 −180∼180으로 감아 저장, uid는 `o1`, `o2`…이며 지운 번호를 다시 쓸 수 있음, `SpaceObjectImage.target`은 프리팹 루트가 아닌 자식이어야 함, 그림 읽기는 `SpaceFace`와 같은 코드를 복사함 | Space-5 `b065ed3` |
 | o9·o13∼o13b 배치 일괄 교체 `space_objects_set` | 구현. 명세 밖 가정: 일괄 교체로 새로 만든 배치는 `config.get` 답에서 목록 끝에 오므로 보낸 순서와 다를 수 있음 | Space-6 `320975e` |
 | §1c i1∼i4·i6∼i18 오브젝트 상호작용과 앉기(`ISpaceInteraction`·`SpaceChair`) | 구현. 명세 밖 가정: 의상·움직임 프로필만 바꿔도 캐릭터를 새로 만들어 해제됨, `sitFade`는 일어설 때도 씀(자리비움 중 해제 포함), 앉는 방향은 `sitPoint` +Z를 수평으로 눕힌 것(모델 프리팹 회전은 곱하지 않음). 2026-12-22 사용자 실행 확인(#40) | Space-7 `a3fae6e` |
-| s5·s5a·o1 `SpaceCatalog` 목록 에셋 | 구현(컴파일 확인, 실행 미확인). 값 옮기기와 옛 에셋·스크립트 삭제는 사용자(#41) | Space-8 `a31e15a` |
+| s5·s5a·o1 `SpaceCatalog` 목록 에셋 | 구현(컴파일 확인, 실행 미확인). 값 옮기기와 옛 에셋·스크립트 삭제 끝남(2026-12-23), 실행 확인은 #41 | Space-8 `a31e15a` |
 | s5b `id` 자동 채우기 | 구현 | Space-8 후속 수정(2026-12-23) |
