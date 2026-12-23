@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Newtonsoft.Json.Linq;
 using UnityEngine;
+using UnityEngine.Rendering;
 
 // 컨트롤러 키 space·space_pose로 공간(배경)을 켜고 끄고, 캐릭터 위치를 공간 기준점에 맞춘다. 명세 09 s5∼s9·s5a·s11·s15·s16·f10·f12a·o1∼o11·i6∼i10, 01 §3.6r·3.6u.
 // 배치: 씬에 하나. 방송 화면에 아무것도 띄우지 않는다(안전 규칙 1).
@@ -12,6 +13,18 @@ public class SpaceManager : SingletonMonoBehaviour<SpaceManager>
         public float x, y, z, yaw;
 
         public JObject ToJson() => new JObject { ["x"] = x, ["y"] = y, ["z"] = z, ["yaw"] = yaw };
+    }
+
+    // 명세 09 s17a: 공간 조명을 쓰기 직전의 씬 값
+    private struct SceneLighting
+    {
+        public Light sun;
+        public Color color;
+        public float intensity;
+        public Quaternion rotation;
+        public AmbientMode ambientMode;
+        public Color ambientLight;
+        public SphericalHarmonicsL2 ambientProbe;
     }
 
     [Tooltip("공간과 배치 오브젝트 목록 에셋. id가 비거나 겹치는 항목, 프리팹이 빈 오브젝트는 목록에서 빠진다")]
@@ -33,6 +46,8 @@ public class SpaceManager : SingletonMonoBehaviour<SpaceManager>
     private SpaceFaceSet faces;
     private SpaceObjectSet objects;
     private ISpaceInteraction activeInteraction;
+    private SceneLighting sceneLighting;
+    private bool lightingApplied;
 
     protected override void OnStart()
     {
@@ -175,7 +190,64 @@ public class SpaceManager : SingletonMonoBehaviour<SpaceManager>
                 faces = new SpaceFaceSet(preset.Id, instanceRoot);
             objects = new SpaceObjectSet(preset.Id, currentInstance.transform, FindObjectPreset, maxObjectsPerSpace, OnObjectHiding);
         }
+        ApplyLighting(preset.Id);
         currentPose = LoadPose(preset.Id);
+    }
+
+    // 명세 09 s17·s17a
+    private void ApplyLighting(string spaceId)
+    {
+        SpaceRoot root = currentInstance ? currentInstance.GetComponent<SpaceRoot>() : null;
+        if (!root || !root.SpaceLighting.Enabled)
+        {
+            RestoreLighting();
+            return;
+        }
+
+        if (!lightingApplied)
+        {
+            Light sun = RenderSettings.sun;
+            sceneLighting = new SceneLighting
+            {
+                sun = sun,
+                color = sun ? sun.color : default,
+                intensity = sun ? sun.intensity : 0f,
+                rotation = sun ? sun.transform.rotation : Quaternion.identity,
+                ambientMode = RenderSettings.ambientMode,
+                ambientLight = RenderSettings.ambientLight,
+                ambientProbe = RenderSettings.ambientProbe,
+            };
+            lightingApplied = true;
+        }
+
+        SpaceRoot.Lighting lighting = root.SpaceLighting;
+        if (sceneLighting.sun)
+        {
+            sceneLighting.sun.color = lighting.Color;
+            sceneLighting.sun.intensity = lighting.Intensity;
+            sceneLighting.sun.transform.rotation = lighting.Rotation;
+        }
+        else
+            Debug.LogWarning($"[공간] {spaceId}: 씬의 메인 조명을 찾지 못해 환경광만 바꿉니다. Lighting 창 Environment의 Sun Source에 Directional Light를 넣으세요.");
+        RenderSettings.ambientMode = AmbientMode.Flat;
+        RenderSettings.ambientLight = lighting.AmbientColor;
+    }
+
+    private void RestoreLighting()
+    {
+        if (!lightingApplied)
+            return;
+        lightingApplied = false;
+        if (sceneLighting.sun)
+        {
+            sceneLighting.sun.color = sceneLighting.color;
+            sceneLighting.sun.intensity = sceneLighting.intensity;
+            sceneLighting.sun.transform.rotation = sceneLighting.rotation;
+        }
+        RenderSettings.ambientMode = sceneLighting.ambientMode;
+        RenderSettings.ambientLight = sceneLighting.ambientLight;
+        // Flat로 바꾸면 스카이박스에서 구운 환경광이 덮이므로 따로 되돌린다
+        RenderSettings.ambientProbe = sceneLighting.ambientProbe;
     }
 
     // 저장값이 없으면 0, 형식이 틀리면 그 공간 값만 버리고 warn(s15)

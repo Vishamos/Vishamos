@@ -42,13 +42,36 @@ public class SpaceRoot : MonoBehaviour
         public GameObject Target => target;
     }
 
+    // 명세 09 s17a
+    [System.Serializable]
+    public class Lighting
+    {
+        [Tooltip("켜면 이 공간에 있는 동안 씬의 메인 조명과 환경광을 아래 값으로 바꾼다")]
+        [SerializeField] private bool enabled;
+        [SerializeField] private Color color = new Color(0.65f, 0.75f, 1f);
+        [Min(0f)]
+        [SerializeField] private float intensity = 0.6f;
+        [Tooltip("Directional Light의 Transform Rotation과 같은 값")]
+        [SerializeField] private Vector3 rotation = new Vector3(50f, -240f, 0f);
+        [ColorUsage(false, true)]
+        [SerializeField] private Color ambientColor = new Color(0.12f, 0.16f, 0.28f);
+
+        public bool Enabled => enabled;
+        public Color Color => color;
+        public float Intensity => intensity;
+        public Quaternion Rotation => Quaternion.Euler(rotation);
+        public Color AmbientColor => ambientColor;
+    }
+
     [SerializeField] private Transform characterPoint;
     [Tooltip("그림을 바꿀 수 있는 면. 비우면 이 공간은 면 수정이 없다. 면이 겹치거나 Renderer·imageMaterial이 빈 항목은 빠진다")]
     [SerializeField] private Face[] faces = new Face[0];
     [Tooltip("컨트롤러로 상호작용할 수 있는 고정 오브젝트. id가 틀리거나 겹치거나, 상호작용 컴포넌트가 없는 항목은 빠진다")]
     [SerializeField] private Interactable[] interactables = new Interactable[0];
+    [SerializeField] private Lighting lighting = new Lighting();
 
     public Transform CharacterPoint => characterPoint;
+    public Lighting SpaceLighting => lighting;
 
     // 쓸 수 있는 면을 FaceIds 순서로. 겹친 id는 첫 항목만(명세 09 f3)
     public List<Face> UsableFaces()

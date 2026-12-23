@@ -26,7 +26,7 @@ Assets/Scripts/
     FaceLostFade.cs           캐릭터 루트의 Face 놓침 가중치(hold·duration 인스펙터, 프레임당 한 번 계산). 머리·표정·시선이 읽음
   Space/
     SpaceManager.cs           공간·배치·space_interact 키 처리. 상호작용은 대상에 전달하고 활성인 것 하나만 기억(명세 09 i6a)
-    SpaceRoot.cs              공간 프리팹 루트: 캐릭터 기준점, 수정할 면, 고정된 상호작용 오브젝트 목록
+    SpaceRoot.cs              공간 프리팹 루트: 캐릭터 기준점, 수정할 면, 고정된 상호작용 오브젝트 목록, 공간별 메인 조명 값
     SpaceObjectSet.cs         지금 공간의 배치 오브젝트. 끄거나 지우기 직전에 SpaceManager에 알림
     ISpaceInteraction.cs      상호작용 인터페이스(Id·Type·IsActive·Trigger·Release)
     SpaceInteractions.cs      오브젝트에 붙은 상호작용 찾기와 목록 JSON
