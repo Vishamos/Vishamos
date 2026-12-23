@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fc4690aa013d31540b073e5534ab268e, type: 3}
+  m_Name: SpaceCatalog
+  m_EditorClassIdentifier: Assembly-CSharp::SpaceCatalog
+  spaces:
+  - id: Empty
+    prefab: {fileID: 0}
+  - id: Simple
+    prefab: {fileID: 2212047095261290033, guid: 92bcc70c126979b41bc95bf5f900643b, type: 3}
+  - id: Roof
+    prefab: {fileID: 2212047095261290033, guid: fac916ebed2ea9243b20ff9d2c5f77f9, type: 3}
+  objects:
+  - id: ImageObject
+    prefab: {fileID: 5012036516320312469, guid: 71d0b2aae4a3fb44288497b228e63857, type: 3}
+  - id: CubeChair
+    prefab: {fileID: 4502960208604234953, guid: fa00ae10d2062524a82582cb937f01b7, type: 3}
