@@ -1,7 +1,7 @@
 # 작업 목록
 
 ## 현재 진행 (갱신: 2026-12-23)
-- 진행 중: `Roof` 크리스마스 밤 꾸미기(Vishamos-#43). 집(사용자)·나무 13그루(`Trees`)·바닥(`terrain`) 배치됨, `Roof.prefab`에 저장(커밋 안 함: 서브모듈의 `AssetStore/` 커밋 뒤에). 배치는 사용자가 요청한 것만 Unity MCP로 함. 남은 것: `SpaceRoot` 밤 조명 켜고 색 맞추기 → 눈 파티클·OBS 확인. `MainScene`에 배치 확인용 `Roof`가 놓여 있음(플레이 전 치우기, 사용자)
+- 진행 중: `Roof` 크리스마스 밤 꾸미기(Vishamos-#43). 배치, 밤 조명(`Lighting` 켬, 기본값), 하늘 돔·보름달(`Moon 1`)·별(`NightStars`), 눈(`Snow`), 굴뚝 연기까지 `Roof.prefab`에 저장·커밋함. 배치는 사용자가 요청한 것만 Unity MCP로 함. 남은 것: 플레이 화면(60fps)·OBS 확인(사용자, Vishamos-#43). 묶음이 끝나면 security(`Packages/manifest.json`에 `com.unity.shadergraph` 추가)
 - 마지막 완료: 비밀 값 차단 git 훅·상태 보고 축소(Vishamos-#42)
 - qa: #24 판정 완료(2026-12-20). 팔 IK는 기본 `direction3D`로 비교해 무효, `planar` 재비교 필요
 - 대기: 분석 데이터 폴더 기획(04 1b-12 저장 위치 번복 여부) 사용자 답 / `game` 캐릭터 앉기(09 i2a) 재개 조건 충족, 사용자 결정
