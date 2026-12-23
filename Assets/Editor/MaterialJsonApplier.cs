@@ -77,6 +77,11 @@ public static class MaterialJsonApplier
             Debug.LogError($"[머티리얼] {fileName}: material 이름이 없습니다.");
             return;
         }
+        if (materialName.IndexOfAny(new[] { '/', '\\' }) >= 0 || materialName.Contains(".."))
+        {
+            Debug.LogError($"[머티리얼] {fileName}: material 이름에 /, \\, ..을 쓸 수 없습니다. 이름만 적으세요.");
+            return;
+        }
 
         Shader shader = Shader.Find(ShaderName);
         if (shader == null)
