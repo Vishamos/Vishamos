@@ -535,6 +535,9 @@ public class SocketManager : SingletonMonoBehaviour<SocketManager>
             FileIOManager.SetRegisterTimeoutSeconds(seconds);
             return EConfigResult.Applied;
         }, () => FileIOManager.GetRegisterTimeoutSeconds);
+        // 3.6ab: 읽기 전용
+        RegisterConfigKey("version", _ => EConfigResult.Handled,
+            () => Application.isEditor ? $"{Application.version} (editor)" : Application.version);
     }
 
     // 3.6: 41의 config.get·config.set. 모르는 키(등록되지 않은 키)는 무시한다(3.6c)

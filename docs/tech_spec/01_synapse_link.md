@@ -114,6 +114,7 @@
 | `recenter` | `"body"`·`"head"`·`"root"`. 쓰기 전용(`config.get` 답에 없음) | 없음(보정 값은 각 기능이 저장: `BodyFront`·`FaceFront`) | 바로 |
 | `body_stats` | true/false. Body 수신 통계(07 4.3j) | 없음(저장 안 함. 켤 때 false) | 바로 |
 | `frame_stats` | true/false. 프레임 통계(3.6aa) | 없음(저장 안 함. 켤 때 false) | 바로 |
+| `version` | 문자열. 읽기 전용(3.6ab) | 없음(빌드에 들어 있음) | - |
 
 | # | 내용 | 구분 | 근거 |
 |---|---|---|---|
@@ -141,6 +142,8 @@
 | 3.6y | 캐릭터 색: `config.set`의 `colors`(의상별 색 항목 이름 → 색), `toon_colors`(그림자·림·외곽선), `eye`(눈 텍스처 id) 키(명세 11 k20∼k26). 형식·오류·`config.get` 답·처리 순서·저장하지 않음은 명세 11, `characters.get`의 `eyes`·`colors`는 11 k26 | AI 제안 | 2026-12-09 승인. 명세 11 |
 | 3.6z | 무기 기능 목록 `weapon_func_keys`(명세 10 w42∼w46)와 제스처 전체 스위치 `gesture`(명세 13 g12). 형식·저장·`config.get` 답은 그 명세를 따른다. | AI 제안 | 2026-12-16 승인 |
 | 3.6aa | 프레임 통계: `frame_stats`가 켜져 있으면 5초마다 한 줄을 Unity 로그와 컨트롤러 `log` `info`로 보낸다. 형식 `[프레임 통계] 평균 <f>FPS, 가장 느린 프레임 <m>ms`. 평균 = 프레임 수 ÷ 실제 지난 시간, 가장 느린 프레임 = 그 구간의 `Time.unscaledDeltaTime` 최댓값. FPS는 소수 첫째 자리, ms는 정수. 켜거나 끌 때 구간을 처음부터 다시 잰다. 기본 꺼짐이고 화면에 표시하지 않는다. 값이 true/false가 아니면 3.6c. 씬에 오브젝트를 더하지 않고 동작한다 | 확정(대화) | 2026-12-17 평균과 가장 느린 프레임을 함께 보내는 것에 "네 그게 좋겠네요". 빌드로 방송해 에디터 통계를 볼 수 없음. 형식·반올림은 AI 제안(구현 세부) |
+| 3.6ab | 빌드 버전: `config.get` 답의 읽기 전용 키 `version`(문자열). 빌드는 `<버전>+<커밋 7자>[-dirty] (<빌드 시각 yyyy-MM-dd HH:mm, 빌드 PC 시간>)`, 예: `0.1+6ebb002 (2026-12-24 14:59)`. `-dirty`는 빌드할 때 `Assets`·`Packages`·`ProjectSettings`에 커밋하지 않은 변경이 있었다는 뜻이다(문서 변경은 세지 않음). git 정보를 읽지 못하면 커밋 자리에 `unknown`을 넣고 빌드는 계속한다. 에디터 실행은 `<버전> (editor)`. `config.set`으로 오면 무시한다(log 없음). 방송 화면에는 표시하지 않는다 | 확정(대화) 내부 확인용·표시 안 함, 형식 세부 AI 제안 | 2026-12-25 승인 "버전은 내부에만 알아보면 되니". 요청 Vishamos-#46 |
+| 3.6ac | 같은 값을 Player Settings의 Version(`bundleVersion`)에도 넣는다(`Application.version`으로 읽는 값). 빌드하는 동안만 바꾸고 끝나면(실패해도) `+` 앞의 원래 버전으로 되돌린다. 앞의 버전(`0.1`)은 사용자가 Player Settings에서 정한다 | 확정(대화) Player Settings에 적용, 되돌리기는 해석 | 2026-12-25 "유니티 플레이어 세팅에도 적용". 되돌리지 않으면 빌드할 때마다 `ProjectSettings.asset`이 바뀌어 다음 빌드가 늘 `-dirty`가 됨 |
 | 3.6w | 무기 고르기: `config.set`의 `weapon` 키 = 주무기 `id` 문자열 또는 `null`(맨손), `sub_weapon` 키 = 보조무기 `id` 문자열 또는 `null`(없음). 형식·오류·`config.get` 답은 명세 10 w11a, 처리 순서와 저장하지 않음은 10 w12·w12a. 대화·게임 캐릭터 모두 받는다 | AI 제안 | 2026-12-07 승인. 10 w11a |
 | 3.6u | 캐릭터 목록 요청: 41이 `characters.get`(`data` = `""`)을 보내면 Vishamos가 같은 `type`으로 명세 08 c18의 목록을 답한다. 요청을 받았을 때만 보내고 `config.get` 답에는 넣지 않는다. 처리 조건은 `config.get`과 같다(등록된 상태, 송신원 41, 3.6a). 읽기 전용이고 저장하지 않으며 `log`는 보내지 않는다 | 확정(대화) | 2026-12-03 "별도 요청 메시지", Vishamos-#14. 메시지 이름·처리 조건은 AI 제안(2026-12-03 승인) |
 
