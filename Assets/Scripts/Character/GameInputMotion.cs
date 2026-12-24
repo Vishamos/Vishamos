@@ -17,6 +17,8 @@ public class GameInputMotion : MonoBehaviour
 
     [Header("이동 (a9)")]
     [SerializeField] [Min(0f)] private float moveSmoothTime = 0.15f; // 목표까지 따라가는 시간 상수(초). 0이면 즉시
+    [SerializeField] private int[] runKeys = { 16 }; // 달리기 키 rawcode(a27). 16 = 좌우 Shift(07 4.5o). 비우면 달리지 않음
+    [SerializeField] [Min(1f)] private float runSpeed = 2f; // 달릴 때 Speed. 블렌드 트리의 달리기 점과 같게(a27)
 
     [Header("에임 (a10·a11)")]
     [SerializeField] [Min(0f)] private float aimSensitivity = 0.002f; // 마우스 1px당 변화량
@@ -648,6 +650,7 @@ public class GameInputMotion : MonoBehaviour
             target.x = (AnyKey(keys.right, input) ? 1f : 0f) - (AnyKey(keys.left, input) ? 1f : 0f);
             target.y = (AnyKey(keys.forward, input) ? 1f : 0f) - (AnyKey(keys.back, input) ? 1f : 0f);
             target = Vector2.ClampMagnitude(target, 1f);
+            if (AnyKey(runKeys, input)) target *= runSpeed;
             velocity = input.MouseVelocity;
         }
 
