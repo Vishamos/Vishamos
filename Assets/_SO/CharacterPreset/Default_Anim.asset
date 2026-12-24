@@ -106,26 +106,42 @@ MonoBehaviour:
     - layer: Action
       state: Empty
     - layer: Action
-      state: Once1
+      state: Dismiss
     - layer: Action
-      state: Hold1
+      state: Dance
     - layer: Action
-      state: Hold1_Loop
+      state: Dance_Loop
     - layer: Action
-      state: Once2
+      state: Jump
+    - layer: Upper
+      state: Empty
+    - layer: Upper
+      state: HandWork
+    - layer: Upper
+      state: Reach
+    - layer: Upper
+      state: Throw
   - names:
     - layer: Base Layer
       state: Idle
     - layer: Action
       state: Empty
     - layer: Action
-      state: Once1
+      state: Dismiss
     - layer: Action
-      state: Hold1
+      state: Dance
     - layer: Action
-      state: Hold1_Loop
+      state: Dance_Loop
     - layer: Action
-      state: Once2
+      state: Jump
+    - layer: Upper
+      state: Empty
+    - layer: Upper
+      state: HandWork
+    - layer: Upper
+      state: Reach
+    - layer: Upper
+      state: Throw
   - names: []
   - names:
     - layer: Base Layer
@@ -133,39 +149,63 @@ MonoBehaviour:
     - layer: Action
       state: Empty
     - layer: Action
-      state: Once1
+      state: Dismiss
     - layer: Action
-      state: Hold1
+      state: Dance
     - layer: Action
-      state: Hold1_Loop
+      state: Dance_Loop
     - layer: Action
-      state: Once2
+      state: Jump
+    - layer: Upper
+      state: Empty
+    - layer: Upper
+      state: HandWork
+    - layer: Upper
+      state: Reach
+    - layer: Upper
+      state: Throw
   - names:
     - layer: Base Layer
       state: Idle
     - layer: Action
       state: Empty
     - layer: Action
-      state: Once1
+      state: Dismiss
     - layer: Action
-      state: Hold1
+      state: Dance
     - layer: Action
-      state: Hold1_Loop
+      state: Dance_Loop
     - layer: Action
-      state: Once2
+      state: Jump
+    - layer: Upper
+      state: Empty
+    - layer: Upper
+      state: HandWork
+    - layer: Upper
+      state: Reach
+    - layer: Upper
+      state: Throw
   - names:
     - layer: Base Layer
       state: Idle
     - layer: Action
       state: Empty
     - layer: Action
-      state: Once1
+      state: Dismiss
     - layer: Action
-      state: Hold1
+      state: Dance
     - layer: Action
-      state: Hold1_Loop
+      state: Dance_Loop
     - layer: Action
-      state: Once2
+      state: Jump
+    - layer: Upper
+      state: Empty
+    - layer: Upper
+      state: HandWork
+    - layer: Upper
+      state: Reach
+    - layer: Upper
+      state: Throw
   - names: []
   - names: []
   - names:
@@ -174,10 +214,18 @@ MonoBehaviour:
     - layer: Action
       state: Empty
     - layer: Action
-      state: Once1
+      state: Dismiss
     - layer: Action
-      state: Hold1
+      state: Dance
     - layer: Action
-      state: Hold1_Loop
+      state: Dance_Loop
     - layer: Action
-      state: Once2
+      state: Jump
+    - layer: Upper
+      state: Empty
+    - layer: Upper
+      state: HandWork
+    - layer: Upper
+      state: Reach
+    - layer: Upper
+      state: Throw
