@@ -399,13 +399,180 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 8da50d1392f03e94796db05e21631002, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 2945888685915842440}
+    - targetCorrespondingSourceObject: {fileID: -7550286672645219599, guid: 8da50d1392f03e94796db05e21631002, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 2777380182480509307}
+    - targetCorrespondingSourceObject: {fileID: 884278915540740143, guid: 8da50d1392f03e94796db05e21631002, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 5740671493235046651}
+    - targetCorrespondingSourceObject: {fileID: -3567393187109991032, guid: 8da50d1392f03e94796db05e21631002, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 4173794513689670584}
+    - targetCorrespondingSourceObject: {fileID: 6308745027718946905, guid: 8da50d1392f03e94796db05e21631002, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 140436557787886891}
+    - targetCorrespondingSourceObject: {fileID: 6097372522797647770, guid: 8da50d1392f03e94796db05e21631002, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 9188735131184079377}
+    - targetCorrespondingSourceObject: {fileID: -1008031828599411936, guid: 8da50d1392f03e94796db05e21631002, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 7167235184082896517}
+    - targetCorrespondingSourceObject: {fileID: -1857161792260297550, guid: 8da50d1392f03e94796db05e21631002, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 8692766213047008383}
+    - targetCorrespondingSourceObject: {fileID: -3461510747770761132, guid: 8da50d1392f03e94796db05e21631002, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 6814230863509627620}
   m_SourcePrefab: {fileID: 100100000, guid: 8da50d1392f03e94796db05e21631002, type: 3}
+--- !u!1 &305673781023954822 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: -1008031828599411936, guid: 8da50d1392f03e94796db05e21631002, type: 3}
+  m_PrefabInstance: {fileID: 8520591467375115430}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &7167235184082896517
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 305673781023954822}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 150f77f9abb16734384361c1574ff4a4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SPCRJointDynamics::SPCR.SPCRJointDynamicsPoint
+  uniqueGUIID: d869b26b-2729-430e-bd8a-11ad1bd4f87d
+  _IsFixed: 0
+  _Mass: 1
+  _PointRadius: 0
+  _MovableLimitRadius: -1
+  _UseForSurfaceCollision: 1
+  _ApplyInvertCollision: 1
+  _ForceChildPoint: {fileID: 0}
+  _RefChildPoint: {fileID: 8692766213047008383}
+  _RefParentPoint: {fileID: 9188735131184079377}
+  _BoneAxis: {x: -0.00000215305, y: 1, z: -0.0000013890644}
+  _Depth: 1
+  _Index: 5
+  _MovableLimitTargetIndex: 0
+  _LocalScale: {x: 0, y: 0, z: 0}
+  _LocalPosition: {x: 0, y: 0, z: 0}
+  _LocalRotation: {x: 0, y: 0, z: 0, w: 0}
+  _DebugDrawPointRadius: 1
 --- !u!4 &938249436160101331 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 8879528566716807029, guid: 8da50d1392f03e94796db05e21631002, type: 3}
   m_PrefabInstance: {fileID: 8520591467375115430}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &1154383834150309908 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: -1857161792260297550, guid: 8da50d1392f03e94796db05e21631002, type: 3}
+  m_PrefabInstance: {fileID: 8520591467375115430}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &8692766213047008383
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1154383834150309908}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 150f77f9abb16734384361c1574ff4a4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SPCRJointDynamics::SPCR.SPCRJointDynamicsPoint
+  uniqueGUIID: b990aa3e-0a58-4e41-b7d0-ad853713c887
+  _IsFixed: 0
+  _Mass: 1
+  _PointRadius: 0
+  _MovableLimitRadius: -1
+  _UseForSurfaceCollision: 1
+  _ApplyInvertCollision: 1
+  _ForceChildPoint: {fileID: 0}
+  _RefChildPoint: {fileID: 6814230863509627620}
+  _RefParentPoint: {fileID: 7167235184082896517}
+  _BoneAxis: {x: -0.00000366974, y: 1, z: -0.0000015560416}
+  _Depth: 2
+  _Index: 6
+  _MovableLimitTargetIndex: 0
+  _LocalScale: {x: 0, y: 0, z: 0}
+  _LocalPosition: {x: 0, y: 0, z: 0}
+  _LocalRotation: {x: 0, y: 0, z: 0, w: 0}
+  _DebugDrawPointRadius: 1
+--- !u!1 &2428023931826674943 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 6308745027718946905, guid: 8da50d1392f03e94796db05e21631002, type: 3}
+  m_PrefabInstance: {fileID: 8520591467375115430}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &140436557787886891
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2428023931826674943}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 150f77f9abb16734384361c1574ff4a4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SPCRJointDynamics::SPCR.SPCRJointDynamicsPoint
+  uniqueGUIID: 434c6acd-5c18-4991-9de7-d9b6e9904fc7
+  _IsFixed: 0
+  _Mass: 1
+  _PointRadius: 0
+  _MovableLimitRadius: -1
+  _UseForSurfaceCollision: 1
+  _ApplyInvertCollision: 1
+  _ForceChildPoint: {fileID: 0}
+  _RefChildPoint: {fileID: 0}
+  _RefParentPoint: {fileID: 4173794513689670584}
+  _BoneAxis: {x: -1, y: 0, z: 0}
+  _Depth: 3
+  _Index: 3
+  _MovableLimitTargetIndex: 0
+  _LocalScale: {x: 0, y: 0, z: 0}
+  _LocalPosition: {x: 0, y: 0, z: 0}
+  _LocalRotation: {x: 0, y: 0, z: 0, w: 0}
+  _DebugDrawPointRadius: 1
+--- !u!1 &2495276539303361340 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 6097372522797647770, guid: 8da50d1392f03e94796db05e21631002, type: 3}
+  m_PrefabInstance: {fileID: 8520591467375115430}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &9188735131184079377
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2495276539303361340}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 150f77f9abb16734384361c1574ff4a4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SPCRJointDynamics::SPCR.SPCRJointDynamicsPoint
+  uniqueGUIID: 11eda857-b186-40fc-aac5-4550ca782fa8
+  _IsFixed: 1
+  _Mass: 1
+  _PointRadius: 0
+  _MovableLimitRadius: -1
+  _UseForSurfaceCollision: 1
+  _ApplyInvertCollision: 1
+  _ForceChildPoint: {fileID: 0}
+  _RefChildPoint: {fileID: 7167235184082896517}
+  _RefParentPoint: {fileID: 0}
+  _BoneAxis: {x: 0.0000005800979, y: 1, z: -0.0000011397216}
+  _Depth: 0
+  _Index: 4
+  _MovableLimitTargetIndex: 0
+  _LocalScale: {x: 0, y: 0, z: 0}
+  _LocalPosition: {x: 0, y: 0, z: 0}
+  _LocalRotation: {x: 0, y: 0, z: 0, w: 0}
+  _DebugDrawPointRadius: 1
 --- !u!4 &2579610363046231551 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 6193475600910860633, guid: 8da50d1392f03e94796db05e21631002, type: 3}
@@ -421,11 +588,116 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 5969045640227620091, guid: 8da50d1392f03e94796db05e21631002, type: 3}
   m_PrefabInstance: {fileID: 8520591467375115430}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &4053567352337805614 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: -3567393187109991032, guid: 8da50d1392f03e94796db05e21631002, type: 3}
+  m_PrefabInstance: {fileID: 8520591467375115430}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &4173794513689670584
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4053567352337805614}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 150f77f9abb16734384361c1574ff4a4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SPCRJointDynamics::SPCR.SPCRJointDynamicsPoint
+  uniqueGUIID: e033f572-d60a-4458-838c-65e520c76bef
+  _IsFixed: 0
+  _Mass: 1
+  _PointRadius: 0
+  _MovableLimitRadius: -1
+  _UseForSurfaceCollision: 1
+  _ApplyInvertCollision: 1
+  _ForceChildPoint: {fileID: 0}
+  _RefChildPoint: {fileID: 140436557787886891}
+  _RefParentPoint: {fileID: 5740671493235046651}
+  _BoneAxis: {x: 0.0000010793314, y: 1, z: -0.0000041973994}
+  _Depth: 2
+  _Index: 2
+  _MovableLimitTargetIndex: 0
+  _LocalScale: {x: 0, y: 0, z: 0}
+  _LocalPosition: {x: 0, y: 0, z: 0}
+  _LocalRotation: {x: 0, y: 0, z: 0, w: 0}
+  _DebugDrawPointRadius: 1
+--- !u!1 &4163866594309795058 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: -3461510747770761132, guid: 8da50d1392f03e94796db05e21631002, type: 3}
+  m_PrefabInstance: {fileID: 8520591467375115430}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &6814230863509627620
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4163866594309795058}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 150f77f9abb16734384361c1574ff4a4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SPCRJointDynamics::SPCR.SPCRJointDynamicsPoint
+  uniqueGUIID: f48682cc-80a7-4fd2-af85-cf7e360ea2dc
+  _IsFixed: 0
+  _Mass: 1
+  _PointRadius: 0
+  _MovableLimitRadius: -1
+  _UseForSurfaceCollision: 1
+  _ApplyInvertCollision: 1
+  _ForceChildPoint: {fileID: 0}
+  _RefChildPoint: {fileID: 0}
+  _RefParentPoint: {fileID: 8692766213047008383}
+  _BoneAxis: {x: -1, y: 0, z: 0}
+  _Depth: 3
+  _Index: 7
+  _MovableLimitTargetIndex: 0
+  _LocalScale: {x: 0, y: 0, z: 0}
+  _LocalPosition: {x: 0, y: 0, z: 0}
+  _LocalRotation: {x: 0, y: 0, z: 0, w: 0}
+  _DebugDrawPointRadius: 1
 --- !u!137 &5249224509677284555 stripped
 SkinnedMeshRenderer:
   m_CorrespondingSourceObject: {fileID: -4690563698735411091, guid: 8da50d1392f03e94796db05e21631002, type: 3}
   m_PrefabInstance: {fileID: 8520591467375115430}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &6992056732893816407 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: -7550286672645219599, guid: 8da50d1392f03e94796db05e21631002, type: 3}
+  m_PrefabInstance: {fileID: 8520591467375115430}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &2777380182480509307
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6992056732893816407}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 150f77f9abb16734384361c1574ff4a4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SPCRJointDynamics::SPCR.SPCRJointDynamicsPoint
+  uniqueGUIID: ca9130f0-fc50-4b90-88c6-3dedd8c7b4fd
+  _IsFixed: 1
+  _Mass: 1
+  _PointRadius: 0
+  _MovableLimitRadius: -1
+  _UseForSurfaceCollision: 1
+  _ApplyInvertCollision: 1
+  _ForceChildPoint: {fileID: 0}
+  _RefChildPoint: {fileID: 5740671493235046651}
+  _RefParentPoint: {fileID: 0}
+  _BoneAxis: {x: -0.000000511851, y: 1, z: -0.00000085308506}
+  _Depth: 0
+  _Index: 0
+  _MovableLimitTargetIndex: 0
+  _LocalScale: {x: 0, y: 0, z: 0}
+  _LocalPosition: {x: 0, y: 0, z: 0}
+  _LocalRotation: {x: 0, y: 0, z: 0, w: 0}
+  _DebugDrawPointRadius: 1
 --- !u!4 &7525567791873573301 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -7039398056820671213, guid: 8da50d1392f03e94796db05e21631002, type: 3}
@@ -434,5 +706,834 @@ Transform:
 --- !u!4 &8193597719372323661 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 8da50d1392f03e94796db05e21631002, type: 3}
+  m_PrefabInstance: {fileID: 8520591467375115430}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1 &8825557969861235849 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 884278915540740143, guid: 8da50d1392f03e94796db05e21631002, type: 3}
+  m_PrefabInstance: {fileID: 8520591467375115430}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &5740671493235046651
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8825557969861235849}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 150f77f9abb16734384361c1574ff4a4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SPCRJointDynamics::SPCR.SPCRJointDynamicsPoint
+  uniqueGUIID: 9f13959b-30be-47e8-b9c5-193417559059
+  _IsFixed: 0
+  _Mass: 1
+  _PointRadius: 0
+  _MovableLimitRadius: -1
+  _UseForSurfaceCollision: 1
+  _ApplyInvertCollision: 1
+  _ForceChildPoint: {fileID: 0}
+  _RefChildPoint: {fileID: 4173794513689670584}
+  _RefParentPoint: {fileID: 2777380182480509307}
+  _BoneAxis: {x: -0.00000027781257, y: 1, z: -0.0000026623707}
+  _Depth: 1
+  _Index: 1
+  _MovableLimitTargetIndex: 0
+  _LocalScale: {x: 0, y: 0, z: 0}
+  _LocalPosition: {x: 0, y: 0, z: 0}
+  _LocalRotation: {x: 0, y: 0, z: 0, w: 0}
+  _DebugDrawPointRadius: 1
+--- !u!1 &8862610290115805687 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: 8da50d1392f03e94796db05e21631002, type: 3}
+  m_PrefabInstance: {fileID: 8520591467375115430}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &2945888685915842440
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8862610290115805687}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2e331b232753e6e43b86eaedb4329fc6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SPCRJointDynamics::SPCR.SPCRJointDynamicsController
+  InspectorLang: 1
+  Name: 
+  ExecutionOrder: 0
+  _RootTransform: {fileID: 8961717707165287959}
+  _SearchPointDepth: 0
+  _RootPointTbl:
+  - {fileID: 2777380182480509307}
+  - {fileID: 9188735131184079377}
+  _PlaneLimitterTbl: []
+  _ColliderTbl: []
+  _PointGrabberTbl: []
+  _Relaxation: 1
+  _SubSteps: 1
+  _IsCancelResetPhysics: 0
+  _IsEnableSurfaceCollision: 0
+  _MassScaleCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 1
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  _GravityScaleCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 1
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  _WindForceScaleCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 1
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  _ResistanceCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 15
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 1
+      value: 15
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  _HardnessCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 15
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 0.33
+      value: 15
+      inSlope: -15.521275
+      outSlope: -15.521275
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 0.66
+      value: 5
+      inSlope: -23.971619
+      outSlope: -23.971619
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 1
+      value: 3
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  _FrictionCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0.7
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 1
+      value: 0.7
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  _SliderJointLengthCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 1
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  _AllShrinkScaleCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0.8
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 1
+      value: 0.7
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  _AllStretchScaleCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0.8
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 1
+      value: 0.7
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  _StructuralShrinkVerticalScaleCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 1
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  _StructuralStretchVerticalScaleCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 1
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  _StructuralShrinkHorizontalScaleCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 1
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  _StructuralStretchHorizontalScaleCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 1
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  _ShearShrinkScaleCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 1
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  _ShearStretchScaleCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 1
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  _BendingShrinkVerticalScaleCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 1
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  _BendingStretchVerticalScaleCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 1
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  _BendingShrinkHorizontalScaleCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 1
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  _BendingStretchHorizontalScaleCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 1
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  _CollisionAnimateRadius:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0.7
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 1
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  _CollisionReturn_Start: 0.5
+  _CollisionReturn_Speed: 0.5
+  _Gravity: {x: 0, y: 0, z: 0}
+  _WindForce: {x: 0, y: 0, z: 0}
+  _EnableWindForcePowerToAnimationBlendRatio: 0
+  _WindForcePowerToAnimationBlendRatioCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 1
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  _RootSlideLimit: 5
+  _RootRotateLimit: 540
+  _ConstraintShrinkLimit: -1
+  _ResetDelaySeconds: 0
+  _AllShrink: 1
+  _AllStretch: 1
+  _StructuralShrinkVertical: 1
+  _StructuralStretchVertical: 1
+  _StructuralShrinkHorizontal: 1
+  _StructuralStretchHorizontal: 1
+  _ShearShrink: 1
+  _ShearStretch: 1
+  _BendingShrinkVertical: 1
+  _BendingStretchVertical: 1
+  _BendingShrinkHorizontal: 1
+  _BendingStretchHorizontal: 1
+  _IsAllStructuralShrinkVertical: 0
+  _IsAllStructuralStretchVertical: 0
+  _IsAllStructuralShrinkHorizontal: 1
+  _IsAllStructuralStretchHorizontal: 1
+  _IsAllShearShrink: 1
+  _IsAllShearStretch: 1
+  _IsAllBendingShrinkVertical: 1
+  _IsAllBendingStretchVertical: 1
+  _IsAllBendingShrinkHorizontal: 1
+  _IsAllBendingStretchHorizontal: 1
+  _IsCollideStructuralVertical: 1
+  _IsCollideStructuralHorizontal: 1
+  _IsCollideShear: 1
+  _BlendRatio: 0
+  _PointTbl:
+  - {fileID: 2777380182480509307}
+  - {fileID: 5740671493235046651}
+  - {fileID: 4173794513689670584}
+  - {fileID: 140436557787886891}
+  - {fileID: 9188735131184079377}
+  - {fileID: 7167235184082896517}
+  - {fileID: 8692766213047008383}
+  - {fileID: 6814230863509627620}
+  _ConstraintsStructuralVertical:
+  - _Type: 0
+    _PointA: {fileID: 2777380182480509307}
+    _PointB: {fileID: 5740671493235046651}
+    _Length: 0.068232425
+  - _Type: 0
+    _PointA: {fileID: 5740671493235046651}
+    _PointB: {fileID: 4173794513689670584}
+    _Length: 0.08045664
+  - _Type: 0
+    _PointA: {fileID: 4173794513689670584}
+    _PointB: {fileID: 140436557787886891}
+    _Length: 0.07765848
+  - _Type: 0
+    _PointA: {fileID: 9188735131184079377}
+    _PointB: {fileID: 7167235184082896517}
+    _Length: 0.068232425
+  - _Type: 0
+    _PointA: {fileID: 7167235184082896517}
+    _PointB: {fileID: 8692766213047008383}
+    _Length: 0.08045642
+  - _Type: 0
+    _PointA: {fileID: 8692766213047008383}
+    _PointB: {fileID: 6814230863509627620}
+    _Length: 0.07765836
+  _ConstraintsStructuralHorizontal:
+  - _Type: 1
+    _PointA: {fileID: 5740671493235046651}
+    _PointB: {fileID: 7167235184082896517}
+    _Length: 0.42617643
+  - _Type: 1
+    _PointA: {fileID: 4173794513689670584}
+    _PointB: {fileID: 8692766213047008383}
+    _Length: 0.38418525
+  - _Type: 1
+    _PointA: {fileID: 140436557787886891}
+    _PointB: {fileID: 6814230863509627620}
+    _Length: 0.29897642
+  _ConstraintsShear:
+  - _Type: 2
+    _PointA: {fileID: 5740671493235046651}
+    _PointB: {fileID: 9188735131184079377}
+    _Length: 0.42570868
+  - _Type: 2
+    _PointA: {fileID: 2777380182480509307}
+    _PointB: {fileID: 7167235184082896517}
+    _Length: 0.42570868
+  - _Type: 2
+    _PointA: {fileID: 4173794513689670584}
+    _PointB: {fileID: 7167235184082896517}
+    _Length: 0.4125579
+  - _Type: 2
+    _PointA: {fileID: 5740671493235046651}
+    _PointB: {fileID: 8692766213047008383}
+    _Length: 0.4125577
+  - _Type: 2
+    _PointA: {fileID: 140436557787886891}
+    _PointB: {fileID: 8692766213047008383}
+    _Length: 0.3476969
+  - _Type: 2
+    _PointA: {fileID: 4173794513689670584}
+    _PointB: {fileID: 6814230863509627620}
+    _Length: 0.347697
+  _ConstraintsBendingVertical:
+  - _Type: 3
+    _PointA: {fileID: 2777380182480509307}
+    _PointB: {fileID: 4173794513689670584}
+    _Length: 0.1453299
+  - _Type: 3
+    _PointA: {fileID: 5740671493235046651}
+    _PointB: {fileID: 140436557787886891}
+    _Length: 0.1559217
+  - _Type: 3
+    _PointA: {fileID: 9188735131184079377}
+    _PointB: {fileID: 8692766213047008383}
+    _Length: 0.14532965
+  - _Type: 3
+    _PointA: {fileID: 7167235184082896517}
+    _PointB: {fileID: 6814230863509627620}
+    _Length: 0.15592141
+  _ConstraintsBendingHorizontal: []
+  _surfaceFacePoints:
+  - PointA: {fileID: 2777380182480509307}
+    PointB: {fileID: 9188735131184079377}
+    PointC: {fileID: 7167235184082896517}
+    PointD: {fileID: 5740671493235046651}
+  - PointA: {fileID: 5740671493235046651}
+    PointB: {fileID: 7167235184082896517}
+    PointC: {fileID: 8692766213047008383}
+    PointD: {fileID: 4173794513689670584}
+  - PointA: {fileID: 4173794513689670584}
+    PointB: {fileID: 8692766213047008383}
+    PointC: {fileID: 6814230863509627620}
+    PointD: {fileID: 140436557787886891}
+  _IsLoopRootPoints: 0
+  _IsComputeStructuralVertical: 1
+  _IsComputeStructuralHorizontal: 1
+  _IsComputeShear: 0
+  _IsComputeBendingVertical: 1
+  _IsComputeBendingHorizontal: 1
+  _IsDebugDrawPointGizmo: 0
+  _IsDebugDraw_StructuralVertical: 0
+  _IsDebugDraw_StructuralHorizontal: 0
+  _IsDebugDraw_Shear: 0
+  _IsDebugDraw_BendingVertical: 0
+  _IsDebugDraw_BendingHorizontal: 0
+  _IsDebugDraw_SurfaceFace: 0
+  _Debug_SurfaceNormalLength: 0.1
+  _IsDebugDraw_RuntimeColliderBounds: 0
+  _IsDebugDraw_Collider: 1
+  _MaxPointDepth: 3
+  _IsPaused: 0
+  _StabilizationFrameRate: 60
+  _UseLimitAngles: 0
+  _LimitAngle: -1
+  _LimitFromRoot: 0
+  _LimitPowerCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 1
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  _IsFakeWave: 0
+  _FakeWaveSpeed: 10
+  _FakeWavePower: 0.05
+  _FakeWavePowerCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 1
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  _FakeWaveFreqCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 1
+      value: 2
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+--- !u!4 &8961717707165287959 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 747969231759637169, guid: 8da50d1392f03e94796db05e21631002, type: 3}
   m_PrefabInstance: {fileID: 8520591467375115430}
   m_PrefabAsset: {fileID: 0}
