@@ -193,6 +193,12 @@ public class CharacterPreset : ScriptableObject
         return weapon >= 1 && weapon <= weapons.Length && weapons[weapon - 1] ? weapons[weapon - 1].Id : null;
     }
 
+    // 명세 06 a48-2: 주무기의 자세 상태 이름. 0번과 빈 칸은 null
+    public string GetPoseState(int weapon)
+    {
+        return weapon >= 1 && weapon <= weapons.Length && weapons[weapon - 1] ? weapons[weapon - 1].PoseState : null;
+    }
+
     // 명세 10 w6: 주무기로 쓸 수 있는 번호. 0(맨손)과 slot이 sub가 아닌 무기. 빈 칸은 안 됨
     public bool IsMainUsable(int weapon)
     {

@@ -21,6 +21,8 @@ public class WeaponData : ScriptableObject
     [SerializeField] private bool allowSub = true;
     [Tooltip("주무기로 들 때 쓸 Animator Controller(일반 또는 Override). 비우면 기본 Controller")]
     [SerializeField] private RuntimeAnimatorController controller;
+    [Tooltip("주무기로 든 동안 자세 레이어에서 유지할 상태 이름(명세 06 a48-2). 비우면 자세 없음")]
+    [SerializeField] private string poseState;
 
     public string Id => string.IsNullOrEmpty(id) ? name : id;
     public GameObject Prefab => prefab;
@@ -28,6 +30,7 @@ public class WeaponData : ScriptableObject
     public EWeaponHand MainHand => mainHand;
     public bool AllowSub => allowSub;
     public RuntimeAnimatorController Controller => controller;
+    public string PoseState => poseState;
     public bool CanMain => slot != EWeaponSlot.sub;
     public bool CanSub => slot != EWeaponSlot.main;
 }

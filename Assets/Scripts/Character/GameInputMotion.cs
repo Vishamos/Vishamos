@@ -40,6 +40,9 @@ public class GameInputMotion : MonoBehaviour
     [Header("동작 (a32∼a34)")]
     [SerializeField] [Min(0f)] private float actionFade = 0.15f; // 전환·레이어 가중치 변화 시간(초)
 
+    [Header("모드 자세 (a48-2·a48-3)")]
+    [SerializeField] private string poseLayer = "UpperPose";
+
     // 아래 값은 저장값을 매니저가 켜기 전에 넣는다(명세 08 c11). 인스펙터 항목이 아니다
     private MoveKeyMap moveKeys;
     private ActionEntry[] actions = new ActionEntry[0];
@@ -80,6 +83,8 @@ public class GameInputMotion : MonoBehaviour
         public string layer;
         public string state;
         public EActionType type;
+        public bool hasWeapon; // weapon 조건이 있음(명세 06 a48-4)
+        public string weapon;  // null = 맨손
     }
 
     public struct SetKeyEntry
@@ -120,6 +125,9 @@ public class GameInputMotion : MonoBehaviour
     private int[] startFrame;  // 레이어별 동작 시작 프레임(전환이 시작되기 전 프레임은 끝남 판정에서 제외)
     private float[] weightTarget;
     private bool[] weightDriven;
+    private int poseIndex = -1; // 자세 레이어 번호. -1이면 없거나 0번이라 쓰지 않음
+    private int poseHash;       // 지금 유지하는 자세 상태. 0이면 자세 없음
+    private readonly HashSet<int> poseWarnedSets = new HashSet<int>();
 
     private SetKeyEntry[] setKeyList;
     private bool setKeysReady; // Start 전에 받은 목록은 Start에서 한 번만 확인한다
@@ -282,6 +290,12 @@ public class GameInputMotion : MonoBehaviour
             e.code = c;
             e.layer = layer;
             e.state = state;
+            if (item.TryGetValue("weapon", out JToken weaponToken))
+            {
+                if (!TryParseNullableString(weaponToken, out e.weapon))
+                    return false;
+                e.hasWeapon = true;
+            }
             list[i] = e;
         }
         actions = list;
@@ -419,6 +433,8 @@ public class GameInputMotion : MonoBehaviour
             obj["layer"] = e.layer;
             obj["state"] = e.state;
             obj["type"] = e.type.ToString();
+            if (e.hasWeapon)
+                obj["weapon"] = e.weapon != null ? (JToken)e.weapon : JValue.CreateNull();
             array.Add(obj);
         }
         return array;
@@ -500,6 +516,11 @@ public class GameInputMotion : MonoBehaviour
         weightDriven = new bool[layers];
         for (int i = 0; i < layers; i++)
             activeEntry[i] = -1;
+
+        poseIndex = animator.GetLayerIndex(poseLayer);
+        if (poseIndex == 0) poseIndex = -1;
+        poseHash = 0;
+        if (poseIndex > 0) animator.SetLayerWeight(poseIndex, 0f);
     }
 
     // 명세 06 a36: 받은 목록으로 바꾼다
@@ -540,17 +561,65 @@ public class GameInputMotion : MonoBehaviour
     }
 
     // 명세 06 a36·a36-1, 10 w14: 무기 번호(CharacterManager가 관리)에 맞는 Controller로 바꾼다.
-    // Controller가 달라질 때만 대입하고 진행 중 동작은 되돌림 없이 취소·동작 레이어 가중치는 0. 같으면 이동·동작이 이어진다.
+    // Controller가 달라질 때만 대입하고 진행 중 동작은 되돌림 없이 취소·동작 레이어 가중치는 0. 같으면 이동과 조건이 맞는 동작이 이어진다(a48-4).
     // Start 전이면 아무것도 하지 않는다(Start가 지금 무기로 맞춘다)
     public void ApplyController(int weapon)
     {
         if (!animator || activeEntry == null || !preset.TryGetController(weapon, defaultController, out RuntimeAnimatorController controller))
             return;
-        if (animator.runtimeAnimatorController == controller) return;
-        animator.runtimeAnimatorController = controller;
-        InitControllerState();
-        ResolveActions();
-        ClearActionLayerWeights();
+        if (animator.runtimeAnimatorController != controller)
+        {
+            animator.runtimeAnimatorController = controller;
+            InitControllerState();
+            ResolveActions();
+            ClearActionLayerWeights();
+        }
+        else
+        {
+            for (int layer = 0; layer < activeEntry.Length; layer++)
+                if (activeEntry[layer] >= 0 && !MatchesWeapon(actionList[activeEntry[layer]]))
+                    ReturnAction(layer);
+        }
+        ApplyPose(weapon);
+    }
+
+    // 명세 06 a48-2. 가중치는 UpdateActions가 weightTarget까지 옮긴다
+    private void ApplyPose(int weapon)
+    {
+        string state = preset.GetPoseState(weapon);
+        int hash = 0;
+        if (!string.IsNullOrEmpty(state))
+        {
+            if (poseIndex > 0) hash = FindState(poseIndex, poseLayer, state);
+            if (hash == 0 && poseWarnedSets.Add(weapon))
+                Debug.LogWarning($"[모션] 구성 {weapon}: 자세 {poseLayer}.{state}가 Controller에 없어 자세 없이 진행합니다. 레이어(0번 제외)와 상태를 추가하세요.");
+        }
+        if (hash == poseHash) return;
+
+        if (hash != 0)
+        {
+            if (animator.GetLayerWeight(poseIndex) > 0f)
+                animator.CrossFadeInFixedTime(hash, actionFade, poseIndex);
+            else
+                animator.Play(hash, poseIndex, 0f);
+        }
+        poseHash = hash;
+        weightTarget[poseIndex] = hash != 0 ? 1f : 0f;
+        weightDriven[poseIndex] = true;
+    }
+
+    // 짧은 이름과 "레이어.상태" 모두 받는다. 없으면 0
+    private int FindState(int layer, string layerName, string state)
+    {
+        int hash = Animator.StringToHash(state);
+        if (animator.HasState(layer, hash)) return hash;
+        hash = Animator.StringToHash(layerName + "." + state);
+        return animator.HasState(layer, hash) ? hash : 0;
+    }
+
+    private bool MatchesWeapon(ActionEntry e)
+    {
+        return !e.hasWeapon || preset.GetWeaponId(CharacterManager.CurrentWeapon) == e.weapon;
     }
 
     private void ClearActionLayerWeights()
@@ -588,19 +657,10 @@ public class GameInputMotion : MonoBehaviour
             ActionEntry e = actionList[i];
             int layer = string.IsNullOrEmpty(e.layer) ? -1 : animator.GetLayerIndex(e.layer);
             int hash = 0;
-            if (layer >= 0 && !string.IsNullOrEmpty(e.state))
-            {
-                hash = Animator.StringToHash(e.state);
-                if (!animator.HasState(layer, hash))
-                {
-                    hash = Animator.StringToHash(e.layer + "." + e.state);
-                    if (!animator.HasState(layer, hash)) layer = -1;
-                }
-            }
-            else
-            {
+            if (layer >= 0 && layer != poseIndex && !string.IsNullOrEmpty(e.state)) // 자세 레이어는 동작에 쓰지 않는다(a48-3)
+                hash = FindState(layer, e.layer, e.state);
+            if (hash == 0)
                 layer = -1;
-            }
             if (layer < 0)
                 missing.Add($"{e.layer}.{e.state}");
             actionLayer[i] = layer;
@@ -713,7 +773,7 @@ public class GameInputMotion : MonoBehaviour
             for (int i = 0; i < actionList.Length; i++)
             {
                 ActionEntry e = actionList[i];
-                if (actionLayer[i] >= 0 && e.input == EActionInput.detect && DetectPressed(e.detect, c))
+                if (actionLayer[i] >= 0 && e.input == EActionInput.detect && DetectPressed(e.detect, c) && MatchesWeapon(e))
                     StartAction(i);
             }
             CheckSetKeys(c);
@@ -740,7 +800,7 @@ public class GameInputMotion : MonoBehaviour
             {
                 if (actionLayer[i] < 0) continue;
                 ActionEntry e = actionList[i];
-                if (IsDown(e.input, e.code, input)) StartAction(i);
+                if (IsDown(e.input, e.code, input) && MatchesWeapon(e)) StartAction(i);
             }
             CheckSetKeys(input);
         }
