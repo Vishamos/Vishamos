@@ -204,4 +204,5 @@
 | §3.6x `motion` | 구현. 2026-12-08 사용자 확인: 컨트롤러로 전환. `character` 처리기가 같은 메시지의 `motion`을 함께 읽어 한 번만 만듦 | `3413fe3` |
 | §3.6r 설정 키 처리기 등록(`SocketManager.RegisterConfigKey`, 기능 쪽 `[RuntimeInitializeOnLoadMethod]` 정적 등록, `ICalibration` 삭제) | 구현(컴파일 확인, 실행 미확인). `config.get` 답의 키 순서는 앞 두 키 외에 바뀔 수 있음(JSON이라 의미 없음으로 봄) | `f5997fa` |
 | §3.6aa 프레임 통계 `frame_stats`(`FrameStats`, 시작할 때 스스로 만들어짐) | 구현, 실사용 확인됨 2026-12-17(컨트롤러로 켜서 평균 60FPS·가장 느린 프레임 17ms 수신) | Net-10 `ea18d0d` |
+| §3.6ab·§3.6ac 빌드 버전 `version`(`BuildVersionStamper`, 빌드 중에만 `bundleVersion` 변경) | 구현 | Net-11 `5432d0e` |
 | Fix-12 점검(2026-12-05): 설정 저장 실패 처리(Unity 로그 error는 경로 줄임, 컨트롤러는 고정 문구+예외 종류, 3.6c 답장 유지), 객체 아닌 `config.set`도 warn 뒤 답장, 경고 한 번 기록 집합 분리·모르는 type 한 번만 | 구현(컴파일 확인, 실행 미확인) | `be7bbc3` |
