@@ -4,7 +4,6 @@
 - 진행 중: 감자 깎기 동작·무기(사용자, Vishamos-#44), `Roof` 크리스마스 밤 화면 확인(사용자, Vishamos-#43)
 - 마지막 완료: Char-76 e7165eb
 - qa: #24 판정 완료(2026-12-20). 팔 IK는 기본 `direction3D`로 비교해 무효, `planar` 재비교 필요
-- 대기: 서브모듈 `Assets/Imports` 커밋(사용자, 새 클립 4개) → 받으면 `AnimController`(`UpperPose` 추가)·`Potato`·`PotatoBlade`·`Hand_*` 프리팹·`Default_Anim`을 서브모듈 참조와 함께 커밋
 - 대기: 분석 데이터 폴더 기획(04 1b-12 저장 위치 번복 여부) 사용자 답
 - 다음: 셰이더 Hide Mask 토글·Default·Doom·Santa 확인 → Blender 쪽 옷 FBX·머티리얼 JSON
 
