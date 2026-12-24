@@ -4,7 +4,7 @@
 - 진행 중: 양손 상호작용 모드 에디터 작업·화면 확인(사용자, Vishamos-#44), `Roof` 크리스마스 밤 꾸미기(Vishamos-#43). 배치, 밤 조명(`Lighting` 켬, 기본값), 하늘 돔·보름달(`Moon 1`)·별(`NightStars`), 눈(`Snow`), 굴뚝 연기까지 `Roof.prefab`에 저장·커밋함. 배치는 사용자가 요청한 것만 Unity MCP로 함. 남은 것: 플레이 화면(60fps)·OBS 확인(사용자, Vishamos-#43). security 완료 @ce8dcdc(높음·중간 없음)
 - 마지막 완료: Char-75 d9c0c42
 - qa: #24 판정 완료(2026-12-20). 팔 IK는 기본 `direction3D`로 비교해 무효, `planar` 재비교 필요
-- 대기: VishasController에 `action_keys` 항목의 `weapon` 조건 요청 이슈를 올릴지 사용자 답(규약은 `docs/protocol/README.md` §2, push 뒤) / 분석 데이터 폴더 기획(04 1b-12 저장 위치 번복 여부) 사용자 답 / 서브모듈 `Assets/Imports` 커밋(사용자, 양손잡기 클립 포함, Vishamos-#44) 뒤 참조 갱신
+- 대기: push 뒤 VishasController에 `action_keys` 항목의 `weapon` 조건 요청 이슈 올리기(사용자 승인 2026-12-24, 규약 `docs/protocol/README.md` §2 @29eab0a, 중복 없음 확인) / 분석 데이터 폴더 기획(04 1b-12 저장 위치 번복 여부) 사용자 답 / 서브모듈 `Assets/Imports` 커밋(사용자, 양손잡기 클립 포함, Vishamos-#44) 뒤 참조 갱신
 - 다음: 셰이더 Hide Mask 토글·Default·Doom·Santa 확인 → Blender 쪽 옷 FBX·머티리얼 JSON
 
 ## 영역
