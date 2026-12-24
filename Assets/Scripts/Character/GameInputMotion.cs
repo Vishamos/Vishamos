@@ -99,6 +99,8 @@ public class GameInputMotion : MonoBehaviour
         public string weapon;
         public bool hasSubKey; // sub_weapon 키가 있었음
         public string subWeapon; // null = 보조무기 없음
+        public bool hasPose; // pose 키가 있었음(명세 06 a48-5). 없으면 주무기의 기본 자세
+        public string pose;  // null = 자세 없음
     }
 
     [System.Serializable]
@@ -127,7 +129,7 @@ public class GameInputMotion : MonoBehaviour
     private bool[] weightDriven;
     private int poseIndex = -1; // 자세 레이어 번호. -1이면 없거나 0번이라 쓰지 않음
     private int poseHash;       // 지금 유지하는 자세 상태. 0이면 자세 없음
-    private readonly HashSet<int> poseWarnedSets = new HashSet<int>();
+    private readonly HashSet<string> poseWarned = new HashSet<string>();
 
     private SetKeyEntry[] setKeyList;
     private bool setKeysReady; // Start 전에 받은 목록은 Start에서 한 번만 확인한다
@@ -138,6 +140,8 @@ public class GameInputMotion : MonoBehaviour
     private readonly HashSet<int> nameWarnedSets = new HashSet<int>(); // 없는 동작 이름 로그를 이미 남긴 구성(a28)
     private int pendingSet = -1; // 이번 프레임에 눌린 구성 키의 주무기 번호
     private int pendingSub;
+    private bool pendingHasPose;
+    private string pendingPose;
 
     private MoveKeyMap? moveKeyList; // 받은 move_keys. null이면 인스펙터 값
     private readonly List<DetectState.Change> detectBuffer = new List<DetectState.Change>();
@@ -342,6 +346,12 @@ public class GameInputMotion : MonoBehaviour
                     entry.subWeapon = subWeapon;
                 }
             }
+            if (item.TryGetValue("pose", out JToken poseToken))
+            {
+                if (!TryParseNullableString(poseToken, out entry.pose))
+                    return false;
+                entry.hasPose = true;
+            }
             list[i] = entry;
         }
         setKeys = list;
@@ -455,6 +465,8 @@ public class GameInputMotion : MonoBehaviour
             }
             else
                 obj["set"] = e.set;
+            if (e.hasPose)
+                obj["pose"] = e.pose != null ? (JToken)e.pose : JValue.CreateNull();
             array.Add(obj);
         }
         return array;
@@ -580,19 +592,20 @@ public class GameInputMotion : MonoBehaviour
                 if (activeEntry[layer] >= 0 && !MatchesWeapon(actionList[activeEntry[layer]]))
                     ReturnAction(layer);
         }
-        ApplyPose(weapon);
+        ApplyPose();
     }
 
-    // 명세 06 a48-2. 가중치는 UpdateActions가 weightTarget까지 옮긴다
-    private void ApplyPose(int weapon)
+    // 명세 06 a48-2·a48-5. 가중치는 UpdateActions가 weightTarget까지 옮긴다. Start 전이면 아무것도 하지 않는다(Start가 지금 자세로 맞춘다)
+    public void ApplyPose()
     {
-        string state = preset.GetPoseState(weapon);
+        if (!animator || activeEntry == null) return;
+        string state = CharacterManager.CurrentPoseState;
         int hash = 0;
         if (!string.IsNullOrEmpty(state))
         {
             if (poseIndex > 0) hash = FindState(poseIndex, poseLayer, state);
-            if (hash == 0 && poseWarnedSets.Add(weapon))
-                Debug.LogWarning($"[모션] 구성 {weapon}: 자세 {poseLayer}.{state}가 Controller에 없어 자세 없이 진행합니다. 레이어(0번 제외)와 상태를 추가하세요.");
+            if (hash == 0 && poseWarned.Add(state))
+                Debug.LogWarning($"[모션] 자세 {poseLayer}.{state}가 Controller에 없어 자세 없이 진행합니다. 레이어(0번 제외)와 상태를 추가하세요.");
         }
         if (hash == poseHash) return;
 
@@ -857,6 +870,8 @@ public class GameInputMotion : MonoBehaviour
     {
         pendingSet = setKeyNumber[i];
         pendingSub = setKeySub[i];
+        pendingHasPose = setKeyList[i].hasPose;
+        pendingPose = setKeyList[i].pose;
     }
 
     private void ApplyPendingSet()
@@ -864,7 +879,7 @@ public class GameInputMotion : MonoBehaviour
         if (pendingSet < 0) return;
         int set = pendingSet;
         pendingSet = -1;
-        CharacterManager.SetCurrentWeapon(set, pendingSub);
+        CharacterManager.SetCurrentWeapon(set, pendingSub, pendingHasPose, pendingPose);
     }
 
     private bool IsStateEnded(int layer, int hash)

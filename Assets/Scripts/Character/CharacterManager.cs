@@ -26,6 +26,8 @@ public class CharacterManager : SingletonMonoBehaviour<CharacterManager>
     private string game; // 전역 값(c17). null이면 게임 지정 없음
     private int currentWeapon; // 지금 캐릭터의 주무기 번호(명세 10 w5). 캐릭터를 만들 때 0(w12). 구성 키·weapon 키 모두 SetWeapon을 거친다
     private int currentSub; // 보조무기 번호. 0 = 없음. allowSub가 꺼진 주무기에서는 항상 0(w28a)
+    private bool hasPose; // 구성 키가 자세를 정함(명세 06 a48-5). false면 주무기의 기본 자세
+    private string currentPose; // null = 자세 없음
     private GameInputMotion currentMotion;
     private WeaponSockets currentSockets;
     private WeaponFunctionInput currentFuncInput;
@@ -34,6 +36,8 @@ public class CharacterManager : SingletonMonoBehaviour<CharacterManager>
     private bool socketWarned;
 
     public static int CurrentWeapon => Instance ? Instance.currentWeapon : 0;
+    public static string CurrentPoseState => Instance ? Instance.PoseState : null;
+    private string PoseState => hasPose ? currentPose : currentPreset ? currentPreset.GetPoseState(currentWeapon) : null;
     public static CharacterColor CurrentColor => Instance ? Instance.currentColor : null;
     public static EyeTextureSet CurrentEye => Instance ? Instance.currentEye : null;
     public static bool HasCharacter => Instance && Instance.currentObject;
@@ -171,6 +175,8 @@ public class CharacterManager : SingletonMonoBehaviour<CharacterManager>
         currentMode = mode;
         currentWeapon = 0;
         currentSub = 0;
+        hasPose = false;
+        currentPose = null;
         currentMotion = obj.GetComponent<GameInputMotion>();
         currentSockets = obj.GetComponent<WeaponSockets>();
         currentFuncInput = obj.GetComponent<WeaponFunctionInput>();
@@ -181,12 +187,13 @@ public class CharacterManager : SingletonMonoBehaviour<CharacterManager>
 
     // 명세 10 w5·w7a·w9·w14: 주무기·보조무기 번호로 바꾼다(구성 키·컨트롤러 weapon·sub_weapon 키 공용). 쓸 수 없으면 false, 둘 다 같으면 아무것도 하지 않는다.
     // Controller는 game 캐릭터만 주무기가 바뀔 때 바꾸고, 손의 오브젝트는 모든 캐릭터가 달라진 손만 바꾼다
-    public static bool SetCurrentWeapon(int weapon, int sub)
+    public static bool SetCurrentWeapon(int weapon, int sub, bool withPose, string pose)
     {
-        return Instance && Instance.SetWeapon(weapon, sub);
+        return Instance && Instance.SetWeapon(weapon, sub, withPose, pose);
     }
 
-    private bool SetWeapon(int weapon, int sub)
+    // withPose가 false면 주무기의 기본 자세를 쓴다(명세 06 a48-5)
+    private bool SetWeapon(int weapon, int sub, bool withPose = false, string pose = null)
     {
         if (!currentObject || !currentPreset)
             return false;
@@ -195,15 +202,25 @@ public class CharacterManager : SingletonMonoBehaviour<CharacterManager>
         WeaponData mainData = weapon == 0 ? null : currentPreset.Weapons[weapon - 1];
         if (mainData && !mainData.AllowSub)
             sub = 0; // w28a: 경고 없이 보조무기 없음
+        string oldPose = PoseState;
+        hasPose = withPose;
+        currentPose = pose;
         if (weapon == currentWeapon && sub == currentSub)
+        {
+            if (PoseState != oldPose && currentMode == ECharacterMode.game && currentMotion)
+                currentMotion.ApplyPose();
             return true;
+        }
 
         Debug.Log($"[모션] 구성 {Describe(currentWeapon, currentSub)} → {Describe(weapon, sub)}"); // 명세 06 a20: 컨트롤러 log로는 보내지 않음
         bool mainChanged = weapon != currentWeapon;
         currentWeapon = weapon;
         currentSub = sub;
-        if (mainChanged && currentMode == ECharacterMode.game && currentMotion)
-            currentMotion.ApplyController(weapon);
+        if (currentMode == ECharacterMode.game && currentMotion)
+        {
+            if (mainChanged) currentMotion.ApplyController(weapon);
+            else currentMotion.ApplyPose();
+        }
 
         // w28a: 보조무기는 주무기의 반대 손. 맨손은 오른손
         WeaponData.EWeaponHand mainHand = mainData ? mainData.MainHand : WeaponData.EWeaponHand.right;
@@ -349,8 +366,10 @@ public class CharacterManager : SingletonMonoBehaviour<CharacterManager>
     {
         int weapon = currentWeapon;
         int sub = currentSub;
+        bool withPose = hasPose;
+        string pose = currentPose;
         Switch(currentPreset, outfit, currentMode);
-        SetWeapon(weapon, sub);
+        SetWeapon(weapon, sub, withPose, pose);
     }
 
     // 교체 프레임(Destroy 포함)과 다음 프레임(새 캐릭터 Start 포함)의 길이를 함께 남긴다(c7)
@@ -599,7 +618,7 @@ public class CharacterManager : SingletonMonoBehaviour<CharacterManager>
                 return SocketManager.EConfigResult.Invalid;
             if (weaponToken != null)
                 return SocketManager.EConfigResult.Handled; // weapon 처리기가 함께 적용했다
-            return Instance.SetWeapon(Instance.currentWeapon, sub) ? SocketManager.EConfigResult.Handled : SocketManager.EConfigResult.Invalid;
+            return Instance.SetWeapon(Instance.currentWeapon, sub, Instance.hasPose, Instance.currentPose) ? SocketManager.EConfigResult.Handled : SocketManager.EConfigResult.Invalid;
         }, () =>
         {
             if (!Instance || !Instance.currentObject)
