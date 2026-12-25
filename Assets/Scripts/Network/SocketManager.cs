@@ -30,6 +30,7 @@ public class SocketManager : SingletonMonoBehaviour<SocketManager>
     // 명세 01 §3.6r: 키별 처리는 그 기능이 키 이름으로 등록한다. 등록 순서가 config.get 답의 순서
     private static readonly List<string> configKeys = new List<string>();
     private static readonly Dictionary<string, int> configOrder = new Dictionary<string, int>(); // 없으면 OtherConfigOrder
+    private static int lastConfigOrder; // 등록된 순서 번호 중 가장 큰 것
     private static readonly Dictionary<string, (Func<JToken, EConfigResult> set, Func<JToken> get)> configHandlers =
         new Dictionary<string, (Func<JToken, EConfigResult> set, Func<JToken> get)>();
 
@@ -519,6 +520,7 @@ public class SocketManager : SingletonMonoBehaviour<SocketManager>
             configKeys.Add(key);
         configHandlers[key] = (set, get);
         configOrder[key] = order;
+        lastConfigOrder = Mathf.Max(lastConfigOrder, order);
     }
 
     // 다른 기능의 등록보다 먼저 해서 config.get 답의 앞에 둔다
@@ -553,7 +555,7 @@ public class SocketManager : SingletonMonoBehaviour<SocketManager>
             if (data == null)
                 Report("warn", "[설정] config.set의 data가 객체가 아니라 처리하지 않음");
             CurrentConfigSet = data;
-            for (int pass = 0; data != null && pass <= SpaceInteractConfigOrder; pass++)
+            for (int pass = 0; data != null && pass <= lastConfigOrder; pass++)
             {
                 foreach (JProperty p in data.Properties())
                 {
