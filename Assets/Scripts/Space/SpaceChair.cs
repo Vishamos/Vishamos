@@ -24,11 +24,15 @@ public class SpaceChair : MonoBehaviour, ISpaceInteraction
             return false;
         if (IsActive && seated == character)
             return true;
-        if (!character.HoldPose(this, sitState, sitFade))
-            return false;
-        seated = character;
-        Place();
-        return true;
+        TransitionManager.Begin(ETransitionPart.character, character.gameObject);
+        bool held = character.HoldPose(this, sitState, sitFade);
+        if (held)
+        {
+            seated = character;
+            Place();
+        }
+        TransitionManager.EndMove(ETransitionPart.character, character.gameObject);
+        return held;
     }
 
     public void Release()
@@ -37,9 +41,15 @@ public class SpaceChair : MonoBehaviour, ISpaceInteraction
             return;
         HumanoidCharacter character = seated;
         seated = null;
-        if (character)
-            character.ReleasePose(this, sitFade);
+        if (!character)
+        {
+            CharacterManager.PlaceCurrent();
+            return;
+        }
+        TransitionManager.Begin(ETransitionPart.character, character.gameObject);
+        character.ReleasePose(this, sitFade);
         CharacterManager.PlaceCurrent(); // 다른 의자로 옮겨 앉았으면 아무것도 하지 않는다
+        TransitionManager.EndMove(ETransitionPart.character, character.gameObject);
     }
 
     private void LateUpdate()

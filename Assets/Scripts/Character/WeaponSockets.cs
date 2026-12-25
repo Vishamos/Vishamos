@@ -55,6 +55,16 @@ public class WeaponSockets : MonoBehaviour
         if ((left ? leftData : rightData) == data)
             return true;
 
+        ETransitionPart part = left ? ETransitionPart.leftHand : ETransitionPart.rightHand;
+        TransitionManager.Begin(part, GetHeld(hand));
+        bool attached = Replace(hand, data);
+        TransitionManager.End(part, GetHeld(hand));
+        return attached;
+    }
+
+    private bool Replace(WeaponData.EWeaponHand hand, WeaponData data)
+    {
+        bool left = hand == WeaponData.EWeaponHand.left;
         Detach(ref (left ? ref leftHeld : ref rightHeld));
         if (left)
             leftFunctions = null;

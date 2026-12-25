@@ -240,9 +240,26 @@ public class FrontObjectSet
         do
             uid = "f" + nextUid++;
         while (FindItem(uid) != null);
-        Apply(Create(uid, preset), default);
+        var after = new List<GameObject>();
+        TransitionManager.Begin(ETransitionPart.front, after);
+        Item it = Create(uid, preset);
+        Apply(it, default);
+        after.Add(it.go);
+        TransitionManager.End(ETransitionPart.front, after);
         Persist();
         return true;
+    }
+
+    // 명세 15 x9: 나타나거나 사라지거나 그림이 바뀌는 것만 연출한다
+    private static void AddChange(Item it, Values v, List<GameObject> before, List<GameObject> after)
+    {
+        bool on = v.hasOn ? v.on : it.on;
+        if (on == it.on && !(on && v.hasImage && v.image != it.image))
+            return;
+        if (it.on)
+            before.Add(it.go);
+        if (on)
+            after.Add(it.go);
     }
 
     // 전체를 검사한 뒤 바꾼다. uid·preset이 같은 배치는 다시 만들지 않는다
@@ -266,6 +283,18 @@ public class FrontObjectSet
             parsed.Add((p.Name, preset, v));
         }
 
+        var before = new List<GameObject>();
+        var after = new List<GameObject>();
+        foreach (Item it in items)
+        {
+            int index = parsed.FindIndex(e => e.uid == it.uid && e.preset.Id == it.preset);
+            if (index >= 0)
+                AddChange(it, parsed[index].values, before, after);
+            else if (it.on)
+                before.Add(it.go);
+        }
+        TransitionManager.Begin(ETransitionPart.front, before);
+
         for (int i = items.Count - 1; i >= 0; i--)
         {
             Item old = items[i];
@@ -273,7 +302,17 @@ public class FrontObjectSet
                 Remove(old);
         }
         foreach (var e in parsed)
-            Apply(FindItem(e.uid) ?? Create(e.uid, e.preset), e.values);
+        {
+            Item it = FindItem(e.uid);
+            if (it == null)
+            {
+                it = Create(e.uid, e.preset);
+                if (e.values.on)
+                    after.Add(it.go);
+            }
+            Apply(it, e.values);
+        }
+        TransitionManager.End(ETransitionPart.front, after, SpaceObjectImage.LoadingOf(after));
         Persist();
         return true;
     }
@@ -298,6 +337,16 @@ public class FrontObjectSet
                 return false;
             parsed.Add((it, v, false));
         }
+        var before = new List<GameObject>();
+        var after = new List<GameObject>();
+        foreach (var e in parsed)
+        {
+            if (!e.delete)
+                AddChange(e.item, e.values, before, after);
+            else if (e.item.on)
+                before.Add(e.item.go);
+        }
+        TransitionManager.Begin(ETransitionPart.front, before);
         foreach (var e in parsed)
         {
             if (e.delete)
@@ -305,6 +354,7 @@ public class FrontObjectSet
             else
                 Apply(e.item, e.values);
         }
+        TransitionManager.End(ETransitionPart.front, after, SpaceObjectImage.LoadingOf(after));
         Persist();
         return true;
     }

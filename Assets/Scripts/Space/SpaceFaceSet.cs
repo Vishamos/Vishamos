@@ -35,6 +35,8 @@ public class SpaceFaceSet
         }
     }
 
+    public bool IsLoading => faces.Exists(face => face.IsLoading);
+
     private SpaceFace Find(string faceId)
     {
         foreach (SpaceFace face in faces)

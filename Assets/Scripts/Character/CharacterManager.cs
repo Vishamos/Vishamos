@@ -41,6 +41,7 @@ public class CharacterManager : SingletonMonoBehaviour<CharacterManager>
     public static CharacterColor CurrentColor => Instance ? Instance.currentColor : null;
     public static EyeTextureSet CurrentEye => Instance ? Instance.currentEye : null;
     public static bool HasCharacter => Instance && Instance.currentObject;
+    public static GameObject CurrentObject => Instance ? Instance.currentObject : null;
 
     protected override void OnStart()
     {
@@ -228,6 +229,10 @@ public class CharacterManager : SingletonMonoBehaviour<CharacterManager>
 
         Debug.Log($"[모션] 구성 {Describe(currentWeapon, currentSub)} → {Describe(weapon, sub)}"); // 명세 06 a20: 컨트롤러 log로는 보내지 않음
         bool mainChanged = weapon != currentWeapon;
+        // 명세 15 x10: 자세가 끊기는 때는 손이 아니라 몸 전체에 연출을 건다
+        bool wholeBody = mainChanged && currentMode == ECharacterMode.game && currentMotion && currentMotion.ChangesController(weapon);
+        if (wholeBody)
+            TransitionManager.Begin(ETransitionPart.character, currentObject, ETransitionKind.weapon);
         currentWeapon = weapon;
         currentSub = sub;
         if (currentMode == ECharacterMode.game && currentMotion)
@@ -251,6 +256,8 @@ public class CharacterManager : SingletonMonoBehaviour<CharacterManager>
         {
             attached = (!mainData || !mainData.Prefab) && (!subData || !subData.Prefab);
         }
+        if (wholeBody)
+            TransitionManager.End(ETransitionPart.character, currentObject);
         if (!attached && !socketWarned)
         {
             socketWarned = true;
@@ -365,6 +372,7 @@ public class CharacterManager : SingletonMonoBehaviour<CharacterManager>
     private void Switch(CharacterPreset preset, CharacterPreset.Outfit outfit, ECharacterMode mode)
     {
         string oldLabel = currentPreset ? CurrentLabel() : null;
+        TransitionManager.Begin(ETransitionPart.character, currentObject);
         long start = System.Diagnostics.Stopwatch.GetTimestamp();
         if (currentObject)
         {
@@ -375,6 +383,7 @@ public class CharacterManager : SingletonMonoBehaviour<CharacterManager>
         }
         Spawn(preset, outfit, mode);
         float spawnMs = (System.Diagnostics.Stopwatch.GetTimestamp() - start) * 1000f / System.Diagnostics.Stopwatch.Frequency;
+        TransitionManager.End(ETransitionPart.character, currentObject);
         FileIOManager.SetLastCharacter(preset.Id);
         FileIOManager.SetLastMotion(MotionName(mode));
         FileIOManager.SetOutfit(preset.Id, outfit.Id);
@@ -392,10 +401,12 @@ public class CharacterManager : SingletonMonoBehaviour<CharacterManager>
         string pose = currentPose;
         string stateId = currentMotion ? currentMotion.StateId : null;
         bool stateEntered = currentMotion && currentMotion.StateEntered;
+        TransitionManager.Begin(ETransitionPart.character, currentObject); // 다시 붙이는 무기까지 한 번에
         Switch(currentPreset, outfit, currentMode);
         if (currentMotion && stateId != null)
             currentMotion.RestoreState(stateId, stateEntered);
         SetWeapon(weapon, sub, withPose, pose);
+        TransitionManager.End(ETransitionPart.character, currentObject);
     }
 
     // 교체 프레임(Destroy 포함)과 다음 프레임(새 캐릭터 Start 포함)의 길이를 함께 남긴다(c7)

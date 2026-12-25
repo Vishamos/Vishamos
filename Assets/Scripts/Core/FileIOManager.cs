@@ -11,7 +11,7 @@ public class FileIOManager : SingletonMonoBehaviour<FileIOManager>
         "VishaSTD", "vishamos", "config.json");
     private static SynapseConfig cfg;
     private static JObject extra = new JObject(); // SynapseConfig에 없는 캐릭터 저장 키(명세 08 c15). JsonUtility가 딕셔너리를 못 다뤄 따로 둔다
-    private static readonly string[] ExtraKeys = { "LastCharacter", "LastMotion", "LastGame", "RootLocked", "Characters", "CharacterGames", "Outfits", "LastSpace", "Spaces", "SpaceImageFolder", "Gesture", "FrontObjects" };
+    private static readonly string[] ExtraKeys = { "LastCharacter", "LastMotion", "LastGame", "RootLocked", "Characters", "CharacterGames", "Outfits", "LastSpace", "Spaces", "SpaceImageFolder", "Gesture", "FrontObjects", "Transition" };
     public static string GetServer => cfg?.ServerHost;
     public static int GetPort => cfg?.ServerPort ?? 4000;
     public static float GetReconnectSeconds => Mathf.Max(0.1f, cfg?.ReconnectSeconds ?? 3f);
@@ -163,6 +163,13 @@ public class FileIOManager : SingletonMonoBehaviour<FileIOManager>
     {
         get => extra["FrontObjects"];
         set => extra["FrontObjects"] = value;
+    }
+
+    // 명세 15 x23b
+    public static JToken Transition
+    {
+        get => extra["Transition"];
+        set => extra["Transition"] = value;
     }
 
     // 명세 09 f8a: 비면 null(기본 폴더). PC별 경로라 로그·컨트롤러에 내보내지 않는다

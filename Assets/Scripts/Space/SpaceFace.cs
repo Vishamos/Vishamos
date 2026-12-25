@@ -61,6 +61,7 @@ public class SpaceFace
     public float Aspect => texture ? texture.width / (float)texture.height : 1f;
     // 명세 09 f12a: 그림이 있고 읽는 중이 아닐 때만
     public bool CanFit => texture && !pending;
+    public bool IsLoading => on && pending;
 
     public SpaceFace(Transform root, SpaceRoot.Face def, Values saved, Action<SpaceFace> onReverted)
     {

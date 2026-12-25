@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Threading;
 using UnityEngine;
 
@@ -24,6 +25,22 @@ public class SpaceObjectImage : MonoBehaviour
 
     public bool IsValid => target && imageMaterial && target.transform != transform;
     public string Image => image;
+    public bool IsLoading => pending;
+
+    // 지금 그림을 읽고 있는 오브젝트가 있으면 그것이 끝났는지 묻는 함수, 없으면 null(명세 15 x22a)
+    public static Func<bool> LoadingOf(List<GameObject> targets)
+    {
+        var images = new List<SpaceObjectImage>();
+        foreach (GameObject go in targets)
+        {
+            SpaceObjectImage img = go.GetComponentInChildren<SpaceObjectImage>(true);
+            if (img && img.pending)
+                images.Add(img);
+        }
+        if (images.Count == 0)
+            return null;
+        return () => images.Exists(img => img && img.pending);
+    }
 
     public void Init(string objectId, Action<SpaceObjectImage> onReverted)
     {

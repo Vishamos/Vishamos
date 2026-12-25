@@ -1,6 +1,6 @@
 # Vishamos 구조
 
-## 스크립트 (2026-12-25 기준)
+## 스크립트 (2026-12-26 기준)
 
 `Assets/Scripts/` 아래를 역할별로 적는다. 자세한 동작은 각 파일 머리의 명세 번호를 따라간다.
 
@@ -38,6 +38,12 @@
 - 그림 폴더 읽기: `SpaceImageStore`
 - 상호작용: `ISpaceInteraction`, `SpaceInteractions`(찾기·목록), `SpaceChair`(앉기)
 
+### 전환 연출 (`Transition/`, 명세 15)
+- `TransitionManager`(`MainManager` 프리팹의 자식 오브젝트): 바꾸는 쪽이 부르는 `Begin`·`End`·`EndMove`, 진행·끝내기, `transition` 키와 저장. 없거나 셰이더 칸이 비면 연출 없이 바로 바뀐다
+- `TransitionLayer`: 함께 연출하는 묶음 하나(공간, 캐릭터, 배치, 전면부, 왼손, 오른손). 옛 그림·새 그림과 화면에 그리는 면
+- `TransitionCapture`: 고른 렌더러만 방송 카메라와 같은 모습으로 찍는다(채팅창 제외)
+- `Assets/Shaders/Transition.shader`: 두 그림을 섞는 무늬. 연출을 늘릴 때 여기와 `ETransitionEffect`에 더한다
+
 ### 채팅 (`Chat/`, 명세 14)
 - `ChatReceiveManager`(정적): `chzzk.chat` 검증 뒤 `Received` 이벤트로 알림
 - `ChatBoard`(채팅창 배치 오브젝트 루트): 글자 정리, 줄 쌓기·밀려나기·풀, 빔(`WeaponBeam.Fired`) 판정 전달, 불티 파티클, 집기·던지기, 가리켜 강조, 쓸어 치우기, 시험 채팅
@@ -50,6 +56,7 @@
 ### 흐름
 - 트래킹: `SocketManager` → `BodyReceiveManager.Receive` → `OnChangeFrameID` 이벤트 → 캐릭터가 필터 → `LateUpdate`에서 적용
 - 상호작용: `SpaceManager` → `ISpaceInteraction.Trigger(캐릭터)` → 구현(`SpaceChair`) → `HumanoidCharacter.HoldPose`. `SpaceManager`는 앉기를, 캐릭터는 의자를 알지 못한다
+- 전환 연출: 바꾸는 쪽(`CharacterManager`·`WeaponSockets`·`SpaceManager`·`SpaceChair`·`SpaceObjectSet`·`FrontObjectSet`) → `TransitionManager.Begin`(옛 모습 찍기) → 바꾸기 → `End` → 매 프레임 `LateUpdate` 맨 뒤에서 새 모습 찍기 → 방송 카메라가 그리는 동안만 새것을 숨기고 섞은 그림을 그림
 - `BodyFrame`의 Left/Right는 **미러 후 캐릭터 기준**이다(명세 07 4.3i). 캐릭터는 +z를 바라보는 기준이라, 모델 루트를 y 180° 돌려 카메라를 보게 한다
 
 ## 씬·에셋

@@ -35,7 +35,8 @@ Transform:
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
-  m_Children: []
+  m_Children:
+  - {fileID: 3488645278568050158}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &8958580663838916694
@@ -222,3 +223,66 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::GameInputReceiver
   stopSeconds: 0.1
   minIntervalSeconds: 0.02
+--- !u!1 &8033571104462658608
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 3488645278568050158}
+  - component: {fileID: 4054074862251285503}
+  m_Layer: 0
+  m_Name: TransitionManager
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &3488645278568050158
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8033571104462658608}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 6326210951399895172}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &4054074862251285503
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8033571104462658608}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 09585f8ab263c174d924604a131f5754, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TransitionManager
+  shader: {fileID: 4800000, guid: bc077223bf42fda428861c2774816a56, type: 3}
+  space:
+    effect: 1
+    duration: 0.8
+    glowColor: {r: 3, g: 0.8, b: 0.3, a: 1}
+  character:
+    effect: 4
+    duration: 0.7
+    glowColor: {r: 3, g: 0.8, b: 0.3, a: 1}
+  objects:
+    effect: 5
+    duration: 0.35
+    glowColor: {r: 3, g: 0.8, b: 0.3, a: 1}
+  weapon:
+    effect: 6
+    duration: 0.35
+    glowColor: {r: 3, g: 0.8, b: 0.3, a: 1}
+  startQuiet: 1
+  maxWait: 1

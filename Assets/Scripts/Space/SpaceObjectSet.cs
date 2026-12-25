@@ -57,6 +57,8 @@ public class SpaceObjectSet
         }
     }
 
+    public bool IsLoading => items.Exists(it => it.on && it.img && it.img.IsLoading);
+
     public static bool CanImage(GameObject prefab)
     {
         SpaceObjectImage img = prefab ? prefab.GetComponentInChildren<SpaceObjectImage>(true) : null;
@@ -224,8 +226,11 @@ public class SpaceObjectSet
         do
             uid = "o" + nextUid++;
         while (FindItem(uid) != null);
-        Create(uid, preset);
+        var after = new List<GameObject>();
+        TransitionManager.Begin(ETransitionPart.placed, after);
+        after.Add(Create(uid, preset).go);
         Apply(items[items.Count - 1], default);
+        TransitionManager.End(ETransitionPart.placed, after);
         Persist();
         return true;
     }
@@ -240,6 +245,18 @@ public class SpaceObjectSet
             if (!(c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c >= '0' && c <= '9' || c == '_' || c == '-'))
                 return false;
         return true;
+    }
+
+    // 명세 15 x9: 나타나거나 사라지거나 그림이 바뀌는 것만 연출한다
+    private static void AddChange(Item it, Values v, List<GameObject> before, List<GameObject> after)
+    {
+        bool on = v.hasOn ? v.on : it.on;
+        if (on == it.on && !(on && v.hasImage && v.image != it.image))
+            return;
+        if (it.on)
+            before.Add(it.go);
+        if (on)
+            after.Add(it.go);
     }
 
     // 명세 09 o13·o13a: 전체를 검사한 뒤 바꾼다. uid·preset이 같은 배치는 다시 만들지 않는다
@@ -263,6 +280,18 @@ public class SpaceObjectSet
             parsed.Add((p.Name, preset, v));
         }
 
+        var before = new List<GameObject>();
+        var after = new List<GameObject>();
+        foreach (Item it in items)
+        {
+            int index = parsed.FindIndex(e => e.uid == it.uid && e.preset.Id == it.preset);
+            if (index >= 0)
+                AddChange(it, parsed[index].values, before, after);
+            else if (it.on)
+                before.Add(it.go);
+        }
+        TransitionManager.Begin(ETransitionPart.placed, before);
+
         for (int i = items.Count - 1; i >= 0; i--)
         {
             Item old = items[i];
@@ -282,9 +311,16 @@ public class SpaceObjectSet
         }
         foreach (var e in parsed)
         {
-            Item it = FindItem(e.uid) ?? Create(e.uid, e.preset);
+            Item it = FindItem(e.uid);
+            if (it == null)
+            {
+                it = Create(e.uid, e.preset);
+                if (e.values.on)
+                    after.Add(it.go);
+            }
             Apply(it, e.values);
         }
+        TransitionManager.End(ETransitionPart.placed, after, SpaceObjectImage.LoadingOf(after));
         Persist();
         return true;
     }
@@ -309,6 +345,16 @@ public class SpaceObjectSet
                 return false;
             parsed.Add((it, v, false));
         }
+        var before = new List<GameObject>();
+        var after = new List<GameObject>();
+        foreach (var item in parsed)
+        {
+            if (!item.delete)
+                AddChange(item.item, item.values, before, after);
+            else if (item.item.on)
+                before.Add(item.item.go);
+        }
+        TransitionManager.Begin(ETransitionPart.placed, before);
         foreach (var item in parsed)
         {
             if (item.delete)
@@ -320,6 +366,7 @@ public class SpaceObjectSet
             }
             Apply(item.item, item.values);
         }
+        TransitionManager.End(ETransitionPart.placed, after, SpaceObjectImage.LoadingOf(after));
         Persist();
         return true;
     }

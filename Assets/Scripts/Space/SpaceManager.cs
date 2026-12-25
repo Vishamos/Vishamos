@@ -329,6 +329,8 @@ public class SpaceManager : SingletonMonoBehaviour<SpaceManager>
         return true;
     }
 
+    public static GameObject CurrentObject => Instance ? Instance.currentInstance : null;
+
     private bool TrySwitch(string id, out bool changed)
     {
         changed = false;
@@ -338,9 +340,13 @@ public class SpaceManager : SingletonMonoBehaviour<SpaceManager>
             return false;
         if (index == current)
             return true;
+        TransitionManager.Begin(ETransitionPart.space, currentInstance);
+        TransitionManager.Begin(ETransitionPart.character, CharacterManager.CurrentObject);
         Activate(index);
         FileIOManager.SetLastSpace(id);
         CharacterManager.PlaceCurrent();
+        TransitionManager.EndMove(ETransitionPart.character, CharacterManager.CurrentObject);
+        TransitionManager.End(ETransitionPart.space, currentInstance, () => faces != null && faces.IsLoading || objects != null && objects.IsLoading);
         changed = true;
         return true;
     }

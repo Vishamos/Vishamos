@@ -30,6 +30,7 @@ public class SocketManager : SingletonMonoBehaviour<SocketManager>
     // 명세 01 §3.6r: 키별 처리는 그 기능이 키 이름으로 등록한다. 등록 순서가 config.get 답의 순서
     private static readonly List<string> configKeys = new List<string>();
     private static readonly Dictionary<string, int> configOrder = new Dictionary<string, int>(); // 없으면 OtherConfigOrder
+    private static int firstConfigOrder; // 등록된 순서 번호 중 가장 작은 것
     private static int lastConfigOrder; // 등록된 순서 번호 중 가장 큰 것
     private static readonly Dictionary<string, (Func<JToken, EConfigResult> set, Func<JToken> get)> configHandlers =
         new Dictionary<string, (Func<JToken, EConfigResult> set, Func<JToken> get)>();
@@ -495,6 +496,7 @@ public class SocketManager : SingletonMonoBehaviour<SocketManager>
     // 처리기는 메인 스레드에서 불린다. 같은 키를 다시 등록하면 처리기만 바꾼다(도메인 다시 읽기를 끈 플레이 모드)
     // order가 작을수록 config.set 한 메시지 안에서 먼저 처리한다: 0 character, 1 motion, 2 game·outfit, 3 나머지(08 c5·c17, 01 3.6t·3.6x)
     // 명세 01 3.6ad·09 s9·10 w12a·11 k24: 목록 키(3) 뒤에 states(4), weapon(5), sub_weapon(6), colors·toon_colors·eye(7), space(8), space_faces(9), space_objects_set(10), space_object_add(11), space_objects(12), space_pose(13), space_face_fit(14), space_interact(15)
+    public const int TransitionConfigOrder = -1; // 15 x23a: 같은 메시지의 다른 전환보다 먼저
     public const int OtherConfigOrder = 3;
     public const int StatesConfigOrder = 4;
     public const int WeaponConfigOrder = 5;
@@ -520,6 +522,7 @@ public class SocketManager : SingletonMonoBehaviour<SocketManager>
             configKeys.Add(key);
         configHandlers[key] = (set, get);
         configOrder[key] = order;
+        firstConfigOrder = Mathf.Min(firstConfigOrder, order);
         lastConfigOrder = Mathf.Max(lastConfigOrder, order);
     }
 
@@ -555,7 +558,7 @@ public class SocketManager : SingletonMonoBehaviour<SocketManager>
             if (data == null)
                 Report("warn", "[설정] config.set의 data가 객체가 아니라 처리하지 않음");
             CurrentConfigSet = data;
-            for (int pass = 0; data != null && pass <= lastConfigOrder; pass++)
+            for (int pass = firstConfigOrder; data != null && pass <= lastConfigOrder; pass++)
             {
                 foreach (JProperty p in data.Properties())
                 {

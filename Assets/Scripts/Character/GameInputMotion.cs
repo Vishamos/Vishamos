@@ -423,6 +423,11 @@ public class GameInputMotion : MonoBehaviour
             setKeyBlocked[i] = state != null && state.Uses(setKeyList[i].input, setKeyList[i].code, setKeyList[i].detect);
     }
 
+    // 이 주무기로 바꾸면 Controller도 바뀌는지(명세 15 x10)
+    public bool ChangesController(int weapon) =>
+        animator && activeEntry != null && preset.TryGetController(weapon, defaultController, out RuntimeAnimatorController controller)
+        && animator.runtimeAnimatorController != controller;
+
     // 명세 06 a36·a36-1, 10 w14: 무기 번호(CharacterManager가 관리)에 맞는 Controller로 바꾼다.
     // Controller가 달라질 때만 대입하고 진행 중 동작은 되돌림 없이 취소·동작 레이어 가중치는 0. 같으면 이동과 조건이 맞는 동작이 이어진다(a48-4).
     // Start 전이면 아무것도 하지 않는다(Start가 지금 무기로 맞춘다)
