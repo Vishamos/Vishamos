@@ -106,3 +106,4 @@
 |---|---|---|
 | §1 받기, §2 채팅 오브젝트(`ChatReceiveManager`·`ChatBoard`·`ChatLine`) | 구현. 명세 밖 가정: `maxLength`는 닉네임과 내용에 각각 적용, 닉네임이 비면 내용만 보임, TMP `parseCtrlCharacters`도 끔(글자로 친 `\n`이 그대로 보임), 흐려지는 줄은 사라질 때까지 자리를 차지하고 `maxLines`에는 세지 않음, 원점은 맨 아래 줄의 아래 가운데이고 글자는 왼쪽 정렬, `emojis`는 아직 읽지 않음(§5에서 추가) | Chat-1 `2882b62` |
 | §3 레이저로 태우기(`WeaponChargeBeam.Fired`, `ChatLine.Ignite`·`TickBurn`) | 구현. 명세 밖 가정: 판정은 쏘는 순간 한 번(빔이 남은 0.15초 사이에 온 채팅은 타지 않음), 맞는 영역은 실제 글자가 있는 곳, 모서리가 카메라 가까운 면 뒤에 있는 줄은 판정하지 않음, 흐려지는 줄도 맞으면 탐, 타는 줄도 `maxLines`에 셈, 불티 수 `sparkCount`(3) | Chat-2 `3685e1b` |
+| §6 집어 던지기(`HandGesture.FistTaker`·`TakenFistEnded`, `ChatBoard`·`ChatLine`) | 구현. 명세 밖 가정: 날아가는 줄도 다시 집을 수 있음, 이미 쥔 주먹을 채팅 위로 가져가면 집지 않음, 집을 때 손과 글자 사이 거리를 유지, 던지는 속도는 0.05초 이상 떨어진 두 위치 사이에서 잼, 위쪽으로 벗어나도 바로 없어짐, 손이 안 보여도 `gestureLost`(0.3초) 안에 다시 보여 펴면 던짐, game 움직임으로 바뀌면 떨어뜨림, 든 줄과 날아가는 줄에는 `lifetime`을 쓰지 않음, 도는 빠르기 `spinSpeed`(360) | Chat-5 `9eb0a6b` |
