@@ -11,7 +11,7 @@ public class FileIOManager : SingletonMonoBehaviour<FileIOManager>
         "VishaSTD", "vishamos", "config.json");
     private static SynapseConfig cfg;
     private static JObject extra = new JObject(); // SynapseConfig에 없는 캐릭터 저장 키(명세 08 c15). JsonUtility가 딕셔너리를 못 다뤄 따로 둔다
-    private static readonly string[] ExtraKeys = { "LastCharacter", "LastMotion", "LastGame", "RootLocked", "Characters", "CharacterGames", "Outfits", "LastSpace", "Spaces", "SpaceImageFolder", "Gesture" };
+    private static readonly string[] ExtraKeys = { "LastCharacter", "LastMotion", "LastGame", "RootLocked", "Characters", "CharacterGames", "Outfits", "LastSpace", "Spaces", "SpaceImageFolder", "Gesture", "FrontObjects" };
     public static string GetServer => cfg?.ServerHost;
     public static int GetPort => cfg?.ServerPort ?? 4000;
     public static float GetReconnectSeconds => Mathf.Max(0.1f, cfg?.ReconnectSeconds ?? 3f);
@@ -157,6 +157,13 @@ public class FileIOManager : SingletonMonoBehaviour<FileIOManager>
 
     public static void SetSpaceObjects(string spaceId, JObject objects) =>
         EnsureObject(EnsureObject(extra, "Spaces"), spaceId)["objects"] = objects;
+
+    // 명세 14 v6
+    public static JToken FrontObjects
+    {
+        get => extra["FrontObjects"];
+        set => extra["FrontObjects"] = value;
+    }
 
     // 명세 09 f8a: 비면 null(기본 폴더). PC별 경로라 로그·컨트롤러에 내보내지 않는다
     public static string SpaceImageFolder =>

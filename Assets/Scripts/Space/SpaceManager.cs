@@ -37,6 +37,11 @@ public class SpaceManager : SingletonMonoBehaviour<SpaceManager>
     [Tooltip("공간 하나에 배치할 수 있는 오브젝트 수의 상한")]
     [SerializeField] private int maxObjectsPerSpace = 32;
 
+    [Tooltip("화면 전면부 오브젝트 수의 상한(명세 14 v6)")]
+    [SerializeField] private int maxFrontObjects = 16;
+    [Tooltip("전면부 오브젝트를 두는 카메라 앞 거리(m). 카메라 near보다 0.1m 넘게 크게 둔다(명세 14 v7)")]
+    [SerializeField] private float frontDistance = 0.5f;
+
     private SpaceCatalog.Entry[] presets = new SpaceCatalog.Entry[0];
     private SpaceCatalog.Entry[] objectPresets = new SpaceCatalog.Entry[0];
     private bool initialized;
@@ -45,6 +50,7 @@ public class SpaceManager : SingletonMonoBehaviour<SpaceManager>
     private GameObject currentInstance;
     private SpaceFaceSet faces;
     private SpaceObjectSet objects;
+    private FrontObjectSet frontObjects;
     private ISpaceInteraction activeInteraction;
     private SceneLighting sceneLighting;
     private bool lightingApplied;
@@ -90,6 +96,12 @@ public class SpaceManager : SingletonMonoBehaviour<SpaceManager>
                     Debug.LogWarning($"[공간] 오브젝트 {objectPresets[i].Id}: id가 비었거나 겹친 상호작용을 뺍니다. 프리팹의 상호작용 컴포넌트를 고치세요.");
             }
 
+        // 전면부는 공간이 하나도 없어도 쓴다(명세 14 v2)
+        if (Camera.main)
+            frontObjects = new FrontObjectSet(Camera.main, FindObjectPreset, maxFrontObjects, frontDistance);
+        else
+            Debug.LogWarning("[전면부] MainCamera가 없어 전면부 오브젝트 없이 동작합니다.");
+
         int index = -1;
         string saved = FileIOManager.LastSpace;
         if (!string.IsNullOrEmpty(saved))
@@ -112,6 +124,11 @@ public class SpaceManager : SingletonMonoBehaviour<SpaceManager>
             return;
         }
         Activate(index);
+    }
+
+    private void LateUpdate()
+    {
+        frontObjects?.Refresh();
     }
 
     private bool IsValid(int i)
@@ -552,6 +569,34 @@ public class SpaceManager : SingletonMonoBehaviour<SpaceManager>
             Instance.Init();
             return Instance.objects?.ToJson();
         }, order: SocketManager.SpaceObjectsConfigOrder);
+        SocketManager.RegisterConfigKey("front_objects_set", value =>
+        {
+            if (!Instance)
+                return CharacterManager.NoManager(nameof(SpaceManager), "front_objects_set");
+            Instance.Init();
+            return Instance.frontObjects != null && Instance.frontObjects.TrySet(value) ? SocketManager.EConfigResult.Applied : SocketManager.EConfigResult.Invalid;
+        }, order: SocketManager.FrontObjectsSetConfigOrder);
+        SocketManager.RegisterConfigKey("front_object_add", value =>
+        {
+            if (!Instance)
+                return CharacterManager.NoManager(nameof(SpaceManager), "front_object_add");
+            Instance.Init();
+            string presetId = SocketManager.AsString(value);
+            return presetId != null && Instance.frontObjects != null && Instance.frontObjects.TryAdd(presetId) ? SocketManager.EConfigResult.Applied : SocketManager.EConfigResult.Invalid;
+        }, order: SocketManager.FrontObjectAddConfigOrder);
+        SocketManager.RegisterConfigKey("front_objects", value =>
+        {
+            if (!Instance)
+                return CharacterManager.NoManager(nameof(SpaceManager), "front_objects");
+            Instance.Init();
+            return Instance.frontObjects != null && Instance.frontObjects.TryApply(value) ? SocketManager.EConfigResult.Applied : SocketManager.EConfigResult.Invalid;
+        }, () =>
+        {
+            if (!Instance)
+                return null;
+            Instance.Init();
+            return Instance.frontObjects?.ToJson();
+        }, order: SocketManager.FrontObjectsConfigOrder);
         SocketManager.RegisterConfigKey("space_pose", value =>
         {
             if (!Instance)
