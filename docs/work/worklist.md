@@ -1,11 +1,11 @@
 # 작업 목록
 
-## 현재 진행 (갱신: 2026-12-25 22:54)
-- 진행 중: 채팅 오브젝트 — Chat-2 (Developer). 감자 깎기 동작·무기(사용자, Vishamos-#44)
-- 마지막 완료: Chat-1 `2882b62`
+## 현재 진행 (갱신: 2026-12-25 22:57)
+- 진행 중: 채팅 오브젝트 — Chat-5 (Developer). 감자 깎기 동작·무기(사용자, Vishamos-#44)
+- 마지막 완료: Chat-2 `3685e1b`
 - qa: #24 판정 완료(2026-12-20). 팔 IK는 기본 `direction3D`로 비교해 무효, `planar` 재비교 필요
 - 대기: Chat-3 ← 사용자 답(14 §4 v4·v5). 분석 데이터 폴더 기획(04 1b-12 저장 위치 번복 여부) 사용자 답. 스크립트 폴더 나누기(미승인 제안, 유니티를 닫아야 옮길 수 있음): `Character/`에는 매니저·프리셋만 두고 `Body`·`Face`·`Color`·`Input`으로, 무기는 `Weapon/`, 테스트용 2개는 `Test/`, `Math/`는 `Core/`로
-- 다음: Chat-3 → Chat-4 → Chat-5. 셰이더 Hide Mask 토글·Default·Doom·Santa 확인 → Blender 쪽 옷 FBX·머티리얼 JSON
+- 다음: Chat-4(커밋 전 security. Chat-1의 새 메시지 형식도 함께) → Chat-3. 셰이더 Hide Mask 토글·Default·Doom·Santa 확인 → Blender 쪽 옷 FBX·머티리얼 JSON
 
 ## 영역
 Net(연결), Data(수신 데이터), Char(캐릭터 적용, 테스트 구현), Space(공간), Chat(채팅·전면부 오브젝트), Doc(문서), Fix(명세 밖 버그), QA(검증 도구) / 다음 번호: Net-12, Data-10, Char-87, Space-10, Chat-6, Doc-10, Fix-16, QA-2
@@ -18,7 +18,6 @@ Net(연결), Data(수신 데이터), Char(캐릭터 적용, 테스트 구현), S
 ## Space. 공간
 
 ## Chat. 채팅·전면부 오브젝트
-- [ ] Chat-2 [P1] 레이저 빔에 맞은 채팅 태우기 — 기획: 없음(사용자 요청) / 명세: 14 §3
 - [ ] Chat-3 [P1] 화면 전면부 오브젝트 — 기획: 없음(사용자 요청) / 명세: 14 §4 (보류 대기: 14 §4 v4·v5 승인)
 - [ ] Chat-4 [P1] 이모티콘 그림(커밋 전 security) — 기획: 없음(사용자 요청) / 명세: 14 §5
 - [ ] Chat-5 [P1] 채팅 집어 던지기 — 기획: 없음(사용자 요청) / 명세: 14 §6
