@@ -207,3 +207,4 @@
 | §3.6aa 프레임 통계 `frame_stats`(`FrameStats`, 시작할 때 스스로 만들어짐) | 구현, 실사용 확인됨 2026-12-17(컨트롤러로 켜서 평균 60FPS·가장 느린 프레임 17ms 수신) | Net-10 `ea18d0d` |
 | §3.6ab·§3.6ac 빌드 버전 `version`(`BuildVersionStamper`, 빌드 중에만 `bundleVersion` 변경) | 구현 | Net-11 `5432d0e` |
 | Fix-12 점검(2026-12-05): 설정 저장 실패 처리(Unity 로그 error는 경로 줄임, 컨트롤러는 고정 문구+예외 종류, 3.6c 답장 유지), 객체 아닌 `config.set`도 warn 뒤 답장, 경고 한 번 기록 집합 분리·모르는 type 한 번만 | 구현(컴파일 확인, 실행 미확인) | `be7bbc3` |
+| §3.6ad `states`, 연동 규약 §2.10 | 구현 | Char-77 `c440423` |

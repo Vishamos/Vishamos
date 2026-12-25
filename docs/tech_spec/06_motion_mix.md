@@ -163,3 +163,4 @@
 | a5·a6 움직임을 캐릭터와 따로 고름, 트래킹의 `set_keys` | 구현(컴파일 확인, 실행 미확인). `GameInputMotion`은 두 움직임 모두 켜 두고, tracking이면 `set_keys`만 처리하며 Animator를 건드리지 않음 | `3413fe3` |
 | 인스펙터 표시(명세 밖 편의): `MotionProfile`은 game이면 모드·Controller만 보임(`MotionProfileEditor`) | 구현(컴파일 확인, 인스펙터 표시 미확인) | `73c3a99` |
 | Fix-10 점검(2026-12-05): 시작할 때도 동작 레이어 가중치 0(a33, `ClearActionLayerWeights`) | 구현(컴파일 확인, 실행 미확인) | `138f88e` |
+| a51∼a51-11 컨트롤러가 정한 상태 `states`(무기·자세·잠금·상태별 키) | 구현 | Char-77 `c440423` |
