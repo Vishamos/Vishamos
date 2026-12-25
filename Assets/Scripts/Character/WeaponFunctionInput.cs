@@ -22,7 +22,7 @@ public class WeaponFunctionInput : MonoBehaviour
 
     private Entry[] commonEntries = new Entry[0]; // 받은 weapon_func_keys
     private Entry[] entries = new Entry[0]; // 지금 쓰는 목록 = 공통 + 지금 상태(명세 06 a51-7)
-    private GameInputMotion.StateEntry state;
+    private GameInputKeys.StateEntry state;
     private WeaponSockets sockets;
     private int enabledFrame;
 
@@ -66,7 +66,7 @@ public class WeaponFunctionInput : MonoBehaviour
     }
 
     // 명세 06 a51-7·a51-8. null = 상태 없음
-    public void SetState(GameInputMotion.StateEntry state)
+    public void SetState(GameInputKeys.StateEntry state)
     {
         this.state = state;
         Merge();
