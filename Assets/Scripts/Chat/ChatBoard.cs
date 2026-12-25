@@ -31,6 +31,8 @@ public class ChatBoard : MonoBehaviour
     [SerializeField] private Color bodyColor = Color.white;
     [Tooltip("닉네임·내용 각각의 최대 글자 수")]
     [SerializeField] private int maxLength = 100;
+    [Tooltip("끄면 이모티콘을 :코드: 글자로 보이고 그림을 받지 않는다")]
+    [SerializeField] private bool useEmoji = true;
 
     [Header("레이저로 태우기")]
     [Tooltip("빔이 빗나가도 맞은 것으로 보는 거리(화면 높이 = 1)")]
@@ -64,10 +66,12 @@ public class ChatBoard : MonoBehaviour
     private readonly List<ChatLine> lines = new List<ChatLine>(); // 오래된 것부터
     private readonly List<ChatLine> loose = new List<ChatLine>(); // 손에 든 줄과 날아가는 줄
     private readonly Stack<ChatLine> pool = new Stack<ChatLine>();
-    private readonly Queue<(string nickname, string content)> pending = new Queue<(string, string)>();
+    private readonly Queue<(string nickname, string content, IReadOnlyDictionary<string, string> emojis)> pending =
+        new Queue<(string, string, IReadOnlyDictionary<string, string>)>();
     private readonly StringBuilder builder = new StringBuilder();
     private TMP_FontAsset font;
     private ParticleSystem sparks;
+    private int emojiVersion;
     private int testIndex;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
@@ -94,6 +98,9 @@ public class ChatBoard : MonoBehaviour
         boards.Add(this);
     }
 
+    // e8: 플레이 중에 useEmoji를 바꾸면 보이는 줄을 다시 쓴다
+    private void OnValidate() => emojiVersion = -1;
+
     // c10: 끄기·삭제·공간 바꾸기
     private void OnDisable()
     {
@@ -111,12 +118,12 @@ public class ChatBoard : MonoBehaviour
         pending.Clear();
     }
 
-    private void OnChat(string nickname, string content)
+    // 이모티콘은 줄을 만들 때 다시 확인한다. 그사이 그림 칸이 바뀔 수 있다
+    private void OnChat(string nickname, string content, IReadOnlyDictionary<string, string> emojis)
     {
-        content = Clean(content);
-        if (content.Length == 0)
+        if (Clean(content, emojis).Length == 0)
             return;
-        pending.Enqueue((Clean(nickname), content));
+        pending.Enqueue((Clean(nickname, null), content, emojis));
         while (pending.Count > Mathf.Max(1, maxLines))
             pending.Dequeue();
     }
@@ -244,6 +251,8 @@ public class ChatBoard : MonoBehaviour
 
     private void LateUpdate()
     {
+        if (emojiVersion != ChatEmojiAtlas.Version)
+            RefreshEmojis();
         if (pending.Count > 0)
             AddPending();
 
@@ -279,16 +288,32 @@ public class ChatBoard : MonoBehaviour
         return true;
     }
 
+    // e4: 다 받은 그림을 보이는 줄에 넣는다. 손에 든 줄과 날아가는 줄은 loose에 있어 바뀌지 않는다
+    private void RefreshEmojis()
+    {
+        emojiVersion = ChatEmojiAtlas.Version;
+        bool changed = false;
+        foreach (ChatLine line in lines)
+        {
+            if (!line.Burning && line.Emojis.Count > 0)
+                changed |= line.Rewrite(Clean(line.Source, line.Emojis), width, maxWrap);
+        }
+        if (changed)
+            Layout(0);
+    }
+
     private void AddPending()
     {
         int added = pending.Count;
         while (pending.Count > 0)
         {
-            (string nickname, string content) = pending.Dequeue();
+            (string nickname, string content, IReadOnlyDictionary<string, string> emojis) = pending.Dequeue();
             ChatLine line = pool.Count > 0 ? pool.Pop() : Instantiate(linePrefab, transform, false);
             line.transform.localScale = Vector3.one;
             line.transform.localRotation = Quaternion.identity;
-            line.Show(nickname, content, nameColor, bodyColor, width, maxWrap);
+            line.Source = content;
+            line.Emojis = emojis;
+            line.Show(nickname, Clean(content, emojis), nameColor, bodyColor, width, maxWrap);
             lines.Add(line);
         }
 
@@ -320,20 +345,48 @@ public class ChatBoard : MonoBehaviour
 
     private void Release(ChatLine line)
     {
+        line.ReleaseEmojis();
         if (!line)
             return;
         line.gameObject.SetActive(false);
         pool.Push(line);
     }
 
-    // h5·h6: 제어·방향 제어·사용자 정의 영역·폰트에 없는 글자를 버리고 길이를 제한한다
-    private string Clean(string source)
+    // h5·h6: 제어·방향 제어·사용자 정의 영역·폰트에 없는 글자를 버리고 길이를 제한한다.
+    // emojis가 있으면 {:코드:}를 그림 글자나 :코드:로 바꾼다(e1·e4). 그림은 한 글자로 세고, 코드 중간에서 자르지 않는다
+    private string Clean(string source, IReadOnlyDictionary<string, string> emojis)
     {
         builder.Clear();
         int length = 0;
         int marks = 0;
+        int closing = -1;
         for (int i = 0; i < source.Length; i++)
         {
+            if (i == closing)
+                continue;
+            int end = emojis != null ? EmojiEnd(source, i) : -1;
+            if (end > 0)
+            {
+                char glyph = default;
+                bool image = useEmoji && emojis.TryGetValue(source.Substring(i + 2, end - i - 3), out string url)
+                    && ChatEmojiAtlas.TryGetGlyph(url, font, out glyph);
+                if (length + (image ? 1 : end - i - 1) > maxLength)
+                {
+                    builder.Append('…');
+                    break;
+                }
+                if (image)
+                {
+                    builder.Append(glyph);
+                    length++;
+                    marks = 0;
+                    i = end;
+                }
+                else
+                    closing = end;
+                continue;
+            }
+
             int size = char.IsSurrogatePair(source, i) ? 2 : 1;
             int start = i;
             i += size - 1;
@@ -368,6 +421,17 @@ public class ChatBoard : MonoBehaviour
             marks = mark ? marks + 1 : 0;
         }
         return builder.ToString().Trim();
+    }
+
+    // start에서 시작하는 {:코드:}의 닫는 }의 위치. 아니면 -1
+    private static int EmojiEnd(string source, int start)
+    {
+        if (source[start] != '{' || start + 1 >= source.Length || source[start + 1] != ':')
+            return -1;
+        int i = start + 2;
+        while (i < source.Length && source[i] != ':' && source[i] != '{' && source[i] != '}' && !char.IsWhiteSpace(source[i]))
+            i++;
+        return i > start + 2 && i + 1 < source.Length && source[i] == ':' && source[i + 1] == '}' ? i + 1 : -1;
     }
 
     // c12

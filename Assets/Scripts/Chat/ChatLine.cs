@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 
@@ -10,6 +11,8 @@ public class ChatLine : MonoBehaviour
     private const float SpeedSpan = 0.05f; // 던지는 속도를 재는 구간(초). 한 프레임 간격은 떨림이 크다
 
     private TextMeshPro text;
+    private string content = "";
+    private string nickname;
     private int nameLength;
     private Color nameColor;
     private Color bodyColor;
@@ -39,6 +42,8 @@ public class ChatLine : MonoBehaviour
     public float Height { get; private set; }
     public float Age { get; set; }
     public bool Fading { get; private set; }
+    public string Source { get; set; } // 정리하기 전 내용. 그림을 받은 뒤 다시 정리할 때 쓴다(e4)
+    public IReadOnlyDictionary<string, string> Emojis { get; set; }
 
     public void Show(string nickname, string content, Color nameColor, Color bodyColor, float width, int maxWrap)
     {
@@ -55,6 +60,7 @@ public class ChatLine : MonoBehaviour
             text.rectTransform.pivot = new Vector2(0.5f, 0f);
             text.OnPreRenderText += Paint; // 메시를 다시 만들 때마다 정점 색을 다시 입힌다
         }
+        this.nickname = nickname;
         this.nameColor = nameColor;
         this.bodyColor = bodyColor;
         nameLength = nickname.Length;
@@ -66,6 +72,34 @@ public class ChatLine : MonoBehaviour
         Age = 0f;
         moving = false;
         gameObject.SetActive(true);
+        Write(content, width, maxWrap);
+    }
+
+    // e4: 나이·자리 이동·흐려지기는 이어 간다. 바뀐 것이 없으면 false
+    public bool Rewrite(string content, float width, int maxWrap)
+    {
+        if (content == this.content)
+            return false;
+        Write(content, width, maxWrap);
+        return true;
+    }
+
+    // e6: 화면에서 사라졌으니 그림 칸을 다시 써도 된다
+    public void ReleaseEmojis()
+    {
+        ChatEmojiAtlas.Release(content);
+        content = "";
+        Source = null;
+        Emojis = null;
+    }
+
+    private void Write(string content, float width, int maxWrap)
+    {
+        ChatEmojiAtlas.Hold(content);
+        ChatEmojiAtlas.Release(this.content);
+        this.content = content;
+        if (text.spriteAsset != ChatEmojiAtlas.SpriteAsset)
+            text.spriteAsset = ChatEmojiAtlas.SpriteAsset;
 
         string full = nickname.Length > 0 ? nickname + ": " + content : content;
         text.rectTransform.sizeDelta = new Vector2(width, 0f);
@@ -404,7 +438,8 @@ public class ChatLine : MonoBehaviour
             TMP_CharacterInfo c = info.characterInfo[i];
             if (!c.isVisible)
                 continue;
-            Color painted = c.index < nameLength ? nameColor : bodyColor;
+            Color painted = c.elementType == TMP_TextElementType.Sprite ? Color.white
+                : c.index < nameLength ? nameColor : bodyColor;
             if (Burning)
                 painted = Burn(painted, (burnElapsed - burnDelays[i]) / burnTime);
             painted.a *= alpha;

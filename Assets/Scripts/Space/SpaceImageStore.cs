@@ -137,6 +137,8 @@ public static class SpaceImageStore
         if (len >= 24 && b[0] == 0x89 && b[1] == 0x50 && b[2] == 0x4E && b[3] == 0x47
             && b[4] == 0x0D && b[5] == 0x0A && b[6] == 0x1A && b[7] == 0x0A)
         {
+            if (b[12] != 'I' || b[13] != 'H' || b[14] != 'D' || b[15] != 'R') // 첫 청크
+                return false;
             width = (b[16] << 24) | (b[17] << 16) | (b[18] << 8) | b[19];
             height = (b[20] << 24) | (b[21] << 16) | (b[22] << 8) | b[23];
             return width > 0 && height > 0;
