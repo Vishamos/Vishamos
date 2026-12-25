@@ -15,7 +15,7 @@ MonoBehaviour:
   id: Potato
   prefab: {fileID: 2683146523746421262, guid: a901308e3258ff74186b3941bf16627d, type: 3}
   slot: 0
-  mainHand: 0
+  mainHand: 1
   allowSub: 1
   controller: {fileID: 9100000, guid: 2c16e03490744db46a07cbafb899652a, type: 2}
   poseState: HandHold

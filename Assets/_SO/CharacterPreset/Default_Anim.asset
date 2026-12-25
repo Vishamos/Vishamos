@@ -115,6 +115,10 @@ MonoBehaviour:
       state: Dance_Loop
     - layer: Action
       state: Jump
+    - layer: UpperPose
+      state: Empty
+    - layer: UpperPose
+      state: HandHold
     - layer: Upper
       state: Empty
     - layer: Upper
@@ -136,6 +140,10 @@ MonoBehaviour:
       state: Dance_Loop
     - layer: Action
       state: Jump
+    - layer: UpperPose
+      state: Empty
+    - layer: UpperPose
+      state: HandHold
     - layer: Upper
       state: Empty
     - layer: Upper
@@ -158,6 +166,10 @@ MonoBehaviour:
       state: Dance_Loop
     - layer: Action
       state: Jump
+    - layer: UpperPose
+      state: Empty
+    - layer: UpperPose
+      state: HandHold
     - layer: Upper
       state: Empty
     - layer: Upper
@@ -179,6 +191,10 @@ MonoBehaviour:
       state: Dance_Loop
     - layer: Action
       state: Jump
+    - layer: UpperPose
+      state: Empty
+    - layer: UpperPose
+      state: HandHold
     - layer: Upper
       state: Empty
     - layer: Upper
@@ -200,6 +216,10 @@ MonoBehaviour:
       state: Dance_Loop
     - layer: Action
       state: Jump
+    - layer: UpperPose
+      state: Empty
+    - layer: UpperPose
+      state: HandHold
     - layer: Upper
       state: Empty
     - layer: Upper
@@ -223,6 +243,10 @@ MonoBehaviour:
       state: Dance_Loop
     - layer: Action
       state: Jump
+    - layer: UpperPose
+      state: Empty
+    - layer: UpperPose
+      state: HandHold
     - layer: Upper
       state: Empty
     - layer: Upper
@@ -231,3 +255,29 @@ MonoBehaviour:
       state: Reach
     - layer: Upper
       state: Throw
+  - names:
+    - layer: Base Layer
+      state: Idle
+    - layer: Action
+      state: Empty
+    - layer: Action
+      state: Dismiss
+    - layer: Action
+      state: Dance
+    - layer: Action
+      state: Dance_Loop
+    - layer: Action
+      state: Jump
+    - layer: UpperPose
+      state: Empty
+    - layer: UpperPose
+      state: HandHold
+    - layer: Upper
+      state: Empty
+    - layer: Upper
+      state: HandWork
+    - layer: Upper
+      state: Reach
+    - layer: Upper
+      state: Throw
+  - names: []
