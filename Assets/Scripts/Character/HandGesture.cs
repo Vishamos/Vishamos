@@ -1,3 +1,4 @@
+using System;
 using Newtonsoft.Json.Linq;
 using UnityEngine;
 
@@ -18,7 +19,15 @@ public class HandGesture
         private set => enabled = value;
     }
 
+    // fist가 인정되면 무기보다 먼저 묻는다. true면 가져간 것이라 그 fist의 눌림·뗌을 무기로 보내지 않는다(14 t3)
+    public static Func<HandGesture, bool> FistTaker;
+    // 가져간 fist의 끝. true = 모양이 바뀜, false = 안 보임·제스처 끔·캐릭터 바뀜
+    public static event Action<HandGesture, bool> TakenFistEnded;
+
     private readonly WeaponData.EWeaponHand hand;
+    private Transform wrist;
+    private Transform middle;
+    private bool taken;
     private readonly float[] bend = new float[FingerCount];
     private WeaponFunctionInput.EShape? active; // 인정된 모양. null = 없음
     private WeaponFunctionInput.EShape? candidate; // 새로 판정 중인 모양. null = 없음
@@ -28,6 +37,29 @@ public class HandGesture
     public HandGesture(WeaponData.EWeaponHand hand)
     {
         this.hand = hand;
+    }
+
+    // 화면에 보이는 모델 손: 손목과 중지 뿌리의 가운데(14 t2). 중지 뼈가 없으면 손목
+    public Vector3 Position => middle ? (wrist.position + middle.position) * 0.5f : wrist.position;
+
+    public void SetBones(Transform wrist, Transform middle)
+    {
+        this.wrist = wrist;
+        this.middle = middle;
+    }
+
+    // 더는 Update를 부르지 않을 때(캐릭터 바뀜 등) 가져간 쪽만 끝낸다. 무기로 가는 눌림·뗌은 바뀌지 않는다
+    public void EndTaken()
+    {
+        if (taken)
+            TakenFistEnded?.Invoke(this, false);
+    }
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ClearSubscribers()
+    {
+        FistTaker = null;
+        TakenFistEnded = null;
     }
 
     // 명세 01 3.6z·13 g12
@@ -49,7 +81,7 @@ public class HandGesture
     {
         if (!Enabled)
         {
-            Release(profile);
+            Release(profile, false);
             candidate = null;
             candidateTime = 0f;
             lostTime = 0f;
@@ -61,7 +93,7 @@ public class HandGesture
             lostTime += dt;
             if (lostTime >= profile.GestureLost)
             {
-                Release(profile);
+                Release(profile, false);
                 candidate = null;
                 candidateTime = 0f;
             }
@@ -89,12 +121,14 @@ public class HandGesture
         if (candidateTime < profile.GestureHold)
             return;
 
-        Release(profile);
+        Release(profile, true);
         active = raw;
         candidateTime = 0f;
         if (raw.HasValue)
         {
-            WeaponFunctionInput.OnGesture(hand, raw.Value, true);
+            taken = raw == WeaponFunctionInput.EShape.fist && wrist && FistTaker != null && FistTaker(this);
+            if (!taken)
+                WeaponFunctionInput.OnGesture(hand, raw.Value, true);
             Log(profile, raw.Value.ToString());
         }
     }
@@ -120,11 +154,17 @@ public class HandGesture
 
     private float Margin(WeaponFunctionInput.EShape shape, MotionProfile profile) => active == shape ? profile.BendMargin : 0f;
 
-    private void Release(MotionProfile profile)
+    private void Release(MotionProfile profile, bool changed)
     {
         if (!active.HasValue)
             return;
-        WeaponFunctionInput.OnGesture(hand, active.Value, false);
+        if (taken)
+        {
+            taken = false;
+            TakenFistEnded?.Invoke(this, changed);
+        }
+        else
+            WeaponFunctionInput.OnGesture(hand, active.Value, false);
         Log(profile, "none");
         active = null;
     }

@@ -50,12 +50,23 @@ public class HumanoidBody : MonoBehaviour
     private void OnDisable()
     {
         bodyRecenterAction.Disable();
+        leftGesture.EndTaken();
+        rightGesture.EndTaken();
+    }
+
+    // Body 트래킹을 적용하지 않는 동안(game) 손 모양이 가져간 것을 끝낸다(14 t6)
+    public void EndTakenGestures()
+    {
+        leftGesture.EndTaken();
+        rightGesture.EndTaken();
     }
 
     public void Init(HumanoidCharacter owner, Animator animator, Quaternion toLocal)
     {
         this.owner = owner;
         motion = owner.Motion;
+        leftGesture.SetBones(animator.GetBoneTransform(HumanBodyBones.LeftHand), animator.GetBoneTransform(HumanBodyBones.LeftMiddleProximal));
+        rightGesture.SetBones(animator.GetBoneTransform(HumanBodyBones.RightHand), animator.GetBoneTransform(HumanBodyBones.RightMiddleProximal));
         bodyShape = GetComponentInChildren<BodyColliderShape>();
         if (!bodyShape)
             bodyShape = GetComponentInParent<BodyColliderShape>();

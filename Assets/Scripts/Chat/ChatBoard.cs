@@ -5,6 +5,7 @@ using TMPro;
 using UnityEngine;
 
 // 채팅창(명세 14 §2). 배치 오브젝트 프리팹 루트에 붙인다. 원점이 맨 아래 줄의 아래 가운데이고 위로 쌓인다
+[DefaultExecutionOrder(50)] // 손뼈를 움직이는 LateUpdate(HumanoidCharacter)보다 뒤(14 t2·t4)
 public class ChatBoard : MonoBehaviour
 {
     private const int MaxCombiningMarks = 2;
@@ -45,15 +46,37 @@ public class ChatBoard : MonoBehaviour
     [Tooltip("글자 하나가 타기 시작할 때 내는 불티 수")]
     [SerializeField] private int sparkCount = 3;
 
+    [Header("집어 던지기")]
+    [Tooltip("손이 빗나가도 집는 거리(화면 높이 = 1)")]
+    [SerializeField] private float grabMargin = 0.05f;
+    [Tooltip("놓기 전 이 시간(초) 동안의 손 움직임으로 던지는 속도를 구한다")]
+    [SerializeField] private float throwWindow = 0.3f;
+    [SerializeField] private float throwGain = 1.5f;
+    [SerializeField] private float gravity = 9.8f;
+    [Tooltip("날아가는 줄이 없어지기까지의 시간(초)")]
+    [SerializeField] private float flyTime = 3f;
+    [Tooltip("가로로 화면 높이만큼 1초에 날아갈 때의 회전 속도(도/초)")]
+    [SerializeField] private float spinSpeed = 360f;
+
+    private static readonly List<ChatBoard> boards = new List<ChatBoard>(); // 켜져 있는 채팅창
     private static bool warnedSetup;
 
     private readonly List<ChatLine> lines = new List<ChatLine>(); // 오래된 것부터
+    private readonly List<ChatLine> loose = new List<ChatLine>(); // 손에 든 줄과 날아가는 줄
     private readonly Stack<ChatLine> pool = new Stack<ChatLine>();
     private readonly Queue<(string nickname, string content)> pending = new Queue<(string, string)>();
     private readonly StringBuilder builder = new StringBuilder();
     private TMP_FontAsset font;
     private ParticleSystem sparks;
     private int testIndex;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+    private static void RegisterHands()
+    {
+        boards.Clear();
+        HandGesture.FistTaker = TakeFist;
+        HandGesture.TakenFistEnded += EndFist;
+    }
 
     private void OnEnable()
     {
@@ -68,6 +91,7 @@ public class ChatBoard : MonoBehaviour
         }
         ChatReceiveManager.Received += OnChat;
         WeaponChargeBeam.Fired += OnBeam;
+        boards.Add(this);
     }
 
     // c10: 끄기·삭제·공간 바꾸기
@@ -77,9 +101,13 @@ public class ChatBoard : MonoBehaviour
         WeaponChargeBeam.Fired -= OnBeam;
         if (sparks)
             sparks.Clear(true);
+        boards.Remove(this);
         foreach (ChatLine line in lines)
             Release(line);
+        foreach (ChatLine line in loose)
+            Release(line);
         lines.Clear();
+        loose.Clear();
         pending.Clear();
     }
 
@@ -113,10 +141,90 @@ public class ChatBoard : MonoBehaviour
         Vector2 from = view.WorldToScreenPoint(start);
         Vector2 to = view.WorldToScreenPoint(end);
         float margin = hitMargin * view.pixelHeight;
-        foreach (ChatLine line in lines)
+        Ignite(lines, view, from, to, margin);
+        Ignite(loose, view, from, to, margin); // t8
+    }
+
+    private void Ignite(List<ChatLine> targets, Camera view, Vector2 from, Vector2 to, float margin)
+    {
+        foreach (ChatLine line in targets)
         {
             if (line.Ignite(view, from, to, margin, burnSpeed, burnTime, burnColors))
                 PrepareSparks();
+        }
+    }
+
+    // t2: 모든 채팅창을 통틀어 손에 가장 가까운 줄 하나를 집는다
+    private static bool TakeFist(HandGesture hand)
+    {
+        Camera view = Camera.main;
+        if (!view)
+            return false;
+        Vector3 point = view.WorldToScreenPoint(hand.Position);
+        if (point.z < view.nearClipPlane)
+            return false;
+
+        ChatBoard owner = null;
+        ChatLine nearest = null;
+        float best = float.MaxValue;
+        foreach (ChatBoard board in boards)
+        {
+            float margin = board.grabMargin * view.pixelHeight;
+            for (int i = 0; i < board.lines.Count + board.loose.Count; i++)
+            {
+                ChatLine line = i < board.lines.Count ? board.lines[i] : board.loose[i - board.lines.Count];
+                if (line.Fading || line.Burning || line.Holder != null)
+                    continue;
+                float distance = line.ScreenDistance(view, point);
+                if (distance > margin || distance >= best)
+                    continue;
+                best = distance;
+                owner = board;
+                nearest = line;
+            }
+        }
+        if (!nearest)
+            return false;
+
+        if (owner.Detach(nearest))
+            owner.loose.Add(nearest);
+        nearest.Grab(view, hand);
+        return true;
+    }
+
+    // t5·t6·t9
+    private static void EndFist(HandGesture hand, bool thrown)
+    {
+        foreach (ChatBoard board in boards)
+        {
+            foreach (ChatLine line in board.loose)
+            {
+                if (line.Holder == hand)
+                    line.Throw(Camera.main, thrown, board.throwWindow, board.throwGain, board.spinSpeed);
+            }
+        }
+    }
+
+    private void TickLoose(float deltaTime)
+    {
+        if (loose.Count == 0)
+            return;
+        Camera view = Camera.main;
+        for (int i = loose.Count - 1; i >= 0; i--)
+        {
+            ChatLine line = loose[i];
+            bool gone = false;
+            if (line.Holder != null)
+                line.Follow(view);
+            else
+                gone = line.TickFly(view, deltaTime, gravity, flyTime);
+            if (line.Burning && line.TickBurn(deltaTime, sparks, sparkCount))
+                gone = true;
+            if (gone)
+            {
+                loose.RemoveAt(i);
+                Release(line);
+            }
         }
     }
 
@@ -140,6 +248,7 @@ public class ChatBoard : MonoBehaviour
             AddPending();
 
         float deltaTime = Time.deltaTime;
+        TickLoose(deltaTime);
         bool removed = false;
         for (int i = lines.Count - 1; i >= 0; i--)
         {
@@ -178,6 +287,7 @@ public class ChatBoard : MonoBehaviour
             (string nickname, string content) = pending.Dequeue();
             ChatLine line = pool.Count > 0 ? pool.Pop() : Instantiate(linePrefab, transform, false);
             line.transform.localScale = Vector3.one;
+            line.transform.localRotation = Quaternion.identity;
             line.Show(nickname, content, nameColor, bodyColor, width, maxWrap);
             lines.Add(line);
         }

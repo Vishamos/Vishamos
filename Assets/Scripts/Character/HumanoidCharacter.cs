@@ -359,8 +359,13 @@ public class HumanoidCharacter : MonoBehaviour
             if (IsOn(body))
                 body.ApplyArms(space, bodyLost); // 손·손가락 포함
         }
-        else if (IsOn(head))
-            head.Apply(space, null, bodyLost);
+        else
+        {
+            if (IsOn(head))
+                head.Apply(space, null, bodyLost);
+            if (IsOn(body))
+                body.EndTakenGestures();
+        }
 
         // 받치는 손은 game만, 에임(GameInputMotion, 순서 -10) 뒤·트위스트 앞(명세 10 w23·w25)
         if (IsOn(body) && characterMode == ECharacterMode.game)

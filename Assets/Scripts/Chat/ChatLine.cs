@@ -6,6 +6,8 @@ using UnityEngine;
 public class ChatLine : MonoBehaviour
 {
     private const string Ellipsis = "…";
+    private const int SampleCount = 128; // 손 위치 기록. throwWindow 0.3초는 240fps에서 72개
+    private const float SpeedSpan = 0.05f; // 던지는 속도를 재는 구간(초). 한 프레임 간격은 떨림이 크다
 
     private TextMeshPro text;
     private int nameLength;
@@ -22,7 +24,17 @@ public class ChatLine : MonoBehaviour
     private float burnEnd;
     private float burnTime;
     private Color[] burnColors;
+    private Vector2 grabOffset; // 손에서 글자 가운데까지(화면)
+    private float depth;
+    private Vector2[] samples;
+    private float[] sampleTimes;
+    private int sampleNext;
+    private int sampleUsed;
+    private Vector3 velocity;
+    private float spin;
+    private float flyElapsed;
 
+    public HandGesture Holder { get; private set; } // 이 줄을 든 손. null = 들지 않음
     public bool Burning { get; private set; }
     public float Height { get; private set; }
     public float Age { get; set; }
@@ -50,6 +62,7 @@ public class ChatLine : MonoBehaviour
         fadeElapsed = 0f;
         Fading = false;
         Burning = false;
+        Holder = null;
         Age = 0f;
         moving = false;
         gameObject.SetActive(true);
@@ -122,6 +135,121 @@ public class ChatLine : MonoBehaviour
         alpha = duration > 0f ? 1f - Mathf.Clamp01(fadeElapsed / duration) : 0f;
         Repaint();
         return alpha <= 0f;
+    }
+
+    // t2·t4: 지금 깊이를 유지한 채 손을 따라간다. 날아가던 줄도 다시 집는다
+    public void Grab(Camera view, HandGesture hand)
+    {
+        Holder = hand;
+        moving = false;
+        Vector3 center = view.WorldToScreenPoint(Center);
+        depth = center.z;
+        Vector2 point = view.WorldToScreenPoint(hand.Position);
+        grabOffset = (Vector2)center - point;
+        if (samples == null)
+        {
+            samples = new Vector2[SampleCount];
+            sampleTimes = new float[SampleCount];
+        }
+        sampleNext = 0;
+        sampleUsed = 0;
+        Record(point);
+    }
+
+    public void Follow(Camera view)
+    {
+        if (!view)
+            return;
+        Vector3 point = view.WorldToScreenPoint(Holder.Position);
+        if (point.z < view.nearClipPlane)
+            return;
+        Record(point);
+        Vector3 target = view.ScreenToWorldPoint(new Vector3(point.x + grabOffset.x, point.y + grabOffset.y, depth));
+        transform.position += target - Center;
+    }
+
+    // t5·t6: thrown이 아니면 그 자리에서 떨어진다
+    public void Throw(Camera view, bool thrown, float window, float gain, float spinSpeed)
+    {
+        Holder = null;
+        velocity = Vector3.zero;
+        spin = 0f;
+        flyElapsed = 0f;
+        if (!thrown || !view)
+            return;
+        Vector2 speed = FastestSpeed(window) * gain; // 픽셀/초
+        Vector3 center = view.WorldToScreenPoint(Center);
+        velocity = view.ScreenToWorldPoint(center + (Vector3)speed) - view.ScreenToWorldPoint(center);
+        spin = -speed.x / view.pixelHeight * spinSpeed;
+    }
+
+    // t7: 화면 평면에서 날아간다. 없어질 때가 되면 true
+    public bool TickFly(Camera view, float deltaTime, float gravity, float duration)
+    {
+        flyElapsed += deltaTime;
+        if (flyElapsed >= duration)
+            return true;
+        if (!view)
+            return false;
+        velocity -= view.transform.up * (gravity * deltaTime);
+        transform.position += velocity * deltaTime;
+        transform.RotateAround(Center, view.transform.forward, spin * deltaTime);
+        return OffScreen(view);
+    }
+
+    // 화면 좌표의 점에서 글자 영역까지의 거리. 안이면 0, 카메라 뒤면 MaxValue
+    public float ScreenDistance(Camera view, Vector2 point)
+    {
+        if (!ScreenCorners(view, out Vector2 a, out Vector2 b, out Vector2 c, out Vector2 d))
+            return float.MaxValue;
+        if (Inside(point, a, b, c, d))
+            return 0f;
+        return Mathf.Min(Mathf.Min(SegmentDistance(point, a, b), SegmentDistance(point, b, c)),
+            Mathf.Min(SegmentDistance(point, c, d), SegmentDistance(point, d, a)));
+    }
+
+    private Vector3 Center => transform.TransformPoint(text.textBounds.center);
+
+    private void Record(Vector2 point)
+    {
+        samples[sampleNext] = point;
+        sampleTimes[sampleNext] = Time.time;
+        sampleNext = (sampleNext + 1) % SampleCount;
+        sampleUsed = Mathf.Min(sampleUsed + 1, SampleCount);
+    }
+
+    // 최근 window초의 기록에서 SpeedSpan 이상 떨어진 두 점 사이가 가장 빠른 속도
+    private Vector2 FastestSpeed(float window)
+    {
+        float since = Time.time - window;
+        Vector2 fastest = Vector2.zero;
+        int oldest = (sampleNext - sampleUsed + SampleCount) % SampleCount;
+        int end = 0;
+        for (int i = 0; i < sampleUsed; i++)
+        {
+            int from = (oldest + i) % SampleCount;
+            if (sampleTimes[from] < since)
+                continue;
+            end = Mathf.Max(end, i + 1);
+            while (end < sampleUsed && sampleTimes[(oldest + end) % SampleCount] - sampleTimes[from] < SpeedSpan)
+                end++;
+            if (end >= sampleUsed)
+                break;
+            int to = (oldest + end) % SampleCount;
+            Vector2 speed = (samples[to] - samples[from]) / (sampleTimes[to] - sampleTimes[from]);
+            if (speed.sqrMagnitude > fastest.sqrMagnitude)
+                fastest = speed;
+        }
+        return fastest;
+    }
+
+    private bool OffScreen(Camera view)
+    {
+        if (!ScreenCorners(view, out Vector2 a, out Vector2 b, out Vector2 c, out Vector2 d))
+            return true;
+        Vector2 min = Vector2.Min(Vector2.Min(a, b), Vector2.Min(c, d));
+        Vector2 max = Vector2.Max(Vector2.Max(a, b), Vector2.Max(c, d));
+        return max.x < 0f || max.y < 0f || min.x > view.pixelWidth || min.y > view.pixelHeight;
     }
 
     // b2·b4·b5: 화면의 선분(from∼to)이 글자 영역에 닿으면 태우기 시작한다. 새로 타기 시작하면 true
@@ -197,7 +325,7 @@ public class ChatLine : MonoBehaviour
         text.transform.TransformPoint((c.bottomLeft + c.topRight) * 0.5f);
 
     // 채팅창이 돌아가 있을 수 있어 글자 영역의 네 모서리를 각각 화면으로 바꾼다
-    private bool Overlaps(Camera view, Vector2 from, Vector2 to, float margin)
+    private bool ScreenCorners(Camera view, out Vector2 first, out Vector2 second, out Vector2 third, out Vector2 fourth)
     {
         Bounds bounds = text.textBounds;
         Vector3 min = bounds.min;
@@ -207,9 +335,17 @@ public class ChatLine : MonoBehaviour
         Vector3 c = view.WorldToScreenPoint(text.transform.TransformPoint(new Vector3(max.x, max.y)));
         Vector3 d = view.WorldToScreenPoint(text.transform.TransformPoint(new Vector3(max.x, min.y)));
         float near = view.nearClipPlane;
-        if (a.z < near || b.z < near || c.z < near || d.z < near)
-            return false;
+        first = a;
+        second = b;
+        third = c;
+        fourth = d;
+        return a.z >= near && b.z >= near && c.z >= near && d.z >= near;
+    }
 
+    private bool Overlaps(Camera view, Vector2 from, Vector2 to, float margin)
+    {
+        if (!ScreenCorners(view, out Vector2 a, out Vector2 b, out Vector2 c, out Vector2 d))
+            return false;
         if (Inside(from, a, b, c, d) || Inside(to, a, b, c, d))
             return true;
         return Touches(from, to, a, b, margin) || Touches(from, to, b, c, margin)
