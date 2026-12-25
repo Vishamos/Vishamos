@@ -1,4 +1,3 @@
-using System;
 using UnityEngine;
 
 // 충전된 상태에서 누르면 검지 방향으로 빔을 한 번 쏜다. 명세 10 w59∼w65. 배치: 무기 프리팹, WeaponFunctions의 기능3 칸에 연결
@@ -17,20 +16,12 @@ public class WeaponChargeBeam : WeaponFunction
     [Tooltip("쏘는 순간 한 번 퍼지는 구체(beamRoot의 자식, Looping 끔, Simulation Space World)")]
     [SerializeField] private ParticleSystem pellets;
 
-    // 쏠 때의 월드 시작점·끝점(명세 14 b3)
-    public static event Action<Vector3, Vector3> Fired;
-
-    private Transform proximal;
-    private Transform intermediate;
-    private Transform distal;
+    private WeaponBeam.Finger finger;
     private LineRenderer[] lines = new LineRenderer[0];
     private float[] widths = new float[0];
     private bool pending;
     private bool firing;
     private float elapsed;
-
-    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    private static void ClearSubscribers() => Fired = null;
 
     private void Awake()
     {
@@ -47,28 +38,13 @@ public class WeaponChargeBeam : WeaponFunction
                 widths[i] = lines[i].widthMultiplier;
         }
         HideAll();
-        FindFinger();
-    }
-
-    private void FindFinger()
-    {
-        Animator animator = transform.parent ? transform.parent.GetComponentInParent<Animator>() : null;
-        if (animator && animator.isHuman)
-        {
-            Transform leftHand = animator.GetBoneTransform(HumanBodyBones.LeftHand);
-            bool left = leftHand && transform.IsChildOf(leftHand);
-            proximal = animator.GetBoneTransform(left ? HumanBodyBones.LeftIndexProximal : HumanBodyBones.RightIndexProximal);
-            intermediate = animator.GetBoneTransform(left ? HumanBodyBones.LeftIndexIntermediate : HumanBodyBones.RightIndexIntermediate);
-            distal = animator.GetBoneTransform(left ? HumanBodyBones.LeftIndexDistal : HumanBodyBones.RightIndexDistal);
-        }
-        if (!proximal || !intermediate || !distal)
-            Debug.LogWarning("[무기] 모델에 검지 뼈가 없어 빔을 쏘지 않습니다. 모델의 Humanoid 설정에서 검지 뼈 3개를 연결하세요.", this);
+        finger = WeaponBeam.Finger.Find(this);
     }
 
     // 손뼈가 아직 트래킹 전 자세일 수 있어 LateUpdate에서 쏜다
     public override void Enter()
     {
-        if (beamRoot && proximal && intermediate && distal && charge && charge.Charged)
+        if (beamRoot && finger != null && charge && charge.Charged)
             pending = true;
     }
 
@@ -101,7 +77,7 @@ public class WeaponChargeBeam : WeaponFunction
     {
         firing = true;
         elapsed = 0f;
-        Place();
+        finger.Aim(beamRoot);
         SetWidth(1f);
         if (line)
             line.SetActive(true);
@@ -110,43 +86,14 @@ public class WeaponChargeBeam : WeaponFunction
             pellets.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear); // 앞선 구체가 남아 있으면 처음부터 다시 재생한다
             pellets.Play(true);
         }
-        NotifyFired();
-    }
-
-    // 길이는 가장 긴 Line Renderer(로컬 좌표)에서 구한다(w65)
-    private void NotifyFired()
-    {
-        Vector3 start = Vector3.zero;
-        Vector3 end = Vector3.zero;
-        float longest = 0f;
-        foreach (LineRenderer renderer in lines)
-        {
-            if (renderer.positionCount < 2)
-                continue;
-            Vector3 from = renderer.transform.TransformPoint(renderer.GetPosition(0));
-            Vector3 to = renderer.transform.TransformPoint(renderer.GetPosition(renderer.positionCount - 1));
-            float length = (to - from).sqrMagnitude;
-            if (length <= longest)
-                continue;
-            longest = length;
-            start = from;
-            end = to;
-        }
-        if (longest > 0f)
-            Fired?.Invoke(start, end);
+        if (WeaponBeam.TryGetEnds(lines, out Vector3 start, out Vector3 end))
+            WeaponBeam.Notify(start, end); // 14 b3
     }
 
     private void SetWidth(float ratio)
     {
         for (int i = 0; i < lines.Length; i++)
             lines[i].widthMultiplier = widths[i] * ratio;
-    }
-
-    private void Place()
-    {
-        // 손끝 뼈가 따로 없어 끝마디 길이를 가운데 마디 길이로 어림한다
-        Vector3 tip = distal.position + (distal.position - intermediate.position);
-        beamRoot.SetPositionAndRotation(tip, Quaternion.LookRotation(distal.position - proximal.position));
     }
 
     private void HideAll()

@@ -137,7 +137,7 @@ public class ChatBoard : MonoBehaviour
             return;
         }
         ChatReceiveManager.Received += OnChat;
-        WeaponChargeBeam.Fired += OnBeam;
+        WeaponBeam.Fired += OnBeam;
         boards.Add(this);
     }
 
@@ -148,7 +148,7 @@ public class ChatBoard : MonoBehaviour
     private void OnDisable()
     {
         ChatReceiveManager.Received -= OnChat;
-        WeaponChargeBeam.Fired -= OnBeam;
+        WeaponBeam.Fired -= OnBeam;
         if (sparks)
             sparks.Clear(true);
         boards.Remove(this);
