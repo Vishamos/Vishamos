@@ -106,6 +106,10 @@ MonoBehaviour:
   - names:
     - layer: Base Layer
       state: Idle
+    - layer: Pose
+      state: Empty
+    - layer: Pose
+      state: Crouch
     - layer: Action
       state: Empty
     - layer: Action
@@ -120,6 +124,8 @@ MonoBehaviour:
       state: Empty
     - layer: UpperPose
       state: HandHold
+    - layer: UpperPose
+      state: OrbHold
     - layer: Upper
       state: Empty
     - layer: Upper
@@ -128,9 +134,29 @@ MonoBehaviour:
       state: Reach
     - layer: Upper
       state: Throw
+    - layer: Upper
+      state: Slash
+    - layer: Upper
+      state: SlashFast
+    - layer: Upper
+      state: SlashDown
+    - layer: Upper
+      state: SlashUp
+    - layer: Upper
+      state: SlashUpBack
+    - layer: Upper
+      state: SlashSide
+    - layer: Upper
+      state: SlashSideBack
+    - layer: Upper
+      state: Thrust
   - names:
     - layer: Base Layer
       state: Idle
+    - layer: Pose
+      state: Empty
+    - layer: Pose
+      state: Crouch
     - layer: Action
       state: Empty
     - layer: Action
@@ -145,6 +171,8 @@ MonoBehaviour:
       state: Empty
     - layer: UpperPose
       state: HandHold
+    - layer: UpperPose
+      state: OrbHold
     - layer: Upper
       state: Empty
     - layer: Upper
@@ -153,10 +181,30 @@ MonoBehaviour:
       state: Reach
     - layer: Upper
       state: Throw
+    - layer: Upper
+      state: Slash
+    - layer: Upper
+      state: SlashFast
+    - layer: Upper
+      state: SlashDown
+    - layer: Upper
+      state: SlashUp
+    - layer: Upper
+      state: SlashUpBack
+    - layer: Upper
+      state: SlashSide
+    - layer: Upper
+      state: SlashSideBack
+    - layer: Upper
+      state: Thrust
   - names: []
   - names:
     - layer: Base Layer
       state: Idle
+    - layer: Pose
+      state: Empty
+    - layer: Pose
+      state: Crouch
     - layer: Action
       state: Empty
     - layer: Action
@@ -171,6 +219,8 @@ MonoBehaviour:
       state: Empty
     - layer: UpperPose
       state: HandHold
+    - layer: UpperPose
+      state: OrbHold
     - layer: Upper
       state: Empty
     - layer: Upper
@@ -179,9 +229,29 @@ MonoBehaviour:
       state: Reach
     - layer: Upper
       state: Throw
+    - layer: Upper
+      state: Slash
+    - layer: Upper
+      state: SlashFast
+    - layer: Upper
+      state: SlashDown
+    - layer: Upper
+      state: SlashUp
+    - layer: Upper
+      state: SlashUpBack
+    - layer: Upper
+      state: SlashSide
+    - layer: Upper
+      state: SlashSideBack
+    - layer: Upper
+      state: Thrust
   - names:
     - layer: Base Layer
       state: Idle
+    - layer: Pose
+      state: Empty
+    - layer: Pose
+      state: Crouch
     - layer: Action
       state: Empty
     - layer: Action
@@ -196,6 +266,8 @@ MonoBehaviour:
       state: Empty
     - layer: UpperPose
       state: HandHold
+    - layer: UpperPose
+      state: OrbHold
     - layer: Upper
       state: Empty
     - layer: Upper
@@ -204,9 +276,29 @@ MonoBehaviour:
       state: Reach
     - layer: Upper
       state: Throw
+    - layer: Upper
+      state: Slash
+    - layer: Upper
+      state: SlashFast
+    - layer: Upper
+      state: SlashDown
+    - layer: Upper
+      state: SlashUp
+    - layer: Upper
+      state: SlashUpBack
+    - layer: Upper
+      state: SlashSide
+    - layer: Upper
+      state: SlashSideBack
+    - layer: Upper
+      state: Thrust
   - names:
     - layer: Base Layer
       state: Idle
+    - layer: Pose
+      state: Empty
+    - layer: Pose
+      state: Crouch
     - layer: Action
       state: Empty
     - layer: Action
@@ -221,6 +313,8 @@ MonoBehaviour:
       state: Empty
     - layer: UpperPose
       state: HandHold
+    - layer: UpperPose
+      state: OrbHold
     - layer: Upper
       state: Empty
     - layer: Upper
@@ -229,11 +323,31 @@ MonoBehaviour:
       state: Reach
     - layer: Upper
       state: Throw
+    - layer: Upper
+      state: Slash
+    - layer: Upper
+      state: SlashFast
+    - layer: Upper
+      state: SlashDown
+    - layer: Upper
+      state: SlashUp
+    - layer: Upper
+      state: SlashUpBack
+    - layer: Upper
+      state: SlashSide
+    - layer: Upper
+      state: SlashSideBack
+    - layer: Upper
+      state: Thrust
   - names: []
   - names: []
   - names:
     - layer: Base Layer
       state: Idle
+    - layer: Pose
+      state: Empty
+    - layer: Pose
+      state: Crouch
     - layer: Action
       state: Empty
     - layer: Action
@@ -248,6 +362,8 @@ MonoBehaviour:
       state: Empty
     - layer: UpperPose
       state: HandHold
+    - layer: UpperPose
+      state: OrbHold
     - layer: Upper
       state: Empty
     - layer: Upper
@@ -256,9 +372,29 @@ MonoBehaviour:
       state: Reach
     - layer: Upper
       state: Throw
+    - layer: Upper
+      state: Slash
+    - layer: Upper
+      state: SlashFast
+    - layer: Upper
+      state: SlashDown
+    - layer: Upper
+      state: SlashUp
+    - layer: Upper
+      state: SlashUpBack
+    - layer: Upper
+      state: SlashSide
+    - layer: Upper
+      state: SlashSideBack
+    - layer: Upper
+      state: Thrust
   - names:
     - layer: Base Layer
       state: Idle
+    - layer: Pose
+      state: Empty
+    - layer: Pose
+      state: Crouch
     - layer: Action
       state: Empty
     - layer: Action
@@ -273,6 +409,8 @@ MonoBehaviour:
       state: Empty
     - layer: UpperPose
       state: HandHold
+    - layer: UpperPose
+      state: OrbHold
     - layer: Upper
       state: Empty
     - layer: Upper
@@ -281,4 +419,67 @@ MonoBehaviour:
       state: Reach
     - layer: Upper
       state: Throw
+    - layer: Upper
+      state: Slash
+    - layer: Upper
+      state: SlashFast
+    - layer: Upper
+      state: SlashDown
+    - layer: Upper
+      state: SlashUp
+    - layer: Upper
+      state: SlashUpBack
+    - layer: Upper
+      state: SlashSide
+    - layer: Upper
+      state: SlashSideBack
+    - layer: Upper
+      state: Thrust
   - names: []
+  - names:
+    - layer: Base Layer
+      state: Idle
+    - layer: Pose
+      state: Empty
+    - layer: Pose
+      state: Crouch
+    - layer: Action
+      state: Empty
+    - layer: Action
+      state: Dismiss
+    - layer: Action
+      state: Dance
+    - layer: Action
+      state: Dance_Loop
+    - layer: Action
+      state: Jump
+    - layer: UpperPose
+      state: Empty
+    - layer: UpperPose
+      state: HandHold
+    - layer: UpperPose
+      state: OrbHold
+    - layer: Upper
+      state: Empty
+    - layer: Upper
+      state: HandWork
+    - layer: Upper
+      state: Reach
+    - layer: Upper
+      state: Throw
+    - layer: Upper
+      state: Slash
+    - layer: Upper
+      state: SlashFast
+    - layer: Upper
+      state: SlashDown
+    - layer: Upper
+      state: SlashUp
+    - layer: Upper
+      state: SlashUpBack
+    - layer: Upper
+      state: SlashSide
+    - layer: Upper
+      state: SlashSideBack
+    - layer: Upper
+      state: Thrust

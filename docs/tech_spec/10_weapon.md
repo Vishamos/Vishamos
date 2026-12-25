@@ -129,6 +129,8 @@
 | w71 | 자세: `UpperPose` 레이어(06 a48-3)에 상태 `OrbHold`(반복 3초, Humanoid)를 둔다. 왼손바닥을 위로 해 받치고 오른팔은 내린다. 오른팔도 이 자세로 고정돼 걸을 때 흔들리지 않는다. 시안은 `.private/anim/orb_hold.py`(git 제외)이고 클립은 `Assets/Imports/Animation/Orb/`에 둔다. `tracking`에서는 자세 없이 구체가 손을 따라간다 | AI 제안 | 2026-12-25 시안을 보여 줌. 자세에 대한 답은 받지 않음 |
 | w72 | 구성: `WeaponLightning`(`WeaponFunction` 상속, 기능1 칸). `Enter`에서 켜고 `Exit`에서 끈다. 무기가 꺼지거나 없어지면 전기도 정리한다. 위치와 방향은 손 자세가 정해진 뒤(`LateUpdate`) 맞춘다. 매 프레임 메모리를 새로 할당하지 않는다. Chest 뼈가 없으면 경고 한 번을 남기고 캐릭터 루트의 앞쪽을 쓴다 | AI 제안 | w41b 구조. 갱신 순서는 w55와 같은 이유 |
 | w73 | 방송 화면: 구체는 드는 동안, 전기는 누르는 동안만 보인다. 기본은 이 무기를 고르지 않은 상태라 아무것도 나오지 않고, 끄려면 맨손을 고른다. 전기만 쓰지 않으려면 기능1 칸을 비운다 | AI 제안 | 안전 규칙 1 |
+| w74 | 더미(큐브) 검과 방패를 간단한 모델로 바꾼다 | 확정(대화) | 2026-12-25 "간단한 검과 방패를 만들어서 지금 더미 sword, shield를 바꿔주세요" |
+| w74-1 | 프리팹 `Sword_Sample`·`Shield_Sample`의 빈 루트 아래에 모델을 넣고, 프리팹과 무기 `id`(`Sword_Test`·`Shield_Test`)는 그대로 둔다. 모델·텍스처·머티리얼(`Vishamos/Toon`, 둘이 함께 씀)은 `Assets/Imports/Weapon/SwordShield/`에 둔다. 검은 약 1.05m이고 칼날이 소켓 +Y(엄지 쪽)다. 방패는 지름 약 0.53m의 둥근 나무 방패이고 손등 쪽(+Z)에 놓인다. 제작 스크립트는 `.private/weapon/sword_shield.py`(git 제외) | AI 제안 | 컨트롤러 키 설정을 고치지 않으려고 이름을 유지. 둥근 모양은 팔을 내려도 위아래가 어색하지 않음 |
 
 ## 6. 하지 않는 것·보류
 
@@ -180,4 +182,5 @@
 | w54∼w58 이펙트 무기 외형(`Assets/Prefab/Weapon/DarkFlame.prefab`의 `Charge`·`Burst`, `Assets/Materials/Effect/`, 무기 에셋 `DarkFlame`은 주무기·보조무기 모두 가능, `Default_Anim`에 등록) | 구현. 2026-12-16 사용자가 플레이하며 외형을 맞추고 주먹·펼치기로 충전·폭발 확인. OBS 미확인(이슈 #28). 처음은 사용자 요청으로 이 작업만 Unity MCP로 만듦. 폭발에 짧은 섬광을 더함. 불꽃 텍스처는 서브모듈 커밋 대기. 폭발의 손 추종과 충전 불꽃의 월드 위 방향(`WorldUpright`)은 피드백 뒤 고치고 사용자 확인 | 이 줄을 더한 커밋 |
 | w59∼w65 레이저 빔(`WeaponChargeBeam`) | 구현. `DarkFlame.prefab`의 `Beam`과 `M_DarkBeam`은 사용자 요청으로 Unity MCP로 만듦. 빔은 2026-12-17 사용자 확인, 그 뒤 바꾼 단발(w62·w62c·w63)은 컴파일만 확인 | Char-67 `0ed8ced`, 단발 Char-68(이 줄을 고친 커밋) |
 | w66∼w70·w72·w73 마법구(`WeaponLightning`, `Vishamos/MagicOrb` 셰이더, `MagicOrb.prefab`, `M_MagicOrb`·`M_MagicLightning`, 무기 에셋 `MagicOrb`, `Default_Anim`에 등록) | 구현. 에셋은 사용자 요청으로 Unity MCP로 만듦. 에디터 미리보기 렌더로 외형, 기능1을 누르고 뗄 때 켜지고 꺼짐을 확인. 플레이 실행은 미확인. 앞쪽은 Chest 뼈의 Z축 | Char-78(이 줄을 고친 커밋) |
-| w71 자세 `OrbHold` | 클립(`Assets/Imports/Animation/Orb/`)과 `UpperPose` 상태를 만듦. 에디터에서 한 프레임을 적용해 구체가 손바닥 위에 오는 것만 확인. 커밋은 서브모듈 커밋 뒤 `AnimController.controller`와 함께 | Char-79(커밋 대기) |
+| w71 자세 `OrbHold` | 클립(`Assets/Imports/Animation/Orb/`)과 `UpperPose` 상태를 만듦. 에디터에서 한 프레임을 적용해 구체가 손바닥 위에 오는 것만 확인 | Char-79(서브모듈 `25ac49e`) |
+| w74∼w74-1 검·방패 모델 | 구현 | 이 줄을 고친 커밋(서브모듈 `a06c9f0`) |
