@@ -34,6 +34,7 @@
 - `SpaceRoot`: 공간 프리팹 루트(캐릭터 기준점, 수정할 면, 고정 상호작용, 조명 값)
 - 면 그림: `SpaceFaceSet` → `SpaceFace`
 - 배치 오브젝트: `SpaceObjectSet` → `SpaceObjectImage`
+- 전면부 오브젝트(14 §4): `FrontObjectSet`(`SpaceManager`가 만듦. `Camera.main`의 자식으로 놓아 공간이 바뀌어도 남음)
 - 그림 폴더 읽기: `SpaceImageStore`
 - 상호작용: `ISpaceInteraction`, `SpaceInteractions`(찾기·목록), `SpaceChair`(앉기)
 
@@ -41,6 +42,7 @@
 - `ChatReceiveManager`(정적): `chzzk.chat` 검증 뒤 `Received` 이벤트로 알림
 - `ChatBoard`(채팅창 배치 오브젝트 루트): 글자 정리, 줄 쌓기·밀려나기·풀, 빔 판정 전달, 불티 파티클, 집기·던지기, 시험 채팅
 - `ChatLine`(채팅 하나, `TextMeshPro`): 줄바꿈·자르기, 글자 정점 색, 이동·흐려짐, 화면 겹침 판정·태우기, 손 따라가기·날아가기
+- 이모티콘(14 §5): `ChatEmojiStore`(주소 검사·받기·저장) → `ChatEmojiImage`(머리 검사·줄이기)·`GifFirstFrame`(GIF 첫 장면) → `ChatEmojiAtlas`(그림 한 장에 모아 TMP 스프라이트 글자로 등록)
 
 ### 에디터 도구 (`Assets/Editor/`)
 - `BuildVersionStamper`(01 §3.6ac), `MotionProfileCollector`(08 c19), `MaterialJsonApplier`(05 §9), 인스펙터: `MotionProfileEditor`·`FaceExpressionEditor`·`FaceExpressionMappingDrawer`
