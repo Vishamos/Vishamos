@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 
 // 충전된 상태에서 누르면 검지 방향으로 빔을 한 번 쏜다. 명세 10 w59∼w65. 배치: 무기 프리팹, WeaponFunctions의 기능3 칸에 연결
@@ -16,6 +17,9 @@ public class WeaponChargeBeam : WeaponFunction
     [Tooltip("쏘는 순간 한 번 퍼지는 구체(beamRoot의 자식, Looping 끔, Simulation Space World)")]
     [SerializeField] private ParticleSystem pellets;
 
+    // 쏠 때의 월드 시작점·끝점(명세 14 b3)
+    public static event Action<Vector3, Vector3> Fired;
+
     private Transform proximal;
     private Transform intermediate;
     private Transform distal;
@@ -24,6 +28,9 @@ public class WeaponChargeBeam : WeaponFunction
     private bool pending;
     private bool firing;
     private float elapsed;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ClearSubscribers() => Fired = null;
 
     private void Awake()
     {
@@ -103,6 +110,30 @@ public class WeaponChargeBeam : WeaponFunction
             pellets.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear); // 앞선 구체가 남아 있으면 처음부터 다시 재생한다
             pellets.Play(true);
         }
+        NotifyFired();
+    }
+
+    // 길이는 가장 긴 Line Renderer(로컬 좌표)에서 구한다(w65)
+    private void NotifyFired()
+    {
+        Vector3 start = Vector3.zero;
+        Vector3 end = Vector3.zero;
+        float longest = 0f;
+        foreach (LineRenderer renderer in lines)
+        {
+            if (renderer.positionCount < 2)
+                continue;
+            Vector3 from = renderer.transform.TransformPoint(renderer.GetPosition(0));
+            Vector3 to = renderer.transform.TransformPoint(renderer.GetPosition(renderer.positionCount - 1));
+            float length = (to - from).sqrMagnitude;
+            if (length <= longest)
+                continue;
+            longest = length;
+            start = from;
+            end = to;
+        }
+        if (longest > 0f)
+            Fired?.Invoke(start, end);
     }
 
     private void SetWidth(float ratio)

@@ -17,7 +17,13 @@ public class ChatLine : MonoBehaviour
     private float moveElapsed;
     private float fadeElapsed;
     private bool moving;
+    private float[] burnDelays = new float[0]; // 글자마다 타기 시작하는 시각
+    private float burnElapsed;
+    private float burnEnd;
+    private float burnTime;
+    private Color[] burnColors;
 
+    public bool Burning { get; private set; }
     public float Height { get; private set; }
     public float Age { get; set; }
     public bool Fading { get; private set; }
@@ -43,6 +49,7 @@ public class ChatLine : MonoBehaviour
         alpha = 1f;
         fadeElapsed = 0f;
         Fading = false;
+        Burning = false;
         Age = 0f;
         moving = false;
         gameObject.SetActive(true);
@@ -113,24 +120,159 @@ public class ChatLine : MonoBehaviour
     {
         fadeElapsed += deltaTime;
         alpha = duration > 0f ? 1f - Mathf.Clamp01(fadeElapsed / duration) : 0f;
+        Repaint();
+        return alpha <= 0f;
+    }
+
+    // b2·b4·b5: 화면의 선분(from∼to)이 글자 영역에 닿으면 태우기 시작한다. 새로 타기 시작하면 true
+    public bool Ignite(Camera view, Vector2 from, Vector2 to, float margin, float speed, float time, Color[] colors)
+    {
+        if (Burning || !Overlaps(view, from, to, margin))
+            return false;
+
+        TMP_TextInfo info = text.textInfo;
+        if (burnDelays.Length < info.characterCount)
+            burnDelays = new float[info.characterCount];
+        speed = Mathf.Max(0.01f, speed);
+        burnTime = Mathf.Max(0.01f, time);
+        burnColors = colors;
+        burnElapsed = 0f;
+        burnEnd = 0f;
+
+        for (int l = 0; l < info.lineCount; l++)
+        {
+            int first = info.lineInfo[l].firstCharacterIndex;
+            int last = info.lineInfo[l].lastCharacterIndex;
+            int seed = first;
+            float nearest = float.MaxValue;
+            for (int i = first; i <= last; i++)
+            {
+                if (!info.characterInfo[i].isVisible)
+                    continue;
+                Vector2 point = view.WorldToScreenPoint(CharacterCenter(info.characterInfo[i]));
+                float distance = SegmentDistance(point, from, to);
+                if (distance < nearest)
+                {
+                    nearest = distance;
+                    seed = i;
+                }
+            }
+            for (int i = first; i <= last; i++)
+            {
+                burnDelays[i] = Mathf.Abs(i - seed) / speed;
+                if (info.characterInfo[i].isVisible)
+                    burnEnd = Mathf.Max(burnEnd, burnDelays[i] + burnTime);
+            }
+        }
+        Burning = true;
+        return true;
+    }
+
+    // 다 탔으면 true. sparks는 없어도 된다
+    public bool TickBurn(float deltaTime, ParticleSystem sparks, int sparkCount)
+    {
+        float previous = burnElapsed;
+        burnElapsed += deltaTime;
+        if (sparks && sparkCount > 0)
+            EmitSparks(sparks, sparkCount, previous);
+        Repaint();
+        return burnElapsed >= burnEnd;
+    }
+
+    private void EmitSparks(ParticleSystem sparks, int count, float previous)
+    {
+        TMP_TextInfo info = text.textInfo;
+        ParticleSystem.EmitParams emit = default;
+        emit.applyShapeToPosition = true;
+        for (int i = 0; i < info.characterCount; i++)
+        {
+            if (!info.characterInfo[i].isVisible || burnDelays[i] < previous || burnDelays[i] >= burnElapsed)
+                continue;
+            emit.position = CharacterCenter(info.characterInfo[i]);
+            sparks.Emit(emit, count);
+        }
+    }
+
+    private Vector3 CharacterCenter(in TMP_CharacterInfo c) =>
+        text.transform.TransformPoint((c.bottomLeft + c.topRight) * 0.5f);
+
+    // 채팅창이 돌아가 있을 수 있어 글자 영역의 네 모서리를 각각 화면으로 바꾼다
+    private bool Overlaps(Camera view, Vector2 from, Vector2 to, float margin)
+    {
+        Bounds bounds = text.textBounds;
+        Vector3 min = bounds.min;
+        Vector3 max = bounds.max;
+        Vector3 a = view.WorldToScreenPoint(text.transform.TransformPoint(new Vector3(min.x, min.y)));
+        Vector3 b = view.WorldToScreenPoint(text.transform.TransformPoint(new Vector3(min.x, max.y)));
+        Vector3 c = view.WorldToScreenPoint(text.transform.TransformPoint(new Vector3(max.x, max.y)));
+        Vector3 d = view.WorldToScreenPoint(text.transform.TransformPoint(new Vector3(max.x, min.y)));
+        float near = view.nearClipPlane;
+        if (a.z < near || b.z < near || c.z < near || d.z < near)
+            return false;
+
+        if (Inside(from, a, b, c, d) || Inside(to, a, b, c, d))
+            return true;
+        return Touches(from, to, a, b, margin) || Touches(from, to, b, c, margin)
+            || Touches(from, to, c, d, margin) || Touches(from, to, d, a, margin);
+    }
+
+    private static bool Inside(Vector2 p, Vector2 a, Vector2 b, Vector2 c, Vector2 d)
+    {
+        float ab = Cross(b - a, p - a);
+        float bc = Cross(c - b, p - b);
+        float cd = Cross(d - c, p - c);
+        float da = Cross(a - d, p - d);
+        return ab > 0f && bc > 0f && cd > 0f && da > 0f || ab < 0f && bc < 0f && cd < 0f && da < 0f;
+    }
+
+    private static bool Touches(Vector2 a, Vector2 b, Vector2 c, Vector2 d, float margin)
+    {
+        if (Cross(b - a, c - a) * Cross(b - a, d - a) < 0f && Cross(d - c, a - c) * Cross(d - c, b - c) < 0f)
+            return true;
+        return SegmentDistance(a, c, d) <= margin || SegmentDistance(b, c, d) <= margin
+            || SegmentDistance(c, a, b) <= margin || SegmentDistance(d, a, b) <= margin;
+    }
+
+    private static float SegmentDistance(Vector2 p, Vector2 a, Vector2 b)
+    {
+        Vector2 ab = b - a;
+        float length = ab.sqrMagnitude;
+        float t = length > 0f ? Mathf.Clamp01(Vector2.Dot(p - a, ab) / length) : 0f;
+        return Vector2.Distance(p, a + ab * t);
+    }
+
+    private static float Cross(Vector2 a, Vector2 b) => a.x * b.y - a.y * b.x;
+
+    private void Repaint()
+    {
         Paint(text.textInfo);
         text.UpdateVertexData(TMP_VertexDataUpdateFlags.Colors32);
-        return alpha <= 0f;
+    }
+
+    // b5: 원래 색에서 burnColors를 차례로 거친다
+    private Color Burn(Color original, float t)
+    {
+        int count = burnColors.Length;
+        if (t <= 0f || count == 0)
+            return original;
+        float step = Mathf.Clamp01(t) * count;
+        int i = Mathf.Min((int)step, count - 1);
+        return Color.Lerp(i == 0 ? original : burnColors[i - 1], burnColors[i], step - i);
     }
 
     // c8: 태그를 쓰지 않고 글자 정점 색으로 입힌다
     private void Paint(TMP_TextInfo info)
     {
-        Color name = nameColor;
-        Color body = bodyColor;
-        name.a *= alpha;
-        body.a *= alpha;
         for (int i = 0; i < info.characterCount; i++)
         {
             TMP_CharacterInfo c = info.characterInfo[i];
             if (!c.isVisible)
                 continue;
-            Color32 color = c.index < nameLength ? name : body;
+            Color painted = c.index < nameLength ? nameColor : bodyColor;
+            if (Burning)
+                painted = Burn(painted, (burnElapsed - burnDelays[i]) / burnTime);
+            painted.a *= alpha;
+            Color32 color = painted;
             Color32[] colors = info.meshInfo[c.materialReferenceIndex].colors32;
             int v = c.vertexIndex;
             colors[v] = color;

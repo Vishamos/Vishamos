@@ -26,7 +26,7 @@
 - 색(11): `CharacterColor`, `EyeTextureSet`
 - 게임 입력 동작(06): `GameInputKeys`(`action_keys`·`set_keys`·`move_keys`·`states` 형식과 JSON 해석), `GameInputMotion`(그 목록을 Animator에 적용)
 - 손 모양(13): `HandGesture`
-- 무기(10): `WeaponData`(에셋), `WeaponSockets`(손에 붙이기), `WeaponGrip`(받치는 손), `WeaponFunctionInput` → `WeaponFunctions` → `WeaponFunction` 구현(`WeaponChargeEffect`·`WeaponChargeBurst`·`WeaponChargeBeam`·`WeaponSummon`·`WeaponLightning`), `WorldUpright`
+- 무기(10): `WeaponData`(에셋), `WeaponSockets`(손에 붙이기), `WeaponGrip`(받치는 손), `WeaponFunctionInput` → `WeaponFunctions` → `WeaponFunction` 구현(`WeaponChargeEffect`·`WeaponChargeBurst`·`WeaponChargeBeam`(쏠 때 `Fired` 이벤트로 시작·끝점을 알림)·`WeaponSummon`·`WeaponLightning`), `WorldUpright`
 - 테스트용: `MainCharacter`(Body 점 기즈모, 지금 안 쓰지만 그대로 둠. 2026-12-08 사용자), `SimpleCharacter`(2D 마이크 입. 립싱크 Char-2 전까지 그대로 둠. 2026-12-08 사용자)
 
 ### 공간 (`Space/`, 명세 09)
@@ -39,8 +39,8 @@
 
 ### 채팅 (`Chat/`, 명세 14)
 - `ChatReceiveManager`(정적): `chzzk.chat` 검증 뒤 `Received` 이벤트로 알림
-- `ChatBoard`(채팅창 배치 오브젝트 루트): 글자 정리, 줄 쌓기·밀려나기·풀, 시험 채팅
-- `ChatLine`(채팅 하나, `TextMeshPro`): 줄바꿈·자르기, 글자 정점 색, 이동·흐려짐
+- `ChatBoard`(채팅창 배치 오브젝트 루트): 글자 정리, 줄 쌓기·밀려나기·풀, 빔 판정 전달, 불티 파티클, 시험 채팅
+- `ChatLine`(채팅 하나, `TextMeshPro`): 줄바꿈·자르기, 글자 정점 색, 이동·흐려짐, 화면 겹침 판정·태우기
 
 ### 에디터 도구 (`Assets/Editor/`)
 - `BuildVersionStamper`(01 §3.6ac), `MotionProfileCollector`(08 c19), `MaterialJsonApplier`(05 §9), 인스펙터: `MotionProfileEditor`·`FaceExpressionEditor`·`FaceExpressionMappingDrawer`

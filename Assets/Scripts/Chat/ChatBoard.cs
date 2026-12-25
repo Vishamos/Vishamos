@@ -31,6 +31,20 @@ public class ChatBoard : MonoBehaviour
     [Tooltip("닉네임·내용 각각의 최대 글자 수")]
     [SerializeField] private int maxLength = 100;
 
+    [Header("레이저로 태우기")]
+    [Tooltip("빔이 빗나가도 맞은 것으로 보는 거리(화면 높이 = 1)")]
+    [SerializeField] private float hitMargin = 0.02f;
+    [Tooltip("초당 번지는 글자 수")]
+    [SerializeField] private float burnSpeed = 20f;
+    [Tooltip("글자 하나가 다 타는 시간(초)")]
+    [SerializeField] private float burnTime = 0.5f;
+    [Tooltip("원래 색에서 차례로 바뀌는 색")]
+    [SerializeField] private Color[] burnColors = { new Color(1f, 0.45f, 0f), Color.black, Color.clear };
+    [Tooltip("불티 파티클 프리팹. 비우면 안 씀")]
+    [SerializeField] private ParticleSystem burnParticle;
+    [Tooltip("글자 하나가 타기 시작할 때 내는 불티 수")]
+    [SerializeField] private int sparkCount = 3;
+
     private static bool warnedSetup;
 
     private readonly List<ChatLine> lines = new List<ChatLine>(); // 오래된 것부터
@@ -38,6 +52,7 @@ public class ChatBoard : MonoBehaviour
     private readonly Queue<(string nickname, string content)> pending = new Queue<(string, string)>();
     private readonly StringBuilder builder = new StringBuilder();
     private TMP_FontAsset font;
+    private ParticleSystem sparks;
     private int testIndex;
 
     private void OnEnable()
@@ -52,12 +67,16 @@ public class ChatBoard : MonoBehaviour
             return;
         }
         ChatReceiveManager.Received += OnChat;
+        WeaponChargeBeam.Fired += OnBeam;
     }
 
     // c10: 끄기·삭제·공간 바꾸기
     private void OnDisable()
     {
         ChatReceiveManager.Received -= OnChat;
+        WeaponChargeBeam.Fired -= OnBeam;
+        if (sparks)
+            sparks.Clear(true);
         foreach (ChatLine line in lines)
             Release(line);
         lines.Clear();
@@ -74,6 +93,47 @@ public class ChatBoard : MonoBehaviour
             pending.Dequeue();
     }
 
+    // b2: 화면에서 겹쳤는지로 본다
+    private void OnBeam(Vector3 start, Vector3 end)
+    {
+        Camera view = Camera.main;
+        if (!view)
+            return;
+
+        Transform eye = view.transform;
+        float startDepth = Vector3.Dot(start - eye.position, eye.forward) - view.nearClipPlane;
+        float endDepth = Vector3.Dot(end - eye.position, eye.forward) - view.nearClipPlane;
+        if (startDepth < 0f && endDepth < 0f)
+            return;
+        if (startDepth < 0f)
+            start = Vector3.Lerp(start, end, startDepth / (startDepth - endDepth));
+        else if (endDepth < 0f)
+            end = Vector3.Lerp(end, start, endDepth / (endDepth - startDepth));
+
+        Vector2 from = view.WorldToScreenPoint(start);
+        Vector2 to = view.WorldToScreenPoint(end);
+        float margin = hitMargin * view.pixelHeight;
+        foreach (ChatLine line in lines)
+        {
+            if (line.Ignite(view, from, to, margin, burnSpeed, burnTime, burnColors))
+                PrepareSparks();
+        }
+    }
+
+    // 불티는 파티클 하나를 함께 쓰고 글자 자리마다 Emit한다
+    private void PrepareSparks()
+    {
+        if (sparks || !burnParticle)
+            return;
+        sparks = Instantiate(burnParticle, transform, false);
+        ParticleSystem.MainModule main = sparks.main;
+        main.simulationSpace = ParticleSystemSimulationSpace.World;
+        main.loop = true;
+        ParticleSystem.EmissionModule emission = sparks.emission;
+        emission.enabled = false;
+        sparks.Play(true);
+    }
+
     private void LateUpdate()
     {
         if (pending.Count > 0)
@@ -87,7 +147,10 @@ public class ChatBoard : MonoBehaviour
             line.TickMove(deltaTime, moveTime);
             if (!line.Fading && lifetime > 0f && (line.Age += deltaTime) >= lifetime)
                 line.StartFade();
-            if (line.Fading && line.TickFade(deltaTime, fadeTime))
+            bool gone = line.Fading && line.TickFade(deltaTime, fadeTime);
+            if (line.Burning && line.TickBurn(deltaTime, sparks, sparkCount))
+                gone = true;
+            if (gone)
             {
                 lines.RemoveAt(i);
                 Release(line);
