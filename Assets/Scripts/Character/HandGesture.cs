@@ -2,7 +2,7 @@ using System;
 using Newtonsoft.Json.Linq;
 using UnityEngine;
 
-// 손 하나의 손 모양(주먹·펼치기·검지 펴기) 인식. 명세 13. 손 21점(HandTrack, 캐릭터 기준)에서 네 손가락의 굽힘 각으로 판정한다.
+// 손 하나의 손 모양(주먹·펼치기·검지 펴기·V) 인식. 명세 13. 손 21점(HandTrack, 캐릭터 기준)에서 네 손가락의 굽힘 각으로 판정한다.
 // 인정된 모양의 눌림·뗌은 WeaponFunctionInput으로 보낸다. 방송 화면에 띄우는 것은 없다(g14)
 public class HandGesture
 {
@@ -133,7 +133,7 @@ public class HandGesture
         }
     }
 
-    // g5b·g7·g8: 인정된 모양은 경계를 margin만큼 넓혀 유지한다
+    // g5b·g5d·g7·g8: 인정된 모양은 경계를 margin만큼 넓혀 유지한다
     private WeaponFunctionInput.EShape? Classify(MotionProfile profile)
     {
         float index = bend[0];
@@ -149,6 +149,9 @@ public class HandGesture
         margin = Margin(WeaponFunctionInput.EShape.point, profile);
         if (index <= profile.OpenBend + margin && restMin >= profile.FistBend - margin)
             return WeaponFunctionInput.EShape.point;
+        margin = Margin(WeaponFunctionInput.EShape.victory, profile);
+        if (Mathf.Max(index, bend[1]) <= profile.OpenBend + margin && Mathf.Min(bend[2], bend[3]) >= profile.FistBend - margin)
+            return WeaponFunctionInput.EShape.victory;
         return null;
     }
 
