@@ -49,6 +49,7 @@ public class GameInputMotion : MonoBehaviour
     private ECharacterMode mode;
     private CharacterPreset preset; // 구성 번호 = 무기 번호(명세 10 w5). Controller·사용 가능 여부를 여기서 찾는다
     private SetKeyEntry[] setKeys = new SetKeyEntry[0];
+    private StateEntry[] states = new StateEntry[0]; // 명세 06 a51
 
     public enum EActionInput { key, mouse, detect }
     public enum EActionType { once, hold }
@@ -103,6 +104,49 @@ public class GameInputMotion : MonoBehaviour
         public string pose;  // null = 자세 없음
     }
 
+    // 명세 01 §3.6ad
+    public class StateEntry
+    {
+        public string id;
+        public (EActionInput input, int code)[] enter;
+        public bool hasWeapon; // 없으면 든 무기 유지(06 a51-5)
+        public string weapon;  // null = 맨손
+        public bool hasSubKey;
+        public string subWeapon; // null = 보조무기 없음
+        public bool hasPose;
+        public string pose; // null = 자세 없음
+        public bool lookLock;
+        public bool moveLock;
+        public ActionEntry[] actions = new ActionEntry[0];
+        public WeaponFunctionInput.Entry[] funcs = new WeaponFunctionInput.Entry[0];
+
+        // 06 a51-7: 이 상태의 항목이 쓰는 입력이면 공통 목록의 항목을 쓰지 않는다
+        public bool Uses(EActionInput input, int code, DetectInput detect)
+        {
+            foreach (ActionEntry e in actions)
+                if (SameInput(e.input, e.code, e.detect, input, code, detect)) return true;
+            foreach (WeaponFunctionInput.Entry e in funcs)
+                if (e.input == WeaponFunctionInput.EInput.key && input == EActionInput.key && e.code == code
+                    || e.input == WeaponFunctionInput.EInput.mouse && input == EActionInput.mouse && e.code == code) return true;
+            return false;
+        }
+
+        public bool Uses(WeaponFunctionInput.Entry func)
+        {
+            if (func.input != WeaponFunctionInput.EInput.gesture)
+                return Uses(func.input == WeaponFunctionInput.EInput.key ? EActionInput.key : EActionInput.mouse, func.code, default);
+            foreach (WeaponFunctionInput.Entry e in funcs)
+                if (e.input == func.input && e.shape == func.shape) return true;
+            return false;
+        }
+
+        public bool SameEquip(StateEntry other)
+        {
+            return hasWeapon == other.hasWeapon && weapon == other.weapon && subWeapon == other.subWeapon
+                && hasPose == other.hasPose && pose == other.pose;
+        }
+    }
+
     [System.Serializable]
     private struct AimBone
     {
@@ -119,7 +163,7 @@ public class GameInputMotion : MonoBehaviour
     private float aimX;
     private float aimY;
 
-    private ActionEntry[] actionList;
+    private ActionEntry[] actionList; // 지금 쓰는 동작 = 공통(actions) + 지금 상태(명세 06 a51-7)
     private int[] actionLayer; // 항목별 레이어 번호. -1이면 이름이 없어 쓰지 않는 항목
     private int[] actionHash;
     private int[] activeEntry; // 레이어별 진행 중인 항목. -1이면 없음
@@ -142,20 +186,32 @@ public class GameInputMotion : MonoBehaviour
     private int pendingSub;
     private bool pendingHasPose;
     private string pendingPose;
+    private bool[] setKeyBlocked; // 지금 상태가 같은 입력을 써서 쓰지 않는 구성 키(a51-7)
+
+    private int stateIndex = -1; // 지금 상태. -1 = 상태 없음
+    private bool stateEntered; // 시작 상태에 들어간 뒤 진입 입력으로 상태를 바꾼 적이 있음(a51-4)
+    private WeaponFunctionInput funcInput;
 
     private MoveKeyMap? moveKeyList; // 받은 move_keys. null이면 인스펙터 값
     private readonly List<DetectState.Change> detectBuffer = new List<DetectState.Change>();
 
-    public void Configure(CharacterPreset preset, ECharacterMode mode, ActionEntry[] actions, SetKeyEntry[] setKeys, MoveKeyMap moveKeys)
+    public void Configure(CharacterPreset preset, ECharacterMode mode, ActionEntry[] actions, SetKeyEntry[] setKeys, MoveKeyMap moveKeys, StateEntry[] states)
     {
         this.preset = preset;
         this.mode = mode;
         this.actions = actions;
         this.setKeys = setKeys;
         this.moveKeys = moveKeys;
+        this.states = states;
+        stateIndex = states.Length > 0 ? 0 : -1;
+        funcInput = GetComponent<WeaponFunctionInput>();
+        ApplyStateFuncs();
     }
 
-    public ActionEntry[] Actions => actionList ?? actions;
+    public ActionEntry[] Actions => actions;
+    private StateEntry CurrentState => stateIndex >= 0 ? states[stateIndex] : null;
+    public string StateId => CurrentState?.id;
+    public bool StateEntered => stateEntered;
     public SetKeyEntry[] SetKeyEntries => setKeyList ?? setKeys;
     public MoveKeyMap MoveKeyEntries => moveKeyList ?? moveKeys;
 
@@ -213,6 +269,109 @@ public class GameInputMotion : MonoBehaviour
             CharacterManager.SavePresetKey("move_keys", value);
             return SocketManager.EConfigResult.Applied;
         }, () => CurrentGame ? MoveKeysToJson(current.MoveKeyEntries) : null);
+        SocketManager.RegisterConfigKey("states", value =>
+        {
+            if (!TryParseStates(value, out StateEntry[] list))
+                return SocketManager.EConfigResult.Invalid;
+            if (!HasCurrent("states", CurrentGame))
+                return SocketManager.EConfigResult.Handled;
+            current.SetStates(list, false);
+            CharacterManager.SavePresetKey("states", value);
+            return SocketManager.EConfigResult.Applied;
+        }, () => CurrentGame ? StatesToJson(current.states) : null, order: SocketManager.StatesConfigOrder);
+    }
+
+    private const int MaxStates = 32;
+    private const int MaxStateIdLength = 64;
+    private const int MaxStateEnters = 8;
+    private const int MaxStateKeys = 64;
+
+    // 명세 01 §3.6ad: 하나라도 틀리면 목록 전체를 적용하지 않는다
+    public static bool TryParseStates(JToken value, out StateEntry[] result)
+    {
+        result = null;
+        if (value is not JArray array || array.Count > MaxStates)
+            return false;
+
+        var ids = new HashSet<string>();
+        var list = new StateEntry[array.Count];
+        for (int i = 0; i < list.Length; i++)
+        {
+            if (array[i] is not JObject item)
+                return false;
+            var s = new StateEntry { id = SocketManager.AsString(item["id"]) };
+            if (string.IsNullOrEmpty(s.id) || s.id.Length > MaxStateIdLength || !ids.Add(s.id))
+                return false;
+
+            if (item["enter"] is not JArray enter || enter.Count < 1 || enter.Count > MaxStateEnters)
+                return false;
+            s.enter = new (EActionInput, int)[enter.Count];
+            for (int n = 0; n < s.enter.Length; n++)
+            {
+                if (enter[n] is not JObject enterItem || !TryParseInput(enterItem, out EActionInput kind, out int code, out _)
+                    || kind == EActionInput.detect)
+                    return false;
+                s.enter[n] = (kind, code);
+            }
+
+            s.hasWeapon = item.TryGetValue("weapon", out JToken weapon);
+            s.hasSubKey = item.TryGetValue("sub_weapon", out JToken sub);
+            s.hasPose = item.TryGetValue("pose", out JToken pose);
+            if (s.hasWeapon && !TryParseNullableString(weapon, out s.weapon)
+                || s.hasSubKey && (!s.hasWeapon || !TryParseNullableString(sub, out s.subWeapon))
+                || s.hasPose && !TryParseNullableString(pose, out s.pose))
+                return false;
+            if (!TryParseOptionalBool(item["look_lock"], out s.lookLock) || !TryParseOptionalBool(item["move_lock"], out s.moveLock))
+                return false;
+            if (item.TryGetValue("action_keys", out JToken actionKeys)
+                && (!TryParseActions(actionKeys, out s.actions) || s.actions.Length > MaxStateKeys))
+                return false;
+            if (item.TryGetValue("weapon_func_keys", out JToken funcKeys)
+                && (!WeaponFunctionInput.TryParse(funcKeys, out s.funcs) || s.funcs.Length > MaxStateKeys))
+                return false;
+            list[i] = s;
+        }
+        result = list;
+        return true;
+    }
+
+    private static bool TryParseOptionalBool(JToken token, out bool value)
+    {
+        value = false;
+        if (token == null)
+            return true;
+        if (token.Type != JTokenType.Boolean)
+            return false;
+        value = (bool)token;
+        return true;
+    }
+
+    private static JArray StatesToJson(StateEntry[] entries)
+    {
+        var array = new JArray();
+        foreach (StateEntry s in entries)
+        {
+            var enter = new JArray();
+            foreach ((EActionInput input, int code) in s.enter)
+            {
+                var item = new JObject();
+                WriteInput(item, input, code, default);
+                enter.Add(item);
+            }
+            var obj = new JObject { ["id"] = s.id, ["enter"] = enter };
+            if (s.hasWeapon)
+                obj["weapon"] = s.weapon != null ? (JToken)s.weapon : JValue.CreateNull();
+            if (s.hasSubKey)
+                obj["sub_weapon"] = s.subWeapon != null ? (JToken)s.subWeapon : JValue.CreateNull();
+            if (s.hasPose)
+                obj["pose"] = s.pose != null ? (JToken)s.pose : JValue.CreateNull();
+            obj["look_lock"] = s.lookLock;
+            obj["move_lock"] = s.moveLock;
+            obj["action_keys"] = ActionsToJson(s.actions);
+            obj["weapon_func_keys"] = WeaponFunctionInput.ToJson(s.funcs);
+            array.Add(obj);
+        }
+        return array;
     }
 
     // 3.6p: 네 방향 모두 있어야 하고 rawcode 0∼255. 빈 배열은 허용
@@ -492,8 +651,7 @@ public class GameInputMotion : MonoBehaviour
 
         defaultController = animator.runtimeAnimatorController;
         InitControllerState();
-        actionList ??= actions;
-        ResolveActions();
+        ApplyActionList(false);
         ClearActionLayerWeights(); // 명세 06 a33: 동작 레이어는 평소 0
         InitSetKeys();
         ApplyController(CharacterManager.CurrentWeapon); // Start 전에 고른 무기(명세 10 w12a)
@@ -504,6 +662,123 @@ public class GameInputMotion : MonoBehaviour
         setKeyList ??= setKeys;
         setKeysReady = true;
         ResolveSetKeys();
+        WarnStates();
+    }
+
+    // 명세 06 a51-2∼a51-4. restart면(게임을 바꿈) 지금 상태를 유지하지 않고 첫 상태로 간다
+    public void SetStates(StateEntry[] list, bool restart)
+    {
+        StateEntry old = CurrentState;
+        states = list;
+        nameWarnedSets.Clear();
+        WarnStates();
+        int kept = old != null && stateEntered && !restart ? System.Array.FindIndex(list, s => s.id == old.id) : -1;
+        if (kept >= 0)
+        {
+            ChangeState(kept, old, !list[kept].SameEquip(old));
+            return;
+        }
+        stateEntered = false;
+        ChangeState(list.Length > 0 ? 0 : -1, old, true);
+    }
+
+    // 캐릭터를 새로 만들 때 시작 상태의 무기·자세를 적용한다(명세 06 a51-2). 키와 잠금은 Configure에서 이미 시작 상태다
+    public void EnterStartState()
+    {
+        Equip(CurrentState);
+    }
+
+    // 의상만 바꿀 때 지금 상태를 잇는다(명세 06 a51-2). 무기·자세는 CharacterManager가 잇는다
+    public void RestoreState(string id, bool entered)
+    {
+        int index = System.Array.FindIndex(states, s => s.id == id);
+        if (index < 0) return;
+        stateIndex = index;
+        stateEntered = entered;
+        ApplyStateFuncs();
+    }
+
+    private void ChangeState(int index, StateEntry old, bool equip)
+    {
+        stateIndex = index;
+        StateEntry next = CurrentState;
+        if (old?.id != next?.id)
+            Debug.Log($"[모션] 상태 {old?.id ?? "없음"} → {next?.id ?? "없음"}"); // 명세 06 a51-11
+        ApplyStateFuncs(); // 무기를 바꾸기 전에 해야 들고 있던 무기의 기능이 뗌을 받는다
+        if (equip) Equip(next);
+        ApplyActionList(true);
+        UpdateSetKeyBlocked();
+    }
+
+    private void ApplyStateFuncs()
+    {
+        if (funcInput) funcInput.SetState(CurrentState);
+    }
+
+    // 명세 06 a51-5
+    private void Equip(StateEntry s)
+    {
+        if (s == null) return;
+        if (s.hasWeapon)
+        {
+            if (TryFindWeapons(s, out int weapon, out int sub))
+                CharacterManager.SetCurrentWeapon(weapon, Mathf.Max(sub, 0), s.hasPose, s.pose);
+        }
+        else if (s.hasPose)
+        {
+            CharacterManager.SetCurrentPose(s.pose);
+        }
+    }
+
+    // sub: 0 = 보조무기 없음, -1 = 쓸 수 없는 보조무기
+    private bool TryFindWeapons(StateEntry s, out int weapon, out int sub)
+    {
+        weapon = s.weapon == null ? 0 : preset.FindWeapon(s.weapon);
+        sub = 0;
+        if (s.subWeapon != null)
+        {
+            sub = preset.FindWeapon(s.subWeapon);
+            if (sub < 1 || !preset.IsSubUsable(sub)) sub = -1;
+        }
+        return preset.IsMainUsable(weapon);
+    }
+
+    private void WarnStates()
+    {
+        if (!setKeysReady) return;
+        foreach (StateEntry s in states)
+        {
+            if (!s.hasWeapon) continue;
+            if (!TryFindWeapons(s, out _, out int sub))
+                SocketManager.Report("warn", $"[모션] 상태 {s.id}: 쓸 수 없는 무기 {s.weapon}라 이 상태의 무기·자세는 적용하지 않습니다.");
+            else if (sub < 0)
+                SocketManager.Report("warn", $"[모션] 상태 {s.id}: 쓸 수 없는 보조무기 {s.subWeapon}라 주무기만 듭니다.");
+        }
+    }
+
+    // 명세 06 a51-1. 목록 뒤쪽 상태가 이기고 한 프레임에 한 번만 바뀐다
+    private void CheckStateEnter(GameInputReceiveManager input)
+    {
+        int target = -1;
+        for (int i = 0; i < states.Length; i++)
+        {
+            if (i == stateIndex) continue;
+            (EActionInput input, int code)[] enter = states[i].enter;
+            for (int n = 0; n < enter.Length; n++)
+                if (IsDown(enter[n].input, enter[n].code, input)) target = i;
+        }
+        if (target < 0) return;
+
+        foreach ((EActionInput kind, int code) in states[target].enter)
+        {
+            if (kind == EActionInput.key) input.ConsumeKeyDown(code);
+            else input.ConsumeButtonDown(code);
+        }
+        stateEntered = true;
+        RuntimeAnimatorController before = animator.runtimeAnimatorController;
+        ChangeState(target, CurrentState, true);
+        if (animator.runtimeAnimatorController != before)
+            animator.Update(0f); // 같은 프레임의 다른 입력이 동작을 시작할 때 되돌아갈 상태를 읽을 수 있게 한다
     }
 
     // 지금 Controller 기준으로 파라미터와 레이어별 동작 상태를 새로 잡는다. 진행 중이던 동작은 되돌림 없이 버린다(명세 06 a36-1)
@@ -570,6 +845,16 @@ public class GameInputMotion : MonoBehaviour
                     SocketManager.Report("warn", $"[모션] 구성 {e.weapon}: 쓸 수 없는 보조무기 {e.subWeapon}라 주무기만 듭니다.");
             }
         }
+        UpdateSetKeyBlocked();
+    }
+
+    private void UpdateSetKeyBlocked()
+    {
+        if (!setKeysReady) return;
+        StateEntry state = CurrentState;
+        setKeyBlocked = new bool[setKeyList.Length];
+        for (int i = 0; i < setKeyList.Length; i++)
+            setKeyBlocked[i] = state != null && state.Uses(setKeyList[i].input, setKeyList[i].code, setKeyList[i].detect);
     }
 
     // 명세 06 a36·a36-1, 10 w14: 무기 번호(CharacterManager가 관리)에 맞는 Controller로 바꾼다.
@@ -583,7 +868,7 @@ public class GameInputMotion : MonoBehaviour
         {
             animator.runtimeAnimatorController = controller;
             InitControllerState();
-            ResolveActions();
+            ApplyActionList(false);
             ClearActionLayerWeights();
         }
         else
@@ -649,18 +934,52 @@ public class GameInputMotion : MonoBehaviour
     // 명세 06 a34: 받은 목록으로 바꾼다. 진행 중인 동작은 되돌린다
     public void SetActions(ActionEntry[] list)
     {
-        actionList = list;
+        actions = list;
         nameWarnedSets.Clear(); // 새 목록이면 구성마다 다시 한 번 알린다
-        ResolveActions();
+        ApplyActionList(false);
+    }
+
+    private static bool SameInput(EActionInput inputA, int codeA, DetectInput a, EActionInput inputB, int codeB, DetectInput b)
+    {
+        if (inputA != inputB) return false;
+        if (inputA != EActionInput.detect) return codeA == codeB;
+        return a.group == b.group && a.Value == b.Value && a.useFrom == b.useFrom && a.From == b.From;
+    }
+
+    private static bool SameAction(ActionEntry a, ActionEntry b)
+    {
+        return SameInput(a.input, a.code, a.detect, b.input, b.code, b.detect) && a.layer == b.layer && a.state == b.state
+            && a.type == b.type && a.hasWeapon == b.hasWeapon && a.weapon == b.weapon;
+    }
+
+    // 명세 06 a51-7
+    private ActionEntry[] MergeActions()
+    {
+        StateEntry state = CurrentState;
+        if (state == null) return actions;
+        var merged = new List<ActionEntry>();
+        foreach (ActionEntry e in actions)
+            if (!state.Uses(e.input, e.code, e.detect)) merged.Add(e);
+        merged.AddRange(state.actions);
+        return merged.ToArray();
     }
 
     // 명세 06 a28: 지금 Controller에 없는 레이어·상태 이름은 그 항목만 조용히 쓰지 않는다
-    private void ResolveActions()
+    // 진행 중 동작은 되돌리고, keepSame이면 새 목록에도 있는 같은 항목은 잇는다(a51-8)
+    private void ApplyActionList(bool keepSame)
     {
         if (activeEntry == null) return;
 
+        ActionEntry[] old = actionList;
+        actionList = MergeActions();
         for (int layer = 0; layer < activeEntry.Length; layer++)
-            if (activeEntry[layer] >= 0) ReturnAction(layer);
+        {
+            int idx = activeEntry[layer];
+            if (idx < 0) continue;
+            int same = keepSame ? System.Array.FindIndex(actionList, e => SameAction(e, old[idx])) : -1;
+            if (same >= 0) activeEntry[layer] = same;
+            else ReturnAction(layer);
+        }
 
         actionLayer = new int[actionList.Length];
         actionHash = new int[actionList.Length];
@@ -713,18 +1032,26 @@ public class GameInputMotion : MonoBehaviour
 
         if (!animator || !animator.runtimeAnimatorController) return;
 
+        if (input && activeEntry != null) CheckStateEnter(input);
+        StateEntry state = CurrentState;
+        bool lookLock = state != null && state.lookLock;
+        bool moveLock = state != null && state.moveLock;
+
         float dt = Time.deltaTime;
 
         Vector2 target = Vector2.zero;
         Vector2 velocity = Vector2.zero;
         if (input)
         {
-            MoveKeyMap keys = MoveKeyEntries;
-            target.x = (AnyKey(keys.right, input) ? 1f : 0f) - (AnyKey(keys.left, input) ? 1f : 0f);
-            target.y = (AnyKey(keys.forward, input) ? 1f : 0f) - (AnyKey(keys.back, input) ? 1f : 0f);
-            target = Vector2.ClampMagnitude(target, 1f);
-            if (AnyKey(runKeys, input)) target *= runSpeed;
-            velocity = input.MouseVelocity;
+            if (!moveLock) // a51-10
+            {
+                MoveKeyMap keys = MoveKeyEntries;
+                target.x = (AnyKey(keys.right, input) ? 1f : 0f) - (AnyKey(keys.left, input) ? 1f : 0f);
+                target.y = (AnyKey(keys.forward, input) ? 1f : 0f) - (AnyKey(keys.back, input) ? 1f : 0f);
+                target = Vector2.ClampMagnitude(target, 1f);
+                if (AnyKey(runKeys, input)) target *= runSpeed;
+            }
+            if (!lookLock) velocity = input.MouseVelocity; // a51-9
         }
 
         float moveBlend = moveSmoothTime > 0f ? 1f - Mathf.Exp(-dt / moveSmoothTime) : 1f;
@@ -742,6 +1069,11 @@ public class GameInputMotion : MonoBehaviour
             float keep = Mathf.Exp(-dt / aimReturnTime);
             aimX *= keep;
             aimY *= keep;
+        }
+        else if (lookLock)
+        {
+            aimX = 0f;
+            aimY = 0f;
         }
         aimX = Mathf.Clamp(aimX, -1f, 1f);
         aimY = Mathf.Clamp(aimY, -1f, 1f);
@@ -855,14 +1187,14 @@ public class GameInputMotion : MonoBehaviour
     private void CheckSetKeys(GameInputReceiveManager input)
     {
         for (int i = 0; i < setKeyList.Length; i++)
-            if (setKeyValid[i] && IsDown(setKeyList[i].input, setKeyList[i].code, input))
+            if (setKeyValid[i] && !setKeyBlocked[i] && IsDown(setKeyList[i].input, setKeyList[i].code, input))
                 SelectSet(i);
     }
 
     private void CheckSetKeys(DetectState.Change c)
     {
         for (int i = 0; i < setKeyList.Length; i++)
-            if (setKeyValid[i] && setKeyList[i].input == EActionInput.detect && DetectPressed(setKeyList[i].detect, c))
+            if (setKeyValid[i] && !setKeyBlocked[i] && setKeyList[i].input == EActionInput.detect && DetectPressed(setKeyList[i].detect, c))
                 SelectSet(i);
     }
 

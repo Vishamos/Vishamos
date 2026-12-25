@@ -493,19 +493,20 @@ public class SocketManager : SingletonMonoBehaviour<SocketManager>
     // 명세 01 §3.6r. set은 값 검사·적용, get은 config.get 답에 넣을 현재 값(null이면 뺌. 없으면 쓰기 전용).
     // 처리기는 메인 스레드에서 불린다. 같은 키를 다시 등록하면 처리기만 바꾼다(도메인 다시 읽기를 끈 플레이 모드)
     // order가 작을수록 config.set 한 메시지 안에서 먼저 처리한다: 0 character, 1 motion, 2 game·outfit, 3 나머지(08 c5·c17, 01 3.6t·3.6x)
-    // 명세 09 s9·10 w12a·11 k24: 목록 키(3) 뒤에 weapon(4), sub_weapon(5), colors·toon_colors·eye(6), space(7), space_faces(8), space_objects_set(9), space_object_add(10), space_objects(11), space_pose(12), space_face_fit(13), space_interact(14)
+    // 명세 01 3.6ad·09 s9·10 w12a·11 k24: 목록 키(3) 뒤에 states(4), weapon(5), sub_weapon(6), colors·toon_colors·eye(7), space(8), space_faces(9), space_objects_set(10), space_object_add(11), space_objects(12), space_pose(13), space_face_fit(14), space_interact(15)
     public const int OtherConfigOrder = 3;
-    public const int WeaponConfigOrder = 4;
-    public const int SubWeaponConfigOrder = 5;
-    public const int ColorConfigOrder = 6;
-    public const int SpaceConfigOrder = 7;
-    public const int SpaceFacesConfigOrder = 8;
-    public const int SpaceObjectsSetConfigOrder = 9;
-    public const int SpaceObjectAddConfigOrder = 10;
-    public const int SpaceObjectsConfigOrder = 11;
-    public const int SpacePoseConfigOrder = 12;
-    public const int SpaceFaceFitConfigOrder = 13;
-    public const int SpaceInteractConfigOrder = 14;
+    public const int StatesConfigOrder = 4;
+    public const int WeaponConfigOrder = 5;
+    public const int SubWeaponConfigOrder = 6;
+    public const int ColorConfigOrder = 7;
+    public const int SpaceConfigOrder = 8;
+    public const int SpaceFacesConfigOrder = 9;
+    public const int SpaceObjectsSetConfigOrder = 10;
+    public const int SpaceObjectAddConfigOrder = 11;
+    public const int SpaceObjectsConfigOrder = 12;
+    public const int SpacePoseConfigOrder = 13;
+    public const int SpaceFaceFitConfigOrder = 14;
+    public const int SpaceInteractConfigOrder = 15;
 
     // 처리 중인 config.set의 data. 처리기가 같은 메시지의 다른 키를 볼 때 쓴다(character·motion, weapon·sub_weapon). 처리 밖에서는 null
     public static JObject CurrentConfigSet { get; private set; }

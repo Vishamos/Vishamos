@@ -79,6 +79,13 @@ public class CharacterManager : SingletonMonoBehaviour<CharacterManager>
             return;
         }
         Spawn(presets[index], PickOutfit(presets[index], null), PickMode(presets[index], SavedMode()));
+        EnterStartState();
+    }
+
+    private void EnterStartState()
+    {
+        if (currentMotion)
+            currentMotion.EnterStartState();
     }
 
     private static string MotionName(ECharacterMode mode) => mode == ECharacterMode.game ? "animator" : "tracking";
@@ -192,6 +199,13 @@ public class CharacterManager : SingletonMonoBehaviour<CharacterManager>
         return Instance && Instance.SetWeapon(weapon, sub, withPose, pose);
     }
 
+    // 무기는 그대로 두고 자세만 바꾼다(명세 06 a51-5)
+    public static void SetCurrentPose(string pose)
+    {
+        if (Instance)
+            Instance.SetWeapon(Instance.currentWeapon, Instance.currentSub, true, pose);
+    }
+
     // withPose가 false면 주무기의 기본 자세를 쓴다(명세 06 a48-5)
     private bool SetWeapon(int weapon, int sub, bool withPose = false, string pose = null)
     {
@@ -291,12 +305,19 @@ public class CharacterManager : SingletonMonoBehaviour<CharacterManager>
             return;
         }
         LoadKeys(preset, game, out var actions, out var setKeys, out var moveKeys);
-        motion.Configure(preset, mode, actions, setKeys, moveKeys);
+        // 상태는 animator에서만 쓴다(명세 06 a51)
+        motion.Configure(preset, mode, actions, setKeys, moveKeys,
+            mode == ECharacterMode.game ? LoadStates(preset, game) : new GameInputMotion.StateEntry[0]);
     }
 
     private WeaponFunctionInput.Entry[] LoadFuncKeys(CharacterPreset preset, string game)
     {
         return LoadSaved<WeaponFunctionInput.Entry[]>(preset.Id, game, "weapon_func_keys", WeaponFunctionInput.TryParse, new WeaponFunctionInput.Entry[0]);
+    }
+
+    private GameInputMotion.StateEntry[] LoadStates(CharacterPreset preset, string game)
+    {
+        return LoadSaved<GameInputMotion.StateEntry[]>(preset.Id, game, "states", GameInputMotion.TryParseStates, new GameInputMotion.StateEntry[0]);
     }
 
     // (프리셋, 게임)의 키 목록 3종. 저장값이 없으면 빈 목록(c17)
@@ -335,6 +356,7 @@ public class CharacterManager : SingletonMonoBehaviour<CharacterManager>
         if (!TryParseMotion(motion, out ECharacterMode mode) || !preset.Supports(mode))
             mode = PickMode(preset, currentPreset ? currentMode : SavedMode());
         Switch(preset, PickOutfit(preset, RequestedOutfit()), mode);
+        EnterStartState();
         changed = true;
         return true;
     }
@@ -361,14 +383,18 @@ public class CharacterManager : SingletonMonoBehaviour<CharacterManager>
 
     private string CurrentLabel() => $"{currentPreset.Id}/{currentOutfit.Id}({MotionName(currentMode)})";
 
-    // 의상만 바꾸면 무기를 유지한다(c6a)
+    // 의상만 바꾸면 무기와 상태를 유지한다(c6a, 명세 06 a51-2)
     private void SwitchOutfit(CharacterPreset.Outfit outfit)
     {
         int weapon = currentWeapon;
         int sub = currentSub;
         bool withPose = hasPose;
         string pose = currentPose;
+        string stateId = currentMotion ? currentMotion.StateId : null;
+        bool stateEntered = currentMotion && currentMotion.StateEntered;
         Switch(currentPreset, outfit, currentMode);
+        if (currentMotion && stateId != null)
+            currentMotion.RestoreState(stateId, stateEntered);
         SetWeapon(weapon, sub, withPose, pose);
     }
 
@@ -503,6 +529,7 @@ public class CharacterManager : SingletonMonoBehaviour<CharacterManager>
             return;
         currentMotion.SetActions(actions);
         currentMotion.SetMoveKeys(moveKeys);
+        currentMotion.SetStates(LoadStates(currentPreset, game), true); // 명세 06 a51-2
     }
 
     // 명세 01 §3.6u: 41의 characters.get에만 같은 type으로 답한다
@@ -544,6 +571,7 @@ public class CharacterManager : SingletonMonoBehaviour<CharacterManager>
             if (mode == Instance.currentMode)
                 return SocketManager.EConfigResult.Handled;
             Instance.Switch(Instance.currentPreset, Instance.PickOutfit(Instance.currentPreset, RequestedOutfit()), mode);
+            Instance.EnterStartState();
             return SocketManager.EConfigResult.Applied;
         }, () => Instance && Instance.currentObject ? (JToken)MotionName(Instance.currentMode) : null, order: 1);
         SocketManager.RegisterConfigKey("game", value =>

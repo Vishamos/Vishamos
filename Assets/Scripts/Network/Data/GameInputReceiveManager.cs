@@ -60,6 +60,24 @@ public class GameInputReceiveManager : SingletonMonoBehaviour<GameInputReceiveMa
     public bool GetButtonDown(int button) => InButtonRange(button) && buttonDown[button];
     public bool GetButtonUp(int button) => InButtonRange(button) && buttonUp[button];
 
+    // 명세 06 a51-1: 상태를 바꾼 눌림을 이 프레임의 다른 기능이 쓰지 않게 한다. 좌우 수정자와 16∼18은 같은 눌림이다(4.5o)
+    public void ConsumeKeyDown(int rawcode)
+    {
+        keyDown[rawcode] = false;
+        if (rawcode >= LeftModifierFirst && rawcode <= RightModifierLast)
+        {
+            keyDown[VkShift + (rawcode - LeftModifierFirst) / 2] = false;
+        }
+        else if (rawcode >= VkShift && rawcode <= VkShift + 2)
+        {
+            int left = LeftModifierFirst + (rawcode - VkShift) * 2;
+            keyDown[left] = false;
+            keyDown[left + 1] = false;
+        }
+    }
+
+    public void ConsumeButtonDown(int button) => buttonDown[button] = false;
+
     // 명세 01 §3.6r: 게임컴 입력 JSON 해석을 여기서 맡는다. 값은 로그에 내보내지 않는다(4.5l)
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void RegisterMessages()

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Newtonsoft.Json.Linq;
 using UnityEngine;
 
@@ -19,13 +20,16 @@ public class WeaponFunctionInput : MonoBehaviour
 
     private static WeaponFunctionInput current;
 
-    private Entry[] entries = new Entry[0];
+    private Entry[] commonEntries = new Entry[0]; // 받은 weapon_func_keys
+    private Entry[] entries = new Entry[0]; // 지금 쓰는 목록 = 공통 + 지금 상태(명세 06 a51-7)
+    private GameInputMotion.StateEntry state;
     private WeaponSockets sockets;
     private int enabledFrame;
 
     public void Configure(WeaponSockets sockets, Entry[] entries)
     {
         this.sockets = sockets;
+        commonEntries = entries;
         this.entries = entries;
     }
 
@@ -57,7 +61,28 @@ public class WeaponFunctionInput : MonoBehaviour
     // 누르고 있던 기능은 뗀 것으로 처리하고 새 목록을 쓴다(w46)
     public void SetEntries(Entry[] list)
     {
-        entries = list;
+        commonEntries = list;
+        Merge();
+    }
+
+    // 명세 06 a51-7·a51-8. null = 상태 없음
+    public void SetState(GameInputMotion.StateEntry state)
+    {
+        this.state = state;
+        Merge();
+    }
+
+    private void Merge()
+    {
+        entries = commonEntries;
+        if (state != null)
+        {
+            var merged = new List<Entry>();
+            foreach (Entry e in commonEntries)
+                if (!state.Uses(e)) merged.Add(e);
+            merged.AddRange(state.funcs);
+            entries = merged.ToArray();
+        }
         ExitAll();
     }
 
@@ -124,7 +149,7 @@ public class WeaponFunctionInput : MonoBehaviour
             current.SetEntries(list);
             CharacterManager.SavePresetKey("weapon_func_keys", value);
             return SocketManager.EConfigResult.Applied;
-        }, () => current ? ToJson(current.entries) : null);
+        }, () => current ? ToJson(current.commonEntries) : null);
     }
 
     // 명세 10 w42: 항목 하나라도 틀리면 목록 전체를 적용하지 않는다. detect 입력은 받지 않는다
@@ -172,7 +197,7 @@ public class WeaponFunctionInput : MonoBehaviour
         return true;
     }
 
-    private static JArray ToJson(Entry[] list)
+    public static JArray ToJson(Entry[] list)
     {
         var array = new JArray();
         foreach (Entry e in list)
