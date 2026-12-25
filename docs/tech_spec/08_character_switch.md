@@ -72,4 +72,4 @@
 | c18∼c19 캐릭터 목록(`characters.get`, 동작 이름 자동 모으기) | 구현(컴파일 확인, 실행 미확인). `MotionProfileCollector`(Editor)가 플레이 진입·빌드 직전에 `CharacterPreset`마다 모음 | `fc698f6`, `3413fe3` |
 | c20 움직임(`motion`, `LastMotion`) | 구현. 2026-12-08 사용자 확인: 트래킹 ↔ 애니메이터 전환. 다시 켰을 때 유지는 미확인. `character`만 받아 움직임이 바뀐 때도 `LastMotion`을 저장 | `3413fe3` |
 | Fix-11 점검(2026-12-05): `root_locked`는 캐릭터·루트가 없어도 전역 값 갱신·저장, config.get도 전역 값(c14). Start 중복 생성 막기, 매니저 없음(Unity 로그만)·프리셋 id 중복 경고 | 구현(컴파일 확인, 실행 미확인) | `875d7cc` |
-| c13 `states` 저장 | 구현 | Char-77 `c440423` |
+| c13 `states` 저장 | [토큰털기] 확인 없이 부랴부랴 만듦. 구현 | Char-77 `c440423` |
