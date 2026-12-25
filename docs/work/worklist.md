@@ -4,7 +4,7 @@
 - 진행 중: 감자 깎기 동작·무기(사용자, Vishamos-#44), 한손검 클립 8개 등록(사용자, `Assets/Imports/Animation/OneHandSword/`에 넣음, 에디터 임포트·서브모듈 커밋 대기)
 - 마지막 완료: Char-77 c440423 (Vishamos-#45 `확인필요`, 컨트롤러 쪽 확인 대기), 감자 드는 손 변경 c931af6
 - qa: #24 판정 완료(2026-12-20). 팔 IK는 기본 `direction3D`로 비교해 무효, `planar` 재비교 필요
-- 대기: 분석 데이터 폴더 기획(04 1b-12 저장 위치 번복 여부) 사용자 답, 앉기(06 a45 재개) 키 방식 답: 누르는 동안(코드 없음) 또는 토글(코드 필요)
+- 대기: 분석 데이터 폴더 기획(04 1b-12 저장 위치 번복 여부) 사용자 답, 서브모듈 커밋(`Animation/Crouch`·`OneHandSword`) 뒤 `AnimController.controller`(앉기 06 a52, 작업 폴더에 있음)와 서브모듈 참조를 함께 커밋
 - 다음: 셰이더 Hide Mask 토글·Default·Doom·Santa 확인 → Blender 쪽 옷 FBX·머티리얼 JSON
 
 ## 영역
