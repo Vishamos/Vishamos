@@ -198,13 +198,14 @@
 | §3.6m 컨트롤러 log의 예외 문장 제한 | 구현(컴파일 확인). 서버 에러 message는 200자. 끊김 이유는 컨트롤러로 가지 않아 쓰이지 않던 `controllerReason` 삭제(동작 같음) | `4da206d`, `6517a11` |
 | §3.6p `action_keys`·`set_keys`, §3.6d 동작 이름 경고 | 구현(컴파일 확인, 실행 미확인). 항목 하나라도 틀리면 전체 거부 `[설정] <키> 값이 잘못됨`. 캐릭터가 없으면 `[설정] 캐릭터가 없어 <키>를 처리하지 못함`, tracking이면 `action_keys`·`move_keys`는 `[설정] 게임 캐릭터가 없어 <키>를 처리하지 못함`(모델에 `GameInputMotion`이 없으면 `set_keys`도 같은 문구), `set_keys`는 적용. 이름·구성 번호 경고는 연결 뒤 받은 목록이면 컨트롤러 warn도 | `de8ee11`, `49aa26c`, `3413fe3` |
 | §3.4i 수신을 프레임 수와 분리 | 완료. 2026-12-01 사용자 확인: 1시간 이상 실행해도 기본 지연 외 지연 증가 없음. 수신은 `Task.Run` 백그라운드, 바이너리는 송신원별 최신 버퍼(lock), 텍스트는 `ConcurrentQueue`, `Update`에서 꺼냄. 연결 상태 확인은 꺼낼 때, 연결이 끝나면 남은 데이터를 비움. `OnChangeFrameID`는 프레임당 최대 1회 | `efcfc5d` |
-| §3.6r 메시지 종류 처리기(`RegisterMessageHandler`, `obs.input.*`는 `GameInputReceiveManager`), §3.6s `detect.state` 수신(`DetectState` 정적: `GetValue`, `TryDequeueChange`, 큐 256 초과 시 오래된 것 버림) | 구현(컴파일 확인, 실행 미확인). (type, from)마다 처리기 하나. 송신원이 다르거나 형식이 틀리면 송신원마다 처음 한 번 경고 | `2fd18af`, `ee63381` |
+| §3.6r 메시지 종류 처리기(`RegisterMessageHandler`, `obs.input.*`는 `GameInputReceiveManager`), §3.6s `detect.state` 수신(`DetectState` 정적: `TryDequeueChange`, 큐 256 초과 시 오래된 것 버림) | 구현(컴파일 확인, 실행 미확인). (type, from)마다 처리기 하나. 송신원이 다르거나 형식이 틀리면 송신원마다 처음 한 번 경고 | `2fd18af`, `ee63381` |
 | §3.6p `detect` 입력·`move_keys` | 구현(컴파일 확인, 실행 미확인). `from`은 키가 있을 때만 판정·`config.get`에 냄 | `2e4d877` |
 | §3.6t `game`, §3.6d 이름 경고 삭제 | `game` 구현(컴파일 확인, 실행 미확인. `config.get`에 game 없으면 JSON `null`). 이름 경고 삭제는 Char-32 | `fe35dc6` |
 | §3.6u `characters.get` | 구현(컴파일 확인, 실행 미확인). 답 송신은 `SocketManager.SendToController` | `fc698f6` |
 | §3.6x `motion` | 구현. 2026-12-08 사용자 확인: 컨트롤러로 전환. `character` 처리기가 같은 메시지의 `motion`을 함께 읽어 한 번만 만듦 | `3413fe3` |
 | §3.6r 설정 키 처리기 등록(`SocketManager.RegisterConfigKey`, 기능 쪽 `[RuntimeInitializeOnLoadMethod]` 정적 등록, `ICalibration` 삭제) | 구현(컴파일 확인, 실행 미확인). `config.get` 답의 키 순서는 앞 두 키 외에 바뀔 수 있음(JSON이라 의미 없음으로 봄) | `f5997fa` |
 | §3.6aa 프레임 통계 `frame_stats`(`FrameStats`, 시작할 때 스스로 만들어짐) | 구현, 실사용 확인됨 2026-12-17(컨트롤러로 켜서 평균 60FPS·가장 느린 프레임 17ms 수신) | Net-10 `ea18d0d` |
-| §3.6ab·§3.6ac 빌드 버전 `version`(`BuildVersionStamper`, 빌드 중에만 `bundleVersion` 변경) | 구현 | Net-11 `5432d0e` |
+| §3.6ab·§3.6ac 빌드 버전 `version`(`BuildVersionStamper`, 빌드 중에만 `bundleVersion` 변경) | 구현. 되돌린 값이 파일에 저장되지 않아 빌드 뒤 늘 `-dirty`가 되던 것을 고침(다음 빌드에서 확인) | Net-11 `5432d0e`, Fix-15 |
+| §3.6c·§3.6m 한 키의 처리기가 예외를 내도 나머지 키·저장·답장은 계속(`ApplyConfig`). Unity 로그 error, 컨트롤러에는 키 이름과 예외 종류만 | 구현(컴파일 확인) | Fix-15 |
 | Fix-12 점검(2026-12-05): 설정 저장 실패 처리(Unity 로그 error는 경로 줄임, 컨트롤러는 고정 문구+예외 종류, 3.6c 답장 유지), 객체 아닌 `config.set`도 warn 뒤 답장, 경고 한 번 기록 집합 분리·모르는 type 한 번만 | 구현(컴파일 확인, 실행 미확인) | `be7bbc3` |
 | §3.6ad `states`, 연동 규약 §2.10 | 구현 | Char-77 `c440423` |

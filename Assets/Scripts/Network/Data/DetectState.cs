@@ -19,12 +19,6 @@ public static class DetectState
     private static readonly Dictionary<string, string> values = new Dictionary<string, string>();
     private static readonly Queue<Change> changes = new Queue<Change>();
 
-    // 묶음의 마지막 값. 받은 적 없거나 끊긴 뒤면 null
-    public static string GetValue(string group)
-    {
-        return group != null && values.TryGetValue(group, out string value) ? value : null;
-    }
-
     // 받은 순서대로 변화를 하나씩 꺼낸다. 꺼낸 변화는 다시 나오지 않는다
     public static bool TryDequeueChange(out Change change)
     {

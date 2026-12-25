@@ -35,8 +35,6 @@ public class SpaceFaceSet
         }
     }
 
-    public bool HasFaces => faces.Count > 0;
-
     private SpaceFace Find(string faceId)
     {
         foreach (SpaceFace face in faces)

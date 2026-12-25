@@ -557,7 +557,7 @@ public class SocketManager : SingletonMonoBehaviour<SocketManager>
                     if (!configOrder.TryGetValue(p.Name, out int order) || order != pass
                         || !configHandlers.TryGetValue(p.Name, out var handler))
                         continue;
-                    switch (handler.set(p.Value))
+                    switch (ApplyConfig(p, handler.set))
                     {
                         case EConfigResult.Applied:
                             applied = true;
@@ -574,6 +574,20 @@ public class SocketManager : SingletonMonoBehaviour<SocketManager>
         }
 
         SendConfig();
+    }
+
+    // 한 키의 처리기가 예외를 내도 나머지 키·저장·답장은 계속한다. 컨트롤러에는 예외 종류만 보낸다(3.6m)
+    private static EConfigResult ApplyConfig(JProperty p, Func<JToken, EConfigResult> set)
+    {
+        try
+        {
+            return set(p.Value);
+        }
+        catch (Exception e)
+        {
+            Report("error", $"[설정] {p.Name} 처리 중 오류: {e.GetType().Name} {e.Message}", $"[설정] {p.Name} 처리 중 오류: {e.GetType().Name}");
+            return EConfigResult.Handled;
+        }
     }
 
     // 0 초과 60 이하

@@ -327,9 +327,10 @@ public class SpaceObjectSet
     // 읽기에 실패해 그림이 되돌아갔을 때(명세 09 f13a). 요청 처리 밖이라 직접 저장하고 config.get을 다시 보낸다
     private void OnImageReverted(SpaceObjectImage img)
     {
-        foreach (Item it in items)
-            if (it.img == img)
-                it.image = img.Image;
+        Item item = items.Find(it => it.img == img);
+        if (item == null) // 지웠거나 공간이 바뀐 뒤(items가 비어 있음)에 저장하면 그 공간의 저장된 배치가 지워진다
+            return;
+        item.image = img.Image;
         Persist();
         FileIOManager.SaveConfig();
         SocketManager.SendConfigToController();

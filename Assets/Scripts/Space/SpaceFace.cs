@@ -55,7 +55,6 @@ public class SpaceFace
     public string Image => image;
     public Vector3 BasePosition => basePosition;
     public Vector3 Offset => offset;
-    public float Size => size;
     public int RepeatX => repeatX;
     public int RepeatY => repeatY;
     public Quaternion Rotation => FaceRotation(id);

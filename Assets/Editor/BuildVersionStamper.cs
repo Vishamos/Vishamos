@@ -32,7 +32,7 @@ public class BuildVersionStamper : IPreprocessBuildWithReport, IPostprocessBuild
 
     public void OnPostprocessBuild(BuildReport report)
     {
-        PlayerSettings.bundleVersion = BaseVersion();
+        Restore();
     }
 
     private static void RestoreAfterBuild()
@@ -40,7 +40,14 @@ public class BuildVersionStamper : IPreprocessBuildWithReport, IPostprocessBuild
         if (BuildPipeline.isBuildingPlayer)
             EditorApplication.delayCall += RestoreAfterBuild;
         else
-            PlayerSettings.bundleVersion = BaseVersion();
+            Restore();
+    }
+
+    // 빌드가 바뀐 버전을 ProjectSettings.asset에 저장하므로 되돌린 값도 저장한다
+    private static void Restore()
+    {
+        PlayerSettings.bundleVersion = BaseVersion();
+        AssetDatabase.SaveAssets();
     }
 
     private static string BaseVersion() => PlayerSettings.bundleVersion.Split('+')[0];
