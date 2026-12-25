@@ -92,6 +92,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 6b5d4a19678414243b6bfdc8a416444f, type: 2}
   - {fileID: 11400000, guid: 25350128522bc914eb8624b4756aa54a, type: 2}
   - {fileID: 11400000, guid: 3971e8d8b603ae245aecb6dcaa9c0dee, type: 2}
+  - {fileID: 11400000, guid: d28407c315c39644089e99dbf054a88c, type: 2}
   trackingMotion: {fileID: 11400000, guid: 4f6d4e017d20bf3419c236759de325cb, type: 2}
   animatorMotion: {fileID: 11400000, guid: 7be47ff2541a3dd4fb1fd78129c15ff0, type: 2}
   eyes:

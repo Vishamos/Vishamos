@@ -179,3 +179,5 @@
 | w49∼w53 이펙트 무기(`WeaponChargeEffect`, `WeaponChargeBurst`) | 구현 | Char-66 `04e0e18` |
 | w54∼w58 이펙트 무기 외형(`Assets/Prefab/Weapon/DarkFlame.prefab`의 `Charge`·`Burst`, `Assets/Materials/Effect/`, 무기 에셋 `DarkFlame`은 주무기·보조무기 모두 가능, `Default_Anim`에 등록) | 구현. 2026-12-16 사용자가 플레이하며 외형을 맞추고 주먹·펼치기로 충전·폭발 확인. OBS 미확인(이슈 #28). 처음은 사용자 요청으로 이 작업만 Unity MCP로 만듦. 폭발에 짧은 섬광을 더함. 불꽃 텍스처는 서브모듈 커밋 대기. 폭발의 손 추종과 충전 불꽃의 월드 위 방향(`WorldUpright`)은 피드백 뒤 고치고 사용자 확인 | 이 줄을 더한 커밋 |
 | w59∼w65 레이저 빔(`WeaponChargeBeam`) | 구현. `DarkFlame.prefab`의 `Beam`과 `M_DarkBeam`은 사용자 요청으로 Unity MCP로 만듦. 빔은 2026-12-17 사용자 확인, 그 뒤 바꾼 단발(w62·w62c·w63)은 컴파일만 확인 | Char-67 `0ed8ced`, 단발 Char-68(이 줄을 고친 커밋) |
+| w66∼w70·w72·w73 마법구(`WeaponLightning`, `Vishamos/MagicOrb` 셰이더, `MagicOrb.prefab`, `M_MagicOrb`·`M_MagicLightning`, 무기 에셋 `MagicOrb`, `Default_Anim`에 등록) | 구현. 에셋은 사용자 요청으로 Unity MCP로 만듦. 에디터 미리보기 렌더로 외형, 기능1을 누르고 뗄 때 켜지고 꺼짐을 확인. 플레이 실행은 미확인. 앞쪽은 Chest 뼈의 Z축 | Char-78(이 줄을 고친 커밋) |
+| w71 자세 `OrbHold` | 클립(`Assets/Imports/Animation/Orb/`)과 `UpperPose` 상태를 만듦. 에디터에서 한 프레임을 적용해 구체가 손바닥 위에 오는 것만 확인. 커밋은 서브모듈 커밋 뒤 `AnimController.controller`와 함께 | Char-79(커밋 대기) |
