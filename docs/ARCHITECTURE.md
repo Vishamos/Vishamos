@@ -26,7 +26,7 @@
 - 색(11): `CharacterColor`, `EyeTextureSet`
 - 게임 입력 동작(06): `GameInputKeys`(`action_keys`·`set_keys`·`move_keys`·`states` 형식과 JSON 해석), `GameInputMotion`(그 목록을 Animator에 적용)
 - 손 모양(13): `HandGesture`
-- 무기(10): `WeaponData`(에셋), `WeaponSockets`(손에 붙이기), `WeaponGrip`(받치는 손), `WeaponFunctionInput` → `WeaponFunctions` → `WeaponFunction` 구현(`WeaponChargeEffect`·`WeaponChargeBurst`·`WeaponChargeBeam`·`WeaponLightning`), `WorldUpright`
+- 무기(10): `WeaponData`(에셋), `WeaponSockets`(손에 붙이기), `WeaponGrip`(받치는 손), `WeaponFunctionInput` → `WeaponFunctions` → `WeaponFunction` 구현(`WeaponChargeEffect`·`WeaponChargeBurst`·`WeaponChargeBeam`·`WeaponSummon`·`WeaponLightning`), `WorldUpright`
 - 테스트용: `MainCharacter`(Body 점 기즈모, 지금 안 쓰지만 그대로 둠. 2026-12-08 사용자), `SimpleCharacter`(2D 마이크 입. 립싱크 Char-2 전까지 그대로 둠. 2026-12-08 사용자)
 
 ### 공간 (`Space/`, 명세 09)

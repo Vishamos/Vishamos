@@ -94,6 +94,8 @@
 | a55 | 직업군별 전투 스킬 모션을 더한다: 맨손, 쌍검, 레이건, 대검, 해머, 창, 지팡이. 회피·피격·방패 동작은 함께 쓴다. 무기는 10 w75 | 확정(대화) | 2026-12-25 "로스트아크 직업에 맞는 무기와 전투스킬 모션 추가도 좋을거같습니다". 직업군 나누기와 공용 동작은 AI 제안 |
 | a55-1 | 레이어: 걸으면서 쓰는 기본 공격은 `Upper`(상체만, a53과 같음), 크게 움직이는 스킬·회피·피격은 `Action`(온몸), 무기를 든 자세는 `UpperPose`(반복). 상태 이름은 `<직업군>_<동작>`이고 클립은 `Assets/Imports/Animation/Skill/<직업군>/`에 둔다. 제자리 동작이다(a3) | AI 제안 | 기존 레이어를 그대로 써서 코드를 고치지 않음. 컨트롤러는 a50대로 상태 이름을 골라 키에 건다 |
 | a55-2 | 제작 스크립트는 `.private/anim/motion_lib.py`(공용 도구)와 `motion_<직업군>.py`(동작별 키, git 제외). 값을 고쳐 다시 내보낼 수 있다 | AI 제안 | a54-1과 같은 방식 |
+| a55-3 | 상태 목록(`*`는 `hold`, 나머지는 `once`). **UpperPose:** `Fist_Guard`, `Blade_Guard`, `Gun_Aim`, `Gun_DualAim`(양손 레이건), `Great_Guard`, `Hammer_Guard`, `Glaive_Guard`, `Staff_Guard`, `Shield_Guard`. **Upper:** `Fist_Jab`·`Fist_Cross`·`Fist_Upper`·`Fist_Rush*`, `Blade_Cross`·`Blade_Flurry*`, `Gun_Fire`·`Gun_DualFire*`·`Gun_Reload`, `Great_Slash`·`Great_Rise`·`Great_Block*`, `Hammer_Swing`, `Glaive_Thrust`·`Glaive_Flurry*`, `Staff_Cast`·`Staff_Channel*`, `Shield_Block*`·`Shield_Bash`, `Hit_Light`. **Action:** `Fist_Palm`·`Fist_Kick`·`Fist_SpinKick`, `Blade_Lunge`·`Blade_Spin`, `Gun_Charge`, `Great_Slam`·`Great_Spin`, `Hammer_Slam`·`Hammer_Whirl*`·`Hammer_Charge*`, `Glaive_Sweep`·`Glaive_Leap`, `Staff_Slam`·`Staff_Meteor`, `Dodge_Left`·`Dodge_Right`·`Dodge_Back`, `Hit_Heavy`, `Down*`(누워 있는 끝 자세를 유지)·`GetUp`, `Victory` | AI 제안 | 모두 51개. 회피·돌진은 제자리에서 몸만 움직였다 돌아온다(a3) |
+| a55-4 | 대장장이(한손 망치·집게) 상태 7개. **UpperPose:** `Smith_Guard`. **Upper:** `Smith_Inspect`(달군 쇠를 눈앞에 들어 살펴봄), `Smith_Swing`(가로 후려치기). **Action:** `Smith_Forge`(`hold`, 크게 한 번·가볍게 한 번을 되풀이), `Smith_Strike`(크게 한 번), `Smith_Smash`(도약 내려찍기), `Smith_Summon`(웅크렸다 두 손을 들어 모루 소환, 10 w78) | AI 제안 | 만드는 것은 2026-12-25 사용자 "대장장이 망치같은것도 하나 만들어주세요. 관련된 모델과 모션도요." 동작 구성은 Claude. `Smith_Forge`·`Smith_Strike`는 모루(10 w76-2)를 소환한 자리에서 맞는다 |
 
 ## 4. 자리비움 (`tracking` 캐릭터)
 
@@ -180,3 +182,5 @@
 | a51∼a51-11 컨트롤러가 정한 상태 `states`(무기·자세·잠금·상태별 키) | 구현 | Char-77 `c440423` |
 | a52∼a53-1 앉기·한손검 베기 상태 | 구현 | 이 줄을 고친 커밋(서브모듈 `a06c9f0`) |
 | a54∼a54-1 제자리 점프 | 구현. 팔 올리기는 2026-12-25 사용자 승인 | Char-80 `ae0c81e`, Char-81(이 줄을 고친 커밋, 서브모듈 `96eb1d4`) |
+| a55∼a55-3 직업군별 전투 스킬 상태 51개 | 구현. 임시 씬에서 재생해 두손 무기의 왼손이 자루에서 3cm 안에 있는 것과 발 높이를 확인. 플레이 확인 전 | Char-82(이 줄을 고친 커밋) |
+| a55-4 대장장이 상태 7개 | 구현. 임시 씬에서 재생해 타격 순간 망치 면이 쇠 윗면에 1.5cm 안으로 닿는 것을 확인. 플레이 확인 전 | Char-84(이 줄을 고친 커밋) |
