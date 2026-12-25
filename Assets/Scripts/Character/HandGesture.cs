@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Newtonsoft.Json.Linq;
 using UnityEngine;
 
@@ -19,14 +20,20 @@ public class HandGesture
         private set => enabled = value;
     }
 
-    // fist가 인정되면 무기보다 먼저 묻는다. true면 가져간 것이라 그 fist의 눌림·뗌을 무기로 보내지 않는다(14 t3)
-    public static Func<HandGesture, bool> FistTaker;
-    // 가져간 fist의 끝. true = 모양이 바뀜, false = 안 보임·제스처 끔·캐릭터 바뀜
-    public static event Action<HandGesture, bool> TakenFistEnded;
+    // fist·point가 인정되면 무기보다 먼저 묻는다. true면 가져간 것이라 그 모양의 눌림·뗌을 무기로 보내지 않는다(14 t3·p6)
+    public static Func<HandGesture, WeaponFunctionInput.EShape, bool> ShapeTaker;
+    // 가져간 모양의 끝. true = 모양이 바뀜, false = 안 보임·제스처 끔·캐릭터 바뀜
+    public static event Action<HandGesture, bool> TakenEnded;
+
+    private static readonly List<HandGesture> hands = new List<HandGesture>(); // 트래킹을 적용 중인 손
+
+    public static IReadOnlyList<HandGesture> Hands => hands;
 
     private readonly WeaponData.EWeaponHand hand;
     private Transform wrist;
     private Transform middle;
+    private Transform indexTip;
+    private int updatedFrame = -1;
     private bool taken;
     private readonly float[] bend = new float[FingerCount];
     private WeaponFunctionInput.EShape? active; // 인정된 모양. null = 없음
@@ -42,24 +49,35 @@ public class HandGesture
     // 화면에 보이는 모델 손: 손목과 중지 뿌리의 가운데(14 t2). 중지 뼈가 없으면 손목
     public Vector3 Position => middle ? (wrist.position + middle.position) * 0.5f : wrist.position;
 
-    public void SetBones(Transform wrist, Transform middle)
+    // 검지 끝마디. 뼈가 없으면 Position(14 p2)
+    public Vector3 IndexTip => indexTip ? indexTip.position : Position;
+
+    public bool Live => updatedFrame == Time.frameCount; // 이번 프레임에 Update를 부른 손
+    public bool Visible { get; private set; }
+    public WeaponFunctionInput.EShape? Shape => active;
+
+    public void SetBones(Transform wrist, Transform middle, Transform indexTip)
     {
         this.wrist = wrist;
         this.middle = middle;
+        this.indexTip = indexTip;
     }
 
     // 더는 Update를 부르지 않을 때(캐릭터 바뀜 등) 가져간 쪽만 끝낸다. 무기로 가는 눌림·뗌은 바뀌지 않는다
     public void EndTaken()
     {
+        hands.Remove(this);
+        updatedFrame = -1;
         if (taken)
-            TakenFistEnded?.Invoke(this, false);
+            TakenEnded?.Invoke(this, false);
     }
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ClearSubscribers()
     {
-        FistTaker = null;
-        TakenFistEnded = null;
+        ShapeTaker = null;
+        TakenEnded = null;
+        hands.Clear();
     }
 
     // 명세 01 3.6z·13 g12
@@ -79,6 +97,11 @@ public class HandGesture
     // 매 프레임 부른다. visible = 검출 비트가 1이고 몸·수신·책상 아래 놓침이 아님(g11)
     public void Update(bool visible, Vector3[] pos, float dt, MotionProfile profile)
     {
+        updatedFrame = Time.frameCount;
+        Visible = visible;
+        if (wrist && !hands.Contains(this))
+            hands.Add(this);
+
         if (!Enabled)
         {
             Release(profile, false);
@@ -126,7 +149,8 @@ public class HandGesture
         candidateTime = 0f;
         if (raw.HasValue)
         {
-            taken = raw == WeaponFunctionInput.EShape.fist && wrist && FistTaker != null && FistTaker(this);
+            taken = (raw == WeaponFunctionInput.EShape.fist || raw == WeaponFunctionInput.EShape.point)
+                && wrist && ShapeTaker != null && ShapeTaker(this, raw.Value);
             if (!taken)
                 WeaponFunctionInput.OnGesture(hand, raw.Value, true);
             Log(profile, raw.Value.ToString());
@@ -164,7 +188,7 @@ public class HandGesture
         if (taken)
         {
             taken = false;
-            TakenFistEnded?.Invoke(this, changed);
+            TakenEnded?.Invoke(this, changed);
         }
         else
             WeaponFunctionInput.OnGesture(hand, active.Value, false);

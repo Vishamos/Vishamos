@@ -65,8 +65,10 @@ public class HumanoidBody : MonoBehaviour
     {
         this.owner = owner;
         motion = owner.Motion;
-        leftGesture.SetBones(animator.GetBoneTransform(HumanBodyBones.LeftHand), animator.GetBoneTransform(HumanBodyBones.LeftMiddleProximal));
-        rightGesture.SetBones(animator.GetBoneTransform(HumanBodyBones.RightHand), animator.GetBoneTransform(HumanBodyBones.RightMiddleProximal));
+        leftGesture.SetBones(animator.GetBoneTransform(HumanBodyBones.LeftHand), animator.GetBoneTransform(HumanBodyBones.LeftMiddleProximal),
+            animator.GetBoneTransform(HumanBodyBones.LeftIndexDistal));
+        rightGesture.SetBones(animator.GetBoneTransform(HumanBodyBones.RightHand), animator.GetBoneTransform(HumanBodyBones.RightMiddleProximal),
+            animator.GetBoneTransform(HumanBodyBones.RightIndexDistal));
         bodyShape = GetComponentInChildren<BodyColliderShape>();
         if (!bodyShape)
             bodyShape = GetComponentInParent<BodyColliderShape>();

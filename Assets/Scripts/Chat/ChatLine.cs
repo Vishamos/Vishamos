@@ -7,9 +7,6 @@ using UnityEngine;
 public class ChatLine : MonoBehaviour
 {
     private const string Ellipsis = "…";
-    private const int SampleCount = 128; // 손 위치 기록. throwWindow 0.3초는 240fps에서 72개
-    private const float SpeedSpan = 0.05f; // 던지는 속도를 재는 구간(초). 한 프레임 간격은 떨림이 크다
-
     private TextMeshPro text;
     private string content = "";
     private string nickname;
@@ -17,7 +14,12 @@ public class ChatLine : MonoBehaviour
     private Color nameColor;
     private Color bodyColor;
     private float alpha;
+    private float y; // 쌓기 자리
     private float fromY;
+    private float emphasis; // 0 = 보통, 1 = 강조(p3)
+    private float dim; // 0 = 보통, 1 = 다른 줄이 강조되어 흐려짐
+    private float scale = 1f;
+    private float opacity = 1f;
     private float targetY;
     private float moveElapsed;
     private float fadeElapsed;
@@ -29,10 +31,7 @@ public class ChatLine : MonoBehaviour
     private Color[] burnColors;
     private Vector2 grabOffset; // 손에서 글자 가운데까지(화면)
     private float depth;
-    private Vector2[] samples;
-    private float[] sampleTimes;
-    private int sampleNext;
-    private int sampleUsed;
+    private Trail trail;
     private Vector3 velocity;
     private float spin;
     private float flyElapsed;
@@ -71,6 +70,9 @@ public class ChatLine : MonoBehaviour
         Holder = null;
         Age = 0f;
         moving = false;
+        emphasis = dim = 0f;
+        scale = opacity = 1f;
+        y = 0f;
         gameObject.SetActive(true);
         Write(content, width, maxWrap);
     }
@@ -81,6 +83,7 @@ public class ChatLine : MonoBehaviour
         if (content == this.content)
             return false;
         Write(content, width, maxWrap);
+        ApplyPosition(); // 강조한 줄은 글자 영역이 바뀌면 자리도 바뀐다
         return true;
     }
 
@@ -137,14 +140,15 @@ public class ChatLine : MonoBehaviour
     {
         targetY = y;
         moving = false;
-        transform.localPosition = new Vector3(0f, y, 0f);
+        this.y = y;
+        ApplyPosition();
     }
 
     public void MoveTo(float y)
     {
         if (Mathf.Approximately(y, targetY))
             return;
-        fromY = transform.localPosition.y;
+        fromY = this.y;
         targetY = y;
         moveElapsed = 0f;
         moving = true;
@@ -156,8 +160,47 @@ public class ChatLine : MonoBehaviour
             return;
         moveElapsed += deltaTime;
         float t = duration > 0f ? Mathf.Clamp01(moveElapsed / duration) : 1f;
-        transform.localPosition = new Vector3(0f, Mathf.Lerp(fromY, targetY, Mathf.SmoothStep(0f, 1f, t)), 0f);
+        y = Mathf.Lerp(fromY, targetY, Mathf.SmoothStep(0f, 1f, t));
+        ApplyPosition();
         moving = t < 1f;
+    }
+
+    // p3: 글자 영역의 아래 가운데를 기준으로 커진다. 왼쪽 정렬이라 줄 원점을 기준으로 하면 짧은 줄이 옆으로 밀린다
+    private void ApplyPosition()
+    {
+        Bounds bounds = text.textBounds;
+        float grow = 1f - scale;
+        transform.localScale = new Vector3(scale, scale, 1f);
+        transform.localPosition = grow == 0f ? new Vector3(0f, y, 0f)
+            : new Vector3(bounds.center.x * grow, y + bounds.min.y * grow, 0f);
+    }
+
+    public void TickEmphasis(float deltaTime, float duration, bool pointed, bool dimmed, float pointScale, float dimAlpha)
+    {
+        float emphasisTarget = pointed ? 1f : 0f;
+        float dimTarget = dimmed ? 1f : 0f;
+        if (emphasis == emphasisTarget && dim == dimTarget)
+            return;
+        float step = duration > 0f ? deltaTime / duration : 1f;
+        emphasis = Mathf.MoveTowards(emphasis, emphasisTarget, step);
+        dim = Mathf.MoveTowards(dim, dimTarget, step);
+        scale = Mathf.Lerp(1f, pointScale, emphasis);
+        opacity = Mathf.Lerp(1f, dimAlpha, dim);
+        ApplyPosition();
+        Repaint();
+    }
+
+    // 쌓기에서 빠지는 줄은 바로 원래 크기·밝기로. 글자 가운데는 그대로 둔다
+    public void ResetEmphasis()
+    {
+        if (emphasis == 0f && dim == 0f)
+            return;
+        Vector3 center = Center;
+        emphasis = dim = 0f;
+        scale = opacity = 1f;
+        transform.localScale = Vector3.one;
+        transform.position += center - Center;
+        Repaint();
     }
 
     public void StartFade() => Fading = true;
@@ -180,14 +223,9 @@ public class ChatLine : MonoBehaviour
         depth = center.z;
         Vector2 point = view.WorldToScreenPoint(hand.Position);
         grabOffset = (Vector2)center - point;
-        if (samples == null)
-        {
-            samples = new Vector2[SampleCount];
-            sampleTimes = new float[SampleCount];
-        }
-        sampleNext = 0;
-        sampleUsed = 0;
-        Record(point);
+        trail ??= new Trail();
+        trail.Clear();
+        trail.Record(point);
     }
 
     public void Follow(Camera view)
@@ -197,7 +235,7 @@ public class ChatLine : MonoBehaviour
         Vector3 point = view.WorldToScreenPoint(Holder.Position);
         if (point.z < view.nearClipPlane)
             return;
-        Record(point);
+        trail.Record(point);
         Vector3 target = view.ScreenToWorldPoint(new Vector3(point.x + grabOffset.x, point.y + grabOffset.y, depth));
         transform.position += target - Center;
     }
@@ -205,13 +243,25 @@ public class ChatLine : MonoBehaviour
     // t5·t6: thrown이 아니면 그 자리에서 떨어진다
     public void Throw(Camera view, bool thrown, float window, float gain, float spinSpeed)
     {
+        if (thrown && view)
+            Launch(view, trail.FastestSpeed(window) * gain, spinSpeed);
+        else
+            Drop();
+    }
+
+    private void Drop()
+    {
         Holder = null;
+        moving = false;
         velocity = Vector3.zero;
         spin = 0f;
         flyElapsed = 0f;
-        if (!thrown || !view)
-            return;
-        Vector2 speed = FastestSpeed(window) * gain; // 픽셀/초
+    }
+
+    // speed는 화면 속도(픽셀/초). 던지기(t5)와 쓸기(r3)가 함께 쓴다
+    public void Launch(Camera view, Vector2 speed, float spinSpeed)
+    {
+        Drop();
         Vector3 center = view.WorldToScreenPoint(Center);
         velocity = view.ScreenToWorldPoint(center + (Vector3)speed) - view.ScreenToWorldPoint(center);
         spin = -speed.x / view.pixelHeight * spinSpeed;
@@ -243,39 +293,6 @@ public class ChatLine : MonoBehaviour
     }
 
     private Vector3 Center => transform.TransformPoint(text.textBounds.center);
-
-    private void Record(Vector2 point)
-    {
-        samples[sampleNext] = point;
-        sampleTimes[sampleNext] = Time.time;
-        sampleNext = (sampleNext + 1) % SampleCount;
-        sampleUsed = Mathf.Min(sampleUsed + 1, SampleCount);
-    }
-
-    // 최근 window초의 기록에서 SpeedSpan 이상 떨어진 두 점 사이가 가장 빠른 속도
-    private Vector2 FastestSpeed(float window)
-    {
-        float since = Time.time - window;
-        Vector2 fastest = Vector2.zero;
-        int oldest = (sampleNext - sampleUsed + SampleCount) % SampleCount;
-        int end = 0;
-        for (int i = 0; i < sampleUsed; i++)
-        {
-            int from = (oldest + i) % SampleCount;
-            if (sampleTimes[from] < since)
-                continue;
-            end = Mathf.Max(end, i + 1);
-            while (end < sampleUsed && sampleTimes[(oldest + end) % SampleCount] - sampleTimes[from] < SpeedSpan)
-                end++;
-            if (end >= sampleUsed)
-                break;
-            int to = (oldest + end) % SampleCount;
-            Vector2 speed = (samples[to] - samples[from]) / (sampleTimes[to] - sampleTimes[from]);
-            if (speed.sqrMagnitude > fastest.sqrMagnitude)
-                fastest = speed;
-        }
-        return fastest;
-    }
 
     private bool OffScreen(Camera view)
     {
@@ -376,7 +393,7 @@ public class ChatLine : MonoBehaviour
         return a.z >= near && b.z >= near && c.z >= near && d.z >= near;
     }
 
-    private bool Overlaps(Camera view, Vector2 from, Vector2 to, float margin)
+    public bool Overlaps(Camera view, Vector2 from, Vector2 to, float margin)
     {
         if (!ScreenCorners(view, out Vector2 a, out Vector2 b, out Vector2 c, out Vector2 d))
             return false;
@@ -442,7 +459,7 @@ public class ChatLine : MonoBehaviour
                 : c.index < nameLength ? nameColor : bodyColor;
             if (Burning)
                 painted = Burn(painted, (burnElapsed - burnDelays[i]) / burnTime);
-            painted.a *= alpha;
+            painted.a *= alpha * opacity;
             Color32 color = painted;
             Color32[] colors = info.meshInfo[c.materialReferenceIndex].colors32;
             int v = c.vertexIndex;
@@ -450,6 +467,77 @@ public class ChatLine : MonoBehaviour
             colors[v + 1] = color;
             colors[v + 2] = color;
             colors[v + 3] = color;
+        }
+    }
+
+    // 손의 화면 위치 기록. 속도는 SpeedSpan 이상 떨어진 두 점으로 잰다(t5·r2)
+    public class Trail
+    {
+        private const int SampleCount = 128; // throwWindow 0.3초는 240fps에서 72개
+        private const float SpeedSpan = 0.05f; // 한 프레임 간격은 떨림이 크다
+
+        private readonly Vector2[] samples = new Vector2[SampleCount];
+        private readonly float[] sampleTimes = new float[SampleCount];
+        private int sampleNext;
+        private int sampleUsed;
+
+        public void Clear()
+        {
+            sampleNext = 0;
+            sampleUsed = 0;
+        }
+
+        public void Record(Vector2 point)
+        {
+            samples[sampleNext] = point;
+            sampleTimes[sampleNext] = Time.time;
+            sampleNext = (sampleNext + 1) % SampleCount;
+            sampleUsed = Mathf.Min(sampleUsed + 1, SampleCount);
+        }
+
+        public bool TryGetLast(out Vector2 point)
+        {
+            point = sampleUsed > 0 ? samples[(sampleNext - 1 + SampleCount) % SampleCount] : default;
+            return sampleUsed > 0;
+        }
+
+        // 마지막 점의 속도. 잴 만큼 쌓이지 않았으면 0
+        public Vector2 LatestSpeed()
+        {
+            int newest = (sampleNext - 1 + SampleCount) % SampleCount;
+            for (int i = 1; i < sampleUsed; i++)
+            {
+                int from = (newest - i + SampleCount) % SampleCount;
+                float span = sampleTimes[newest] - sampleTimes[from];
+                if (span >= SpeedSpan)
+                    return (samples[newest] - samples[from]) / span;
+            }
+            return Vector2.zero;
+        }
+
+        // 최근 window초의 기록에서 가장 빠른 속도
+        public Vector2 FastestSpeed(float window)
+        {
+            float since = Time.time - window;
+            Vector2 fastest = Vector2.zero;
+            int oldest = (sampleNext - sampleUsed + SampleCount) % SampleCount;
+            int end = 0;
+            for (int i = 0; i < sampleUsed; i++)
+            {
+                int from = (oldest + i) % SampleCount;
+                if (sampleTimes[from] < since)
+                    continue;
+                end = Mathf.Max(end, i + 1);
+                while (end < sampleUsed && sampleTimes[(oldest + end) % SampleCount] - sampleTimes[from] < SpeedSpan)
+                    end++;
+                if (end >= sampleUsed)
+                    break;
+                int to = (oldest + end) % SampleCount;
+                Vector2 speed = (samples[to] - samples[from]) / (sampleTimes[to] - sampleTimes[from]);
+                if (speed.sqrMagnitude > fastest.sqrMagnitude)
+                    fastest = speed;
+            }
+            return fastest;
         }
     }
 }
