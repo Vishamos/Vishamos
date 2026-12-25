@@ -37,6 +37,11 @@
 - 그림 폴더 읽기: `SpaceImageStore`
 - 상호작용: `ISpaceInteraction`, `SpaceInteractions`(찾기·목록), `SpaceChair`(앉기)
 
+### 채팅 (`Chat/`, 명세 14)
+- `ChatReceiveManager`(정적): `chzzk.chat` 검증 뒤 `Received` 이벤트로 알림
+- `ChatBoard`(채팅창 배치 오브젝트 루트): 글자 정리, 줄 쌓기·밀려나기·풀, 시험 채팅
+- `ChatLine`(채팅 하나, `TextMeshPro`): 줄바꿈·자르기, 글자 정점 색, 이동·흐려짐
+
 ### 에디터 도구 (`Assets/Editor/`)
 - `BuildVersionStamper`(01 §3.6ac), `MotionProfileCollector`(08 c19), `MaterialJsonApplier`(05 §9), 인스펙터: `MotionProfileEditor`·`FaceExpressionEditor`·`FaceExpressionMappingDrawer`
 
