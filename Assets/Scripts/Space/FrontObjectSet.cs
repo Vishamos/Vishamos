@@ -191,7 +191,7 @@ public class FrontObjectSet
         float height = 2f * depth / view.projectionMatrix.m11;
         Transform t = it.go.transform;
         t.localPosition = new Vector3(it.x * height, it.y * height, depth);
-        t.localRotation = Quaternion.Euler(0f, 0f, it.rz);
+        t.localRotation = Quaternion.Euler(0f, 0f, it.rz) * Quaternion.Euler(0f, 180f, 0f); // 오브젝트의 앞(+Z)이 카메라를 본다
         t.localScale = Vector3.one * (it.size * height);
         it.sorting.sortingOrder = it.order + 1; // 0인 씬의 반투명보다 항상 앞
     }

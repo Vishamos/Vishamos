@@ -108,6 +108,7 @@ public class ChatBoard : MonoBehaviour
     private readonly StringBuilder builder = new StringBuilder();
     private TMP_FontAsset font;
     private ParticleSystem sparks;
+    private Transform lineRoot; // 줄의 부모
     private int emojiVersion;
     private int testIndex;
 
@@ -123,6 +124,14 @@ public class ChatBoard : MonoBehaviour
         swipes.Clear();
         HandGesture.ShapeTaker = TakeShape;
         HandGesture.TakenEnded += EndFist;
+    }
+
+    // TMP 글자는 -Z 쪽에서 읽힌다. 오브젝트의 앞(+Z)에서 읽히게 돌린다
+    private void Awake()
+    {
+        lineRoot = new GameObject("Lines").transform;
+        lineRoot.SetParent(transform, false);
+        lineRoot.localRotation = Quaternion.Euler(0f, 180f, 0f);
     }
 
     private void OnEnable()
@@ -519,7 +528,7 @@ public class ChatBoard : MonoBehaviour
         while (pending.Count > 0)
         {
             (string nickname, string content, IReadOnlyDictionary<string, string> emojis) = pending.Dequeue();
-            ChatLine line = pool.Count > 0 ? pool.Pop() : Instantiate(linePrefab, transform, false);
+            ChatLine line = pool.Count > 0 ? pool.Pop() : Instantiate(linePrefab, lineRoot, false);
             line.transform.localScale = Vector3.one;
             line.transform.localRotation = Quaternion.identity;
             line.Source = content;
