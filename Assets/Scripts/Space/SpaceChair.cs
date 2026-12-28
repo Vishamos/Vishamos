@@ -12,6 +12,9 @@ public class SpaceChair : MonoBehaviour, ISpaceInteraction
     [Tooltip("앉고 일어설 때 자세가 바뀌는 시간(초). 위치는 바로 바뀐다")]
     [SerializeField] [Min(0f)] private float sitFade = 0f;
 
+    [Tooltip("켜면 앉은 캐릭터가 sitPoint의 앞뒤·좌우 기울기까지 따라간다(흔들의자)")]
+    [SerializeField] private bool followTilt = false;
+
     private HumanoidCharacter seated;
 
     public string Id => "sit";
@@ -77,6 +80,11 @@ public class SpaceChair : MonoBehaviour, ISpaceInteraction
 
     private void Place()
     {
+        if (followTilt)
+        {
+            seated.transform.SetPositionAndRotation(sitPoint.position, sitPoint.rotation);
+            return;
+        }
         Vector3 forward = Vector3.ProjectOnPlane(sitPoint.forward, Vector3.up);
         Quaternion rotation = forward.sqrMagnitude > 1e-6f ? Quaternion.LookRotation(forward) : seated.transform.rotation;
         seated.transform.SetPositionAndRotation(sitPoint.position, rotation);

@@ -19,6 +19,8 @@ MonoBehaviour:
     prefab: {fileID: 2212047095261290033, guid: 92bcc70c126979b41bc95bf5f900643b, type: 3}
   - id: Roof
     prefab: {fileID: 2212047095261290033, guid: fac916ebed2ea9243b20ff9d2c5f77f9, type: 3}
+  - id: Cabin
+    prefab: {fileID: 8499610218231817212, guid: f17fc920314350649894ebc94f0dadad, type: 3}
   objects:
   - id: ImageObject
     prefab: {fileID: 5012036516320312469, guid: 71d0b2aae4a3fb44288497b228e63857, type: 3}
