@@ -36,7 +36,8 @@
 - 배치 오브젝트: `SpaceObjectSet` → `SpaceObjectImage`
 - 전면부 오브젝트(14 §4): `FrontObjectSet`(`SpaceManager`가 만듦. `Camera.main`의 자식으로 놓아 공간이 바뀌어도 남음)
 - 그림 폴더 읽기: `SpaceImageStore`
-- 상호작용: `ISpaceInteraction`, `SpaceInteractions`(찾기·목록), `SpaceChair`(앉기)
+- 상호작용: `ISpaceInteraction`, `SpaceInteractions`(찾기·목록), `SpaceChair`(앉기), `SpaceRocker`(앉아 있는 동안 의자를 흔듦)
+- 구운 조명: `Assets/Shaders/BakedSpace.shader`, `SpaceFire`(불빛 일렁임)
 
 ### 전환 연출 (`Transition/`, 명세 15)
 - `TransitionManager`(`MainManager` 프리팹의 자식 오브젝트): 바꾸는 쪽이 부르는 `Begin`·`End`·`EndMove`, 진행·끝내기, `transition` 키와 저장. 없거나 셰이더 칸이 비면 연출 없이 바로 바뀐다
