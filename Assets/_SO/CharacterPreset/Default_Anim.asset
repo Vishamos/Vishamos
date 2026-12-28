@@ -5026,3 +5026,166 @@ MonoBehaviour:
     - layer: Upper
       state: Smith_Swing
   - names: []
+  - names:
+    - layer: Base Layer
+      state: Idle
+    - layer: Pose
+      state: Empty
+    - layer: Pose
+      state: Crouch
+    - layer: Action
+      state: Empty
+    - layer: Action
+      state: Dismiss
+    - layer: Action
+      state: Dance
+    - layer: Action
+      state: Dance_Loop
+    - layer: Action
+      state: Jump
+    - layer: Action
+      state: Blade_Lunge
+    - layer: Action
+      state: Blade_Spin
+    - layer: Action
+      state: Dodge_Left
+    - layer: Action
+      state: Dodge_Right
+    - layer: Action
+      state: Dodge_Back
+    - layer: Action
+      state: Hit_Heavy
+    - layer: Action
+      state: Down
+    - layer: Action
+      state: GetUp
+    - layer: Action
+      state: Victory
+    - layer: Action
+      state: Fist_Palm
+    - layer: Action
+      state: Fist_Kick
+    - layer: Action
+      state: Fist_SpinKick
+    - layer: Action
+      state: Glaive_Sweep
+    - layer: Action
+      state: Glaive_Leap
+    - layer: Action
+      state: Great_Slam
+    - layer: Action
+      state: Great_Spin
+    - layer: Action
+      state: Gun_Charge
+    - layer: Action
+      state: Hammer_Slam
+    - layer: Action
+      state: Hammer_Whirl
+    - layer: Action
+      state: Hammer_Charge
+    - layer: Action
+      state: Staff_Slam
+    - layer: Action
+      state: Staff_Meteor
+    - layer: Action
+      state: Smith_Forge
+    - layer: Action
+      state: Smith_Strike
+    - layer: Action
+      state: Smith_Smash
+    - layer: Action
+      state: Smith_Summon
+    - layer: UpperPose
+      state: Empty
+    - layer: UpperPose
+      state: HandHold
+    - layer: UpperPose
+      state: OrbHold
+    - layer: UpperPose
+      state: Blade_Guard
+    - layer: UpperPose
+      state: Shield_Guard
+    - layer: UpperPose
+      state: Fist_Guard
+    - layer: UpperPose
+      state: Glaive_Guard
+    - layer: UpperPose
+      state: Great_Guard
+    - layer: UpperPose
+      state: Gun_Aim
+    - layer: UpperPose
+      state: Gun_DualAim
+    - layer: UpperPose
+      state: Hammer_Guard
+    - layer: UpperPose
+      state: Staff_Guard
+    - layer: UpperPose
+      state: Smith_Guard
+    - layer: Upper
+      state: Empty
+    - layer: Upper
+      state: HandWork
+    - layer: Upper
+      state: Reach
+    - layer: Upper
+      state: Throw
+    - layer: Upper
+      state: Slash
+    - layer: Upper
+      state: SlashFast
+    - layer: Upper
+      state: SlashDown
+    - layer: Upper
+      state: SlashUp
+    - layer: Upper
+      state: SlashUpBack
+    - layer: Upper
+      state: SlashSide
+    - layer: Upper
+      state: SlashSideBack
+    - layer: Upper
+      state: Thrust
+    - layer: Upper
+      state: Blade_Cross
+    - layer: Upper
+      state: Blade_Flurry
+    - layer: Upper
+      state: Hit_Light
+    - layer: Upper
+      state: Shield_Block
+    - layer: Upper
+      state: Shield_Bash
+    - layer: Upper
+      state: Fist_Jab
+    - layer: Upper
+      state: Fist_Cross
+    - layer: Upper
+      state: Fist_Upper
+    - layer: Upper
+      state: Fist_Rush
+    - layer: Upper
+      state: Glaive_Thrust
+    - layer: Upper
+      state: Glaive_Flurry
+    - layer: Upper
+      state: Great_Slash
+    - layer: Upper
+      state: Great_Rise
+    - layer: Upper
+      state: Great_Block
+    - layer: Upper
+      state: Gun_Fire
+    - layer: Upper
+      state: Gun_DualFire
+    - layer: Upper
+      state: Gun_Reload
+    - layer: Upper
+      state: Hammer_Swing
+    - layer: Upper
+      state: Staff_Cast
+    - layer: Upper
+      state: Staff_Channel
+    - layer: Upper
+      state: Smith_Inspect
+    - layer: Upper
+      state: Smith_Swing
