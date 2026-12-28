@@ -1,0 +1,153 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &3061801399712375827
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 6261574656238645000}
+  - component: {fileID: 4083137980653196710}
+  - component: {fileID: 5982273665934865011}
+  m_Layer: 0
+  m_Name: AlienTwinblade
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &6261574656238645000
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3061801399712375827}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 3900966935938150209}
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &4083137980653196710
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3061801399712375827}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5001a8ff2d6e5e042b5e54d72d96e8dc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::WeaponSpin
+  rotor: {fileID: 6715588023797050989}
+  speed: 900
+  startTime: 0.2
+  stopTime: 0.4
+--- !u!114 &5982273665934865011
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3061801399712375827}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4d4e582e1a4d9b2499122db3192f911d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::WeaponFunctions
+  func1:
+    objects: []
+    functions:
+    - {fileID: 4083137980653196710}
+  func2:
+    objects: []
+    functions: []
+  func3:
+    objects: []
+    functions: []
+--- !u!1001 &3578600010979100842
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 6261574656238645000}
+    m_Modifications:
+    - target: {fileID: -8679921383154817045, guid: ca13dcc9c64b475290e08d0dc73ae470, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: ca13dcc9c64b475290e08d0dc73ae470, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: ca13dcc9c64b475290e08d0dc73ae470, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: ca13dcc9c64b475290e08d0dc73ae470, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: ca13dcc9c64b475290e08d0dc73ae470, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: ca13dcc9c64b475290e08d0dc73ae470, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: ca13dcc9c64b475290e08d0dc73ae470, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: ca13dcc9c64b475290e08d0dc73ae470, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: ca13dcc9c64b475290e08d0dc73ae470, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: ca13dcc9c64b475290e08d0dc73ae470, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8144127274952838258, guid: ca13dcc9c64b475290e08d0dc73ae470, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 91ad153648b1a1d449d889d664e479b7, type: 2}
+    - target: {fileID: -8144127274952838258, guid: ca13dcc9c64b475290e08d0dc73ae470, type: 3}
+      propertyPath: 'm_Materials.Array.data[1]'
+      value: 
+      objectReference: {fileID: 2100000, guid: cf6afe75b2214ab47ac7ee8974ddb211, type: 2}
+    - target: {fileID: -5898008660381507705, guid: ca13dcc9c64b475290e08d0dc73ae470, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 91ad153648b1a1d449d889d664e479b7, type: 2}
+    - target: {fileID: 919132149155446097, guid: ca13dcc9c64b475290e08d0dc73ae470, type: 3}
+      propertyPath: m_Name
+      value: AlienTwinblade
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: ca13dcc9c64b475290e08d0dc73ae470, type: 3}
+--- !u!4 &3900966935938150209 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: ca13dcc9c64b475290e08d0dc73ae470, type: 3}
+  m_PrefabInstance: {fileID: 3578600010979100842}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &6715588023797050989 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -1397468258154305849, guid: ca13dcc9c64b475290e08d0dc73ae470, type: 3}
+  m_PrefabInstance: {fileID: 3578600010979100842}
+  m_PrefabAsset: {fileID: 0}
