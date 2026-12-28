@@ -27,6 +27,7 @@ public class TransitionLayer
     private static readonly int NewRectsId = Shader.PropertyToID("_NewRects");
     private static readonly int OldCountId = Shader.PropertyToID("_OldCount");
     private static readonly int NewCountId = Shader.PropertyToID("_NewCount");
+    private static readonly int SplitId = Shader.PropertyToID("_Split");
 
     // 한 번 훑어 얻은 화면 범위
     private class Area
@@ -58,6 +59,7 @@ public class TransitionLayer
     public bool IsDrawn => drawnFrame == Time.frameCount;
     public bool AnchorLost => anchor is not null && !anchor;
     public Vector2 Center { get; set; } = new Vector2(0.5f, 0.5f);
+    public bool Split { get; set; } // x18a
 
     private bool IsHand => part == ETransitionPart.leftHand || part == ETransitionPart.rightHand;
 
@@ -123,6 +125,7 @@ public class TransitionLayer
         material.SetVectorArray(NewRectsId, newArea.rects);
         material.SetFloat(OldCountId, oldArea.count);
         material.SetFloat(NewCountId, newArea.count);
+        material.SetFloat(SplitId, Split && oldArea.count > 0 && newArea.count > 0 ? 1f : 0f);
         Vector2 offset = anchor ? view.WorldToViewportPoint(anchor.position) - anchorStart : Vector3.zero;
         material.SetVector(OldOffsetId, offset);
         material.SetVector(RectId, part == ETransitionPart.space ? new Vector4(0f, 0f, 1f, 1f) : Union(offset));

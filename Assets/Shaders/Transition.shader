@@ -54,6 +54,7 @@ Shader "Vishamos/Transition"
             float4 _NewRects[MAX_RECTS];
             float _OldCount;
             float _NewCount;
+            float _Split; // 1이면 scan을 옛 범위와 새 범위에 따로 그린다(x18a)
 
             struct Attributes
             {
@@ -168,11 +169,11 @@ Shader "Vishamos/Transition"
                 return AddGlow(color, Falloff(d, 0.014) + 0.35 * Falloff(d, 0.07));
             }
 
-            float4 Scan(float2 uv, float t)
+            float4 ScanLine(float2 uv, float t, float4 rect, float showOld, float showNew, out float light)
             {
-                float height = max(_Rect.w - _Rect.y, 0.02);
+                float height = max(rect.w - rect.y, 0.02);
                 float band = height * 0.16;
-                float y = lerp(_Rect.y - band, _Rect.w + band, t);
+                float y = lerp(rect.y - band, rect.w + band, t);
 
                 float2 cellSize = height / 44 / Aspect();
                 float2 cell = floor(uv / cellSize);
@@ -183,14 +184,33 @@ Shader "Vishamos/Transition"
 
                 float2 shift = (random.xy - 0.5) * float2(0.10, 0.05) * height * near / Aspect();
                 float2 p = uv + shift;
-                float4 color = cellY + (random.w - 0.5) * band * 0.7 < y ? SampleNew(p) : SampleOld(p);
+                float4 color = cellY + (random.w - 0.5) * band * 0.7 < y ? showNew * SampleNew(p) : showOld * SampleOld(p);
                 color *= 1 - step(random.z, near * 0.45) * saturate(near * 3);
 
                 float glow = near * color.a * (0.25 + 0.75 * random.x);
-                float inside = smoothstep(_Rect.x - 0.03, _Rect.x + 0.03, uv.x) * (1 - smoothstep(_Rect.z - 0.03, _Rect.z + 0.03, uv.x));
+                float inside = smoothstep(rect.x - 0.03, rect.x + 0.03, uv.x) * (1 - smoothstep(rect.z - 0.03, rect.z + 0.03, uv.x));
                 float ends = smoothstep(0, 0.08, t) * (1 - smoothstep(0.92, 1, t));
                 float beam = Falloff(uv.y - y, height * 0.012) + 0.18 * Falloff(uv.y - y, height * 0.07);
-                return AddGlow(color, glow + beam * inside * ends);
+                light = glow + beam * inside * ends;
+                return color;
+            }
+
+            float4 Scan(float2 uv, float t)
+            {
+                float light;
+                float4 color;
+                if (_Split < 0.5)
+                {
+                    color = ScanLine(uv, t, _Rect, 1, 1, light);
+                }
+                else
+                {
+                    float oldLight;
+                    float4 old = ScanLine(uv, t, _OldRects[0], 1, 0, oldLight);
+                    color = Over(ScanLine(uv, t, _NewRects[0], 0, 1, light), old);
+                    light = max(light, oldLight);
+                }
+                return AddGlow(color, light);
             }
 
             // 물체마다 자기 가운데를 기준으로 크기를 바꾼다. 겹친 자리는 알파가 큰 쪽(크기 1이면 원래 그림과 같다)

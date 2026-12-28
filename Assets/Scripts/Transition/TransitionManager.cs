@@ -57,6 +57,7 @@ public class TransitionManager : SingletonMonoBehaviour<TransitionManager>
         public readonly List<GameObject> before = new List<GameObject>();
         public Vector3 beforePosition;
         public Quaternion beforeRotation;
+        public Vector3 oldPosition; // 옛 그림을 찍은 자리
 
         public bool running;
         public bool began; // 옛 그림을 한 프레임이라도 그렸다
@@ -224,6 +225,8 @@ public class TransitionManager : SingletonMonoBehaviour<TransitionManager>
                 Finish(p);
                 p.kind = kind;
                 CaptureOld(p, targets);
+                if (targets.Count == 1)
+                    p.oldPosition = targets[0].transform.position;
             }
             p.before.AddRange(targets);
             if (targets.Count == 1)
@@ -291,6 +294,8 @@ public class TransitionManager : SingletonMonoBehaviour<TransitionManager>
         if (IsWhole(part))
             shown.Clear();
         shown.AddRange(targets);
+        p.layer.Split = part == ETransitionPart.character && targets.Count == 1
+            && (targets[0].transform.position - p.oldPosition).sqrMagnitude > MoveEpsilon * MoveEpsilon;
         Func<bool> previous = p.running && !IsWhole(part) ? p.loading : null;
         p.loading = previous == null ? loading : loading == null ? previous : () => previous() || loading();
         if (!p.layer.HasOld && !p.layer.ScanNew(view) && p.loading == null) // x12
