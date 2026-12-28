@@ -636,7 +636,13 @@ public class SocketManager : SingletonMonoBehaviour<SocketManager>
             ["type"] = type,
             ["data"] = data,
         };
-        outbox.Enqueue(Encoding.UTF8.GetBytes(msg.ToString(Newtonsoft.Json.Formatting.None)));
+        byte[] bytes = Encoding.UTF8.GetBytes(msg.ToString(Newtonsoft.Json.Formatting.None));
+        if (bytes.Length > MaxMessageBytes) // 3.6f-1: 넘으면 서버가 연결을 끊는다
+        {
+            Report("warn", $"[Synapse] {type} 메시지가 {MaxMessageBytes / 1024}KB를 넘어 보내지 않음");
+            return;
+        }
+        outbox.Enqueue(bytes);
         _ = PumpAsync();
     }
 

@@ -458,7 +458,7 @@ public class CharacterManager : SingletonMonoBehaviour<CharacterManager>
             FileIOManager.SetPresetKey(Instance.currentPreset.Id, Instance.game, key, value);
     }
 
-    // 명세 08 c18·c18-1: 유효한 프리셋만, presets 순서. 동작 이름은 CharacterPreset에 모아 둔 것(c19)
+    // 명세 08 c18·c18-1: 유효한 프리셋만, presets 순서
     private JObject BuildCharacterList()
     {
         var characters = new JArray();
@@ -469,25 +469,15 @@ public class CharacterManager : SingletonMonoBehaviour<CharacterManager>
             var motions = new JArray();
             if (preset.Supports(ECharacterMode.tracking))
                 motions.Add(MotionName(ECharacterMode.tracking));
-            bool hasAnimator = preset.Supports(ECharacterMode.game);
-            if (hasAnimator)
+            if (preset.Supports(ECharacterMode.game))
                 motions.Add(MotionName(ECharacterMode.game));
             var sets = new JArray();
             int count = preset.WeaponCount;
-            CharacterPreset.SetActionNames[] collected = preset.CollectedSets;
-            if (hasAnimator && collected.Length != count)
-                Debug.LogWarning($"[캐릭터] {preset.Id} 동작 이름 목록이 구성과 맞지 않음");
             for (int i = 0; i < count; i++)
             {
-                // 명세 10 w13: 0번과 빈 칸은 weapon null·name "". slot이 sub인 무기는 name이 id, actions []
+                // 명세 10 w13: 0번과 빈 칸은 weapon null·name "". slot이 sub인 무기는 name이 id
                 string weaponId = preset.GetWeaponId(i);
                 WeaponData data = i == 0 ? null : preset.Weapons[i - 1];
-                var actions = new JArray();
-                if (hasAnimator && preset.IsMainUsable(i) && collected.Length == count)
-                {
-                    foreach (CharacterPreset.ActionName n in collected[i].names)
-                        actions.Add(new JObject { ["layer"] = n.layer, ["state"] = n.state });
-                }
                 sets.Add(new JObject
                 {
                     ["set"] = i,
@@ -495,7 +485,6 @@ public class CharacterManager : SingletonMonoBehaviour<CharacterManager>
                     ["name"] = i == 0 ? "맨손" : weaponId ?? "",
                     ["slot"] = data ? data.Slot.ToString() : "main",
                     ["allow_sub"] = i == 0 || (data && data.AllowSub),
-                    ["actions"] = actions,
                 });
             }
             var outfits = new JArray();
@@ -525,6 +514,30 @@ public class CharacterManager : SingletonMonoBehaviour<CharacterManager>
         return new JObject { ["characters"] = characters };
     }
 
+    // 명세 08 c18-1·c18-2. 동작 이름은 CharacterPreset에 모아 둔 것(c19)
+    private JObject BuildActionList(string id, int set)
+    {
+        int index = IndexOf(id);
+        CharacterPreset preset = index >= 0 ? presets[index] : null;
+        var actions = new JArray();
+        if (!preset || set < 0 || set >= preset.WeaponCount)
+        {
+            SocketManager.Report("warn", "[캐릭터] actions.get의 캐릭터나 구성 번호가 없음");
+        }
+        else if (preset.Supports(ECharacterMode.game))
+        {
+            CharacterPreset.SetActionNames[] collected = preset.CollectedSets;
+            if (collected.Length != preset.WeaponCount)
+                Debug.LogWarning($"[캐릭터] {preset.Id} 동작 이름 목록이 구성과 맞지 않음");
+            else if (preset.IsMainUsable(set))
+            {
+                foreach (CharacterPreset.ActionName n in collected[set].names)
+                    actions.Add(new JObject { ["layer"] = n.layer, ["state"] = n.state });
+            }
+        }
+        return new JObject { ["character"] = id, ["set"] = set, ["actions"] = actions };
+    }
+
     // 게임이 바뀌면 지금 캐릭터에 (프리셋, 새 게임)의 저장값을 넣는다(c17)
     private void SetGame(string id)
     {
@@ -551,6 +564,16 @@ public class CharacterManager : SingletonMonoBehaviour<CharacterManager>
         {
             if (Instance)
                 SocketManager.SendToController("characters.get", Instance.BuildCharacterList());
+            return true;
+        });
+        // 명세 01 §3.6u-1
+        SocketManager.RegisterMessageHandler("actions.get", 41, data =>
+        {
+            string id = SocketManager.AsString(data?["character"]);
+            if (id == null || !SocketManager.TryGetInt(data, "set", out int set))
+                return false;
+            if (Instance)
+                SocketManager.SendToController("actions.get", Instance.BuildActionList(id, set));
             return true;
         });
     }
