@@ -2,7 +2,7 @@
 
 ## 현재 진행 (갱신: 2026-12-28 16:38)
 - 진행 중: 감자 깎기 동작·무기(사용자, Vishamos-#44).
-- 마지막 완료: Space-11(자리가 바뀔 때 전환 띠 두 개), Fix-18(총 3개 방아쇠 방향, 서브모듈 커밋은 사용자), Char-89·Net-12 `687b391`(`actions.get`, 64KB 초과 막기), Fix-17 `873ae05`, Space-10 `8b846e0`(전환 연출. `[토큰털기]`, qa 안 함)
+- 마지막 완료: Space-11(자리가 바뀔 때 전환 띠 두 개), Fix-18(총 3개 방아쇠 방향, 서브모듈 `Assets/Imports`의 총 FBX 3개는 사용자가 커밋한 뒤 본 저장소 참조 갱신), Char-89·Net-12 `687b391`(`actions.get`, 64KB 초과 막기), Fix-17 `873ae05`, Space-10 `8b846e0`(전환 연출. `[토큰털기]`, qa 안 함)
 - qa: #24 판정 완료(2026-12-20). 팔 IK는 기본 `direction3D`로 비교해 무효, `planar` 재비교 필요
 - 대기: 분석 데이터 폴더 기획(04 1b-12 저장 위치 번복 여부) 사용자 답. 스크립트 폴더 나누기(미승인 제안, 유니티를 닫아야 옮길 수 있음): `Character/`에는 매니저·프리셋만 두고 `Body`·`Face`·`Color`·`Input`으로, 무기는 `Weapon/`, 테스트용 2개는 `Test/`, `Math/`는 `Core/`로
 - 다음: 명세 참조 갱신(VishaSynapse `a63c320`) → 셰이더 Hide Mask 토글·Default·Doom·Santa 확인 → Blender 쪽 옷 FBX·머티리얼 JSON
