@@ -5,7 +5,7 @@ Vishamos(버추얼 캐릭터, 시그니처 11)가 컨트롤러(VishasController,
 - 기준: 기술 명세 [`docs/tech_spec/01_synapse_link.md`](../tech_spec/01_synapse_link.md) §3.1, §3.6. 이 문서는 컨트롤러가 지킬 부분만 옮긴 것이다. 둘이 다르면 명세가 맞고, 이 문서를 고친다.
 - 접속·등록·헤더 `[to, from]`·에러 규칙과 `config.get`·`config.set`·`log`의 `type`·`data` 형식은 VishaSynapse 프로토콜(`Vishamos/VishaSynapse`의 `docs/protocol/README.md`) §5b를 따른다. 이 문서는 Vishamos가 쓰는 키와 동작이다.
 - 상태: 구현됨(2026-11-30), 컨트롤러 연동 실행 확인 전.
-- 갱신: 2026-11-30 (처음 작성, `body_stats` 추가), 2026-12-01 (§2 `upper_mode`·`away`·`stance_keys`), 2026-12-01 (§2 `character`·`action_keys`·`set_keys` 추가, `upper_mode`·`stance_keys` 삭제), 2026-12-02 (§2 `outfit` 추가, warn에 동작 이름·구성 번호 없음, 대화 캐릭터 경고 추가), 2026-12-02 (§1 `detect.state`, §2 `move_keys`·`"input":"detect"`, §2.2 추가), 2026-12-03 (§2 `root_locked`·`character`·`outfit`·`action_keys`·`set_keys`·`move_keys`를 Vishamos가 저장), 2026-12-03 (§2 `game` 추가, 게임 입력 목록을 캐릭터·게임별로 저장, 없는 동작 이름 warn 삭제), 2026-12-03 (§1·§2.3 `characters.get` 추가), 2026-12-05 (§1·§2·§2.4 `space`·`space_pose`·`spaces.get` 추가), 2026-12-05 (§2 `away` 삭제. 자리비움은 Vishamos 자동 판정만), 2026-12-07 (§1·§2.5 `keys.get`·`keys.set` 추가), 2026-12-07 (§2 `weapon` 추가, `set_keys` 항목을 무기 이름으로도 씀, §2.3 `sets`에 `weapon` 추가·`name`이 무기 이름으로 바뀜·대화 캐릭터도 `sets`를 채움), 2026-12-07 (주무기·보조무기: §2 `sub_weapon` 추가, `set_keys` 항목에 `sub_weapon`, §2.3 `sets`에 `slot`·`allow_sub`), 2026-12-07 (§2 `motion` 추가, `set_keys`를 트래킹에서도 받음, §2.3 `mode` 대신 `motions`, §1·§2.6 컨트롤러 `obs.input.key` 추가), 2026-12-08 (§1·§2.5 `keys.get`·`keys.set` 삭제. 절 번호 2.5는 비워 둠), 2026-12-08 (§2 `root_locked`는 캐릭터가 없어도 저장·읽기. 동작은 2026-12-05부터 같음), 2026-12-08 (§3 연결 중 생긴 로그만 보냄. 도착할 수 없던 끊김 이유·재접속 중단·설정 파일 오류를 빼고 설정 저장 실패를 적음. 동작은 같음), 2026-12-08 (§2 `outfit` 동작: 캐릭터별 저장, 무기 유지. §2.3 `outfits`를 채움), 2026-12-09 (§2 `colors`·`toon_colors`·`eye` 추가, §2.3 `eyes` 추가), 2026-12-09 (§2.3 `eyes`를 의상별 객체에서 캐릭터별 배열로), 2026-12-09 (§2 `colors`를 의상별 색 항목 이름 객체로 바꿈, §2.3 `colors` 추가), 2026-12-16 (§2 `weapon_func_keys`·`gesture`, §2.3 `funcs` 추가), 2026-12-16 (§2 `weapon_func_keys`의 `func`에 3 추가, 항목에서 `weapon`·`type` 삭제, §2.3 `funcs` 삭제), 2026-12-16 (§2 `weapon_func_keys`의 `shape`에 `point` 추가), 2026-12-17 (§2·§3.2 `frame_stats` 추가), 2026-12-17 (§2.4 `faces`, §1·§2·§2.7 `space_images.get`·`space_faces`·`space_face_fit` 추가), 2026-12-17 (§2·§2.7 `space_faces` 면 초기화 `null`, 그림 크기 한도 추가), 2026-12-18 (§1·§2·§2.8 `space_objects.get`·`space_object_add`·`space_objects` 추가), 2026-12-18 (§2·§2.8 `space_objects_set` 추가, 처리 순서에 넣음), 2026-12-22 (§2·§2.9 `space_interact`, §2.4 `interactables`, §2.8 `interactions` 추가), 2026-12-24 (§2 `action_keys` 항목에 선택 `weapon` 추가), 2026-12-24 (§2 `set_keys` 항목에 선택 `pose` 추가), 2026-12-25 (§2 읽기 전용 `version` 추가), 2026-12-25 (§2·§2.10 `states` 추가, 처리 순서에 넣음, §3 warn 추가), 2026-12-25 (§2 `weapon_func_keys` 제스처 모양 `victory` 추가), 2026-12-25 (§2·§2.11 `front_objects_set`·`front_object_add`·`front_objects` 추가, 처리 순서에 넣음), 2026-12-26 (§2·§2.12 `transition` 추가, 처리 순서에 넣음), 2026-12-28 (§1·§2.3 `characters.get`의 `sets`에서 `actions`를 빼고 `actions.get` 추가, §1 64KB 초과 메시지, §3 warn 추가)
+- 갱신: 2026-11-30 (처음 작성, `body_stats` 추가), 2026-12-01 (§2 `upper_mode`·`away`·`stance_keys`), 2026-12-01 (§2 `character`·`action_keys`·`set_keys` 추가, `upper_mode`·`stance_keys` 삭제), 2026-12-02 (§2 `outfit` 추가, warn에 동작 이름·구성 번호 없음, 대화 캐릭터 경고 추가), 2026-12-02 (§1 `detect.state`, §2 `move_keys`·`"input":"detect"`, §2.2 추가), 2026-12-03 (§2 `root_locked`·`character`·`outfit`·`action_keys`·`set_keys`·`move_keys`를 Vishamos가 저장), 2026-12-03 (§2 `game` 추가, 게임 입력 목록을 캐릭터·게임별로 저장, 없는 동작 이름 warn 삭제), 2026-12-03 (§1·§2.3 `characters.get` 추가), 2026-12-05 (§1·§2·§2.4 `space`·`space_pose`·`spaces.get` 추가), 2026-12-05 (§2 `away` 삭제. 자리비움은 Vishamos 자동 판정만), 2026-12-07 (§1·§2.5 `keys.get`·`keys.set` 추가), 2026-12-07 (§2 `weapon` 추가, `set_keys` 항목을 무기 이름으로도 씀, §2.3 `sets`에 `weapon` 추가·`name`이 무기 이름으로 바뀜·대화 캐릭터도 `sets`를 채움), 2026-12-07 (주무기·보조무기: §2 `sub_weapon` 추가, `set_keys` 항목에 `sub_weapon`, §2.3 `sets`에 `slot`·`allow_sub`), 2026-12-07 (§2 `motion` 추가, `set_keys`를 트래킹에서도 받음, §2.3 `mode` 대신 `motions`, §1·§2.6 컨트롤러 `obs.input.key` 추가), 2026-12-08 (§1·§2.5 `keys.get`·`keys.set` 삭제. 절 번호 2.5는 비워 둠), 2026-12-08 (§2 `root_locked`는 캐릭터가 없어도 저장·읽기. 동작은 2026-12-05부터 같음), 2026-12-08 (§3 연결 중 생긴 로그만 보냄. 도착할 수 없던 끊김 이유·재접속 중단·설정 파일 오류를 빼고 설정 저장 실패를 적음. 동작은 같음), 2026-12-08 (§2 `outfit` 동작: 캐릭터별 저장, 무기 유지. §2.3 `outfits`를 채움), 2026-12-09 (§2 `colors`·`toon_colors`·`eye` 추가, §2.3 `eyes` 추가), 2026-12-09 (§2.3 `eyes`를 의상별 객체에서 캐릭터별 배열로), 2026-12-09 (§2 `colors`를 의상별 색 항목 이름 객체로 바꿈, §2.3 `colors` 추가), 2026-12-16 (§2 `weapon_func_keys`·`gesture`, §2.3 `funcs` 추가), 2026-12-16 (§2 `weapon_func_keys`의 `func`에 3 추가, 항목에서 `weapon`·`type` 삭제, §2.3 `funcs` 삭제), 2026-12-16 (§2 `weapon_func_keys`의 `shape`에 `point` 추가), 2026-12-17 (§2·§3.2 `frame_stats` 추가), 2026-12-17 (§2.4 `faces`, §1·§2·§2.7 `space_images.get`·`space_faces`·`space_face_fit` 추가), 2026-12-17 (§2·§2.7 `space_faces` 면 초기화 `null`, 그림 크기 한도 추가), 2026-12-18 (§1·§2·§2.8 `space_objects.get`·`space_object_add`·`space_objects` 추가), 2026-12-18 (§2·§2.8 `space_objects_set` 추가, 처리 순서에 넣음), 2026-12-22 (§2·§2.9 `space_interact`, §2.4 `interactables`, §2.8 `interactions` 추가), 2026-12-24 (§2 `action_keys` 항목에 선택 `weapon` 추가), 2026-12-24 (§2 `set_keys` 항목에 선택 `pose` 추가), 2026-12-25 (§2 읽기 전용 `version` 추가), 2026-12-25 (§2·§2.10 `states` 추가, 처리 순서에 넣음, §3 warn 추가), 2026-12-25 (§2 `weapon_func_keys` 제스처 모양 `victory` 추가), 2026-12-25 (§2·§2.11 `front_objects_set`·`front_object_add`·`front_objects` 추가, 처리 순서에 넣음), 2026-12-26 (§2·§2.12 `transition` 추가, 처리 순서에 넣음), 2026-12-28 (§1·§2.3 `characters.get`의 `sets`에서 `actions`를 빼고 `actions.get` 추가, §1 64KB 초과 메시지, §3 warn 추가), 2026-12-30 (§2·§3.3 `face_record` 추가)
 
 ---
 
@@ -69,6 +69,7 @@ Vishamos(버추얼 캐릭터, 시그니처 11)가 컨트롤러(VishasController,
 | `space_interact` | 객체 `{"uid":"…","action":"…"}` 또는 `null`. 지금 공간의 오브젝트와 상호작용을 실행하고, `null`이면 해제한다(§2.9). 실행할 수 없으면 무시하고 `[설정] space_interact 값이 잘못됨` | 없음(쓰기 전용) | 저장 안 함 | 바로 |
 | `body_stats` | `true`/`false`. Body 수신 통계 로그(§3.1) | 있음 | 저장 안 함. 켤 때 `false` | 바로 |
 | `frame_stats` | `true`/`false`. 프레임 통계 로그(§3.2) | 있음 | 저장 안 함. 켤 때 `false` | 바로 |
+| `face_record` | `true`/`false`. Face 값을 파일로 기록(§3.3) | 있음(실제로 기록 중인지) | 저장 안 함. 켤 때 `false` | 바로 |
 | `version` | 문자열. 실행 중인 Vishamos 빌드. `<버전>+<커밋 7자>[-dirty] (<빌드 시각 yyyy-MM-dd HH:mm>)`, 예: `0.1+6ebb002 (2026-12-24 14:59)`. `-dirty`는 커밋하지 않은 변경이 있는 빌드, 커밋 자리가 `unknown`이면 git 정보를 읽지 못한 빌드다. Unity 에디터 실행은 `0.1 (editor)`. 표시용이므로 나눠 읽지 않고 그대로 쓰는 것을 권장한다 | 있음 | 읽기 전용. `config.set`으로 보내면 무시(log 없음) | - |
 
 - 값이 형식·범위를 벗어난 키는 적용하지 않고 log warn `[설정] <키> 값이 잘못됨`을 보낸다. 같은 메시지의 나머지 키는 적용한다.
@@ -269,8 +270,8 @@ preset이 정한 상태(예: 평소, 감자 깎기) 목록이다. Vishamos가 �
 | `level` | 보내는 것 |
 |---|---|
 | `error` | 설정 저장 실패 |
-| `warn` | 서버 에러(등록 뒤 404 제외), 잘못된 설정 값, 캐릭터가 없음, 보정 실패, `set_keys`의 번호·무기 이름이 캐릭터에 없거나 쓸 수 없는 무기(항목마다 한 줄), `actions.get`의 캐릭터·번호가 없음, 64KB를 넘어 보내지 않은 메시지, `states`의 쓸 수 없는 무기·보조무기(상태마다 한 줄) |
-| `info` | 연결 상태 전환 `… → 연결성공`, Body 수신 통계(§3.1), 프레임 통계(§3.2) |
+| `warn` | 서버 에러(등록 뒤 404 제외), 잘못된 설정 값, 캐릭터가 없음, 보정 실패, `set_keys`의 번호·무기 이름이 캐릭터에 없거나 쓸 수 없는 무기(항목마다 한 줄), `actions.get`의 캐릭터·번호가 없음, 64KB를 넘어 보내지 않은 메시지, `states`의 쓸 수 없는 무기·보조무기(상태마다 한 줄), Face 기록 실패(§3.3) |
+| `info` | 연결 상태 전환 `… → 연결성공`, Body 수신 통계(§3.1), 프레임 통계(§3.2), Face 기록 시작·중지(§3.3) |
 
 - 상태 이름은 Synapse §3a와 같은 5개(대기중·연결중·등록중·연결성공·연결실패)다.
 - `message`는 Unity 로그와 같은 문장(한국어)이다. 캐릭터 등 그 밖의 앱 로그는 보내지 않는다.
@@ -289,6 +290,12 @@ preset이 정한 상태(예: 평소, 감자 깎기) 목록이다. Vishamos가 �
 - 켜져 있으면 5초마다 `info` 한 줄: `[프레임 통계] 평균 <f>FPS, 가장 느린 프레임 <m>ms`. 평균은 소수 첫째 자리, ms는 정수.
 - 켜거나 끌 때 5초 구간을 처음부터 다시 잰다.
 - 진단용이다. 평소에는 끈다.
+### 3.3 Face 기록 (`face_record`)
+- `true`면 Face 값을 Vishamos PC의 파일(실행 파일 옆 `Logs/`)에 쓰기 시작하고, `false`면 끝내고 요약 파일을 만든다.
+- 시작: `info` `[Face 기록] 시작: <파일 이름>`. 중지: `info` `[Face 기록] 중지: 추적 프레임 <N>개, 요약 <파일 이름>`. 경로는 보내지 않는다.
+- 실패: `warn` `[Face 기록] 파일을 만들지 못함`, `[Face 기록] 쓰기 실패로 중지`, `[Face 기록] 요약 파일을 쓰지 못함`. 앞의 둘은 `config.get` 답의 `face_record`가 `false`로 온다.
+- 이미 켜져 있을 때 `true`를 다시 보내면 기록을 이어간다. Vishamos를 끄면 기록도 끝난다.
+
 ---
 
 ## 4. 변경 이력 관리

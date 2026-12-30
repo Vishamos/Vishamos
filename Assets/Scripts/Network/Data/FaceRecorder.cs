@@ -1,6 +1,7 @@
 using System;
 using System.Globalization;
 using System.IO;
+using Newtonsoft.Json.Linq;
 using UnityEngine;
 
 // Face 값 기록·범위 측정(worklist Data-4, 명세 04 §1). 화면에는 아무것도 그리지 않는다(안전 규칙 1)
@@ -24,6 +25,40 @@ public class FaceRecorder : MonoBehaviour
     private readonly float[] max = new float[Count];
     private readonly double[] sum = new double[Count];
     private readonly int[] activeCount = new int[Count];
+
+    private static FaceRecorder remote; // face_record용. 캐릭터 프리팹에 붙은 것은 캐릭터를 바꾸면 사라져 따로 만든다
+
+    // 명세 04 §1b-12. 저장하지 않는다
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+    private static void RegisterConfigKeys()
+    {
+        SocketManager.RegisterConfigKey("face_record", value =>
+        {
+            if (value.Type != JTokenType.Boolean)
+                return SocketManager.EConfigResult.Invalid;
+            SetRemoteRecording((bool)value);
+            return SocketManager.EConfigResult.Handled;
+        }, () => remote && remote.writer != null);
+    }
+
+    // 바로 시작·중지해 파일을 만들지 못한 결과가 config.get 답에 담기게 한다
+    private static void SetRemoteRecording(bool on)
+    {
+        if (on && !remote)
+        {
+            GameObject go = new GameObject(nameof(FaceRecorder));
+            DontDestroyOnLoad(go);
+            remote = go.AddComponent<FaceRecorder>();
+        }
+        if (!remote)
+            return;
+
+        remote.recording = on;
+        if (on && remote.writer == null)
+            remote.StartRecording();
+        else if (!on && remote.writer != null)
+            remote.StopRecording();
+    }
 
     private void Update()
     {
@@ -68,7 +103,8 @@ public class FaceRecorder : MonoBehaviour
         }
         catch (Exception e)
         {
-            Debug.LogWarning($"[FaceRecorder] 기록 파일을 만들지 못했습니다. Logs 폴더 권한을 확인하세요: {e.Message}");
+            SocketManager.Report("warn", $"[FaceRecorder] 기록 파일을 만들지 못했습니다. Logs 폴더 권한을 확인하세요: {e.Message}",
+                "[Face 기록] 파일을 만들지 못함");
             writer?.Dispose();
             writer = null;
             recording = false;
@@ -82,7 +118,8 @@ public class FaceRecorder : MonoBehaviour
         viewSamples = 0;
         startTime = Time.realtimeSinceStartup;
         lastFrameId = FaceReceiveManager.Instance ? FaceReceiveManager.Instance.FrameId : 0;
-        Debug.Log($"[FaceRecorder] 기록 시작: {basePath}.csv");
+        SocketManager.Report("info", $"[FaceRecorder] 기록 시작: {basePath}.csv",
+            $"[Face 기록] 시작: {Path.GetFileName(basePath)}.csv");
     }
 
     private void Record(FaceFrame frame)
@@ -111,9 +148,11 @@ public class FaceRecorder : MonoBehaviour
         }
         catch (Exception e)
         {
-            Debug.LogWarning($"[FaceRecorder] 기록 중 쓰기 실패로 중지합니다. 디스크 공간을 확인하세요: {e.Message}");
+            SocketManager.Report("warn", $"[FaceRecorder] 기록 중 쓰기 실패로 중지합니다. 디스크 공간을 확인하세요: {e.Message}",
+                "[Face 기록] 쓰기 실패로 중지");
             recording = false;
             StopRecording();
+            SocketManager.SendConfigToController();
             return;
         }
 
@@ -157,11 +196,13 @@ public class FaceRecorder : MonoBehaviour
                         (EFaceBlendShape)i, max[i], p95, mean, ratio, viewSamples));
                 }
             }
-            Debug.Log($"[FaceRecorder] 기록 중지: 추적 프레임 {viewSamples}개, 요약 {basePath}_summary.csv");
+            SocketManager.Report("info", $"[FaceRecorder] 기록 중지: 추적 프레임 {viewSamples}개, 요약 {basePath}_summary.csv",
+                $"[Face 기록] 중지: 추적 프레임 {viewSamples}개, 요약 {Path.GetFileName(basePath)}_summary.csv");
         }
         catch (Exception e)
         {
-            Debug.LogWarning($"[FaceRecorder] 요약 파일을 쓰지 못했습니다. Logs 폴더 권한·디스크 공간을 확인하세요: {e.Message}");
+            SocketManager.Report("warn", $"[FaceRecorder] 요약 파일을 쓰지 못했습니다. Logs 폴더 권한·디스크 공간을 확인하세요: {e.Message}",
+                "[Face 기록] 요약 파일을 쓰지 못함");
         }
         writer = null;
     }
