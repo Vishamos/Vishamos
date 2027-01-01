@@ -19,6 +19,7 @@ public class CharacterManager : SingletonMonoBehaviour<CharacterManager>
 
     private GameObject holder; // 꺼 둔 임시 부모. 여기서 값을 넣은 뒤 spawnPoint로 옮겨야 컴포넌트가 값을 받은 채 초기화된다(c11)
     private GameObject currentObject;
+    private float? headHeight;
     private CharacterPreset currentPreset;
     private CharacterPreset.Outfit currentOutfit;
     private ECharacterMode currentMode; // 지금 움직임(c20)
@@ -43,6 +44,7 @@ public class CharacterManager : SingletonMonoBehaviour<CharacterManager>
     public static EyeTextureSet CurrentEye => Instance ? Instance.currentEye : null;
     public static bool HasCharacter => Instance && Instance.currentObject;
     public static GameObject CurrentObject => Instance ? Instance.currentObject : null;
+    public static float? HeadHeight => Instance ? Instance.headHeight : null; // 캐릭터 루트에서 머리 뼈까지(m). Humanoid가 아니면 null
     public static CharacterPreset CurrentPreset => Instance ? Instance.currentPreset : null;
     public static CharacterPreset.Outfit CurrentOutfit => Instance ? Instance.currentOutfit : null;
 
@@ -163,6 +165,14 @@ public class CharacterManager : SingletonMonoBehaviour<CharacterManager>
         return -1;
     }
 
+    // 명세 17 k6: 애니메이터·트래킹이 움직이기 전의 기본 자세에서 한 번 잰다
+    private static float? MeasureHeadHeight(GameObject obj)
+    {
+        Animator animator = obj.GetComponentInChildren<Animator>();
+        Transform head = animator && animator.isHuman ? animator.GetBoneTransform(HumanBodyBones.Head) : null;
+        return head ? head.position.y - obj.transform.position.y : null;
+    }
+
     // 컴포넌트가 초기화되기 전(꺼 둔 부모 아래)에 옷을 붙이고(c6c∼c6e) 에셋·저장값을 넣은 뒤 spawnPoint 아래로 옮겨 켠다(c3·c11)
     private void Spawn(CharacterPreset preset, CharacterPreset.Outfit outfit, ECharacterMode mode)
     {
@@ -206,6 +216,8 @@ public class CharacterManager : SingletonMonoBehaviour<CharacterManager>
         currentColor = CharacterColor.Attach(obj, preset.Id, outfit, maskInstances); // 명세 11 k10: 무기가 붙기 전에 툰 머티리얼 슬롯을 모은다
         currentEye = EyeTextureSet.Attach(obj, preset);
         socketWarned = false;
+        headHeight = MeasureHeadHeight(obj);
+        BroadcastCamera.OnCharacterPlaced();
     }
 
     // 명세 10 w5·w7a·w9·w14: 주무기·보조무기 번호로 바꾼다(구성 키·컨트롤러 weapon·sub_weapon 키 공용). 쓸 수 없으면 false, 둘 다 같으면 아무것도 하지 않는다.
@@ -442,7 +454,10 @@ public class CharacterManager : SingletonMonoBehaviour<CharacterManager>
         if (HumanoidCharacter.Current && HumanoidCharacter.Current.IsPoseHeld)
             return;
         if (SpaceManager.TryGetCharacterPose(out Vector3 position, out Quaternion rotation))
+        {
             Instance.currentObject.transform.SetPositionAndRotation(position, rotation * Instance.currentPreset.Model.transform.rotation);
+            BroadcastCamera.OnCharacterPlaced();
+        }
     }
 
     // 명세 08 c13·c14. 값만 바꾸고 파일은 config.set 처리 뒤 SocketManager가 쓴다. save는 F10처럼 config.set 밖에서 바뀔 때

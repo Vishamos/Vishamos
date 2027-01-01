@@ -7,6 +7,7 @@
 ### 공통 (`SingletonMonoBehaviour.cs`, `Core/`, `Math/`)
 - `SingletonMonoBehaviour`: 씬에 하나만 두는 매니저의 기반. `OnAwake`·`OnStart`를 쓴다
 - `FileIOManager`: 설정 파일(%LOCALAPPDATA%/VishaSTD/vishamos/config.json) 읽기·저장
+- `BroadcastCamera`: 방송 카메라 구도·조정(17, `camera_frame`·`camera_adjust` 키). Main Camera에 붙인다. 구도별 `CinemachineCamera`를 만들고 움직일 때만 `CinemachineBrain`을 갱신한다. 캐릭터 자리 변경은 `CharacterManager`가 알리고, 면 맞춤은 `SpaceManager`가 `RunInFullView`로 감싼다
 - `FrameStats`: 프레임 통계(01 §3.6aa). 시작할 때 스스로 만들어지고 컨트롤러 `frame_stats`로 켬
 - `OneEuro`: One Euro 필터
 - `MicManager`(폴더 밖): 마이크 입력 재생과 음량
@@ -62,7 +63,7 @@
 - `BodyFrame`의 Left/Right는 **미러 후 캐릭터 기준**이다(명세 07 4.3i). 캐릭터는 +z를 바라보는 기준이라, 모델 루트를 y 180° 돌려 카메라를 보게 한다
 
 ## 씬·에셋
-- `Assets/Scenes/MainScene.unity`: Main Camera(배경 알파 0)와 `Prefab/Core/`의 `MainManager`(접속·수신·설정·마이크), `CharacterManager`, `SpaceManager` 프리팹. 캐릭터는 `CharacterManager`가 실행 중에 만든다
+- `Assets/Scenes/MainScene.unity`: Main Camera(배경 알파 0, `BroadcastCamera`)와 `Prefab/Core/`의 `MainManager`(접속·수신·설정·마이크), `CharacterManager`, `SpaceManager` 프리팹. 캐릭터는 `CharacterManager`가 실행 중에 만든다
 - `Assets/_SO/`: 캐릭터 프리셋, 움직임·표정 프로필, 무기, 공간 목록 에셋
 - `Assets/Prefab/Vishamos.prefab`: 기본 모델
 - `Assets/Prefab/Character/TestCaptureCharacter.prefab`: 기즈모 테스트용

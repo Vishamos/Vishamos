@@ -159,6 +159,13 @@ public class SpaceManager : SingletonMonoBehaviour<SpaceManager>
         frontObjects?.Refresh();
     }
 
+    // 방송 카메라가 SpaceManager의 LateUpdate 뒤에 화각을 바꿨을 때(17 k14b)
+    public static void RefreshFrontObjects()
+    {
+        if (Instance)
+            Instance.frontObjects?.Refresh();
+    }
+
     private bool IsValid(int i)
     {
         SpaceCatalog.Entry e = presets[i];
@@ -574,7 +581,7 @@ public class SpaceManager : SingletonMonoBehaviour<SpaceManager>
                 return CharacterManager.NoManager(nameof(SpaceManager), "space_face_fit");
             Instance.Init();
             string faceId = SocketManager.AsString(value);
-            return faceId != null && Instance.faces != null && Instance.faces.TryFit(faceId) ? SocketManager.EConfigResult.Applied : SocketManager.EConfigResult.Invalid;
+            return faceId != null && Instance.faces != null && BroadcastCamera.RunInFullView(() => Instance.faces.TryFit(faceId)) ? SocketManager.EConfigResult.Applied : SocketManager.EConfigResult.Invalid;
         }, order: SocketManager.SpaceFaceFitConfigOrder);
         SocketManager.RegisterConfigKey("space_objects_set", value =>
         {
