@@ -25,6 +25,34 @@ public class SpaceManager : SingletonMonoBehaviour<SpaceManager>
         public AmbientMode ambientMode;
         public Color ambientLight;
         public SphericalHarmonicsL2 ambientProbe;
+
+        public static SceneLighting Read(Light sun)
+        {
+            return new SceneLighting
+            {
+                sun = sun,
+                color = sun ? sun.color : default,
+                intensity = sun ? sun.intensity : 0f,
+                rotation = sun ? sun.transform.rotation : Quaternion.identity,
+                ambientMode = RenderSettings.ambientMode,
+                ambientLight = RenderSettings.ambientLight,
+                ambientProbe = RenderSettings.ambientProbe,
+            };
+        }
+
+        public void Apply()
+        {
+            if (sun)
+            {
+                sun.color = color;
+                sun.intensity = intensity;
+                sun.transform.rotation = rotation;
+            }
+            RenderSettings.ambientMode = ambientMode;
+            RenderSettings.ambientLight = ambientLight;
+            // Flat로 바꾸면 스카이박스에서 구운 환경광이 덮이므로 따로 되돌린다
+            RenderSettings.ambientProbe = ambientProbe;
+        }
     }
 
     [Tooltip("공간과 배치 오브젝트 목록 에셋. id가 비거나 겹치는 항목, 프리팹이 빈 오브젝트는 목록에서 빠진다")]
@@ -223,17 +251,7 @@ public class SpaceManager : SingletonMonoBehaviour<SpaceManager>
 
         if (!lightingApplied)
         {
-            Light sun = RenderSettings.sun;
-            sceneLighting = new SceneLighting
-            {
-                sun = sun,
-                color = sun ? sun.color : default,
-                intensity = sun ? sun.intensity : 0f,
-                rotation = sun ? sun.transform.rotation : Quaternion.identity,
-                ambientMode = RenderSettings.ambientMode,
-                ambientLight = RenderSettings.ambientLight,
-                ambientProbe = RenderSettings.ambientProbe,
-            };
+            sceneLighting = SceneLighting.Read(RenderSettings.sun);
             lightingApplied = true;
         }
 
@@ -255,16 +273,27 @@ public class SpaceManager : SingletonMonoBehaviour<SpaceManager>
         if (!lightingApplied)
             return;
         lightingApplied = false;
-        if (sceneLighting.sun)
+        sceneLighting.Apply();
+    }
+
+    // 명세 16 ph14: 공간 조명을 쓰기 전 조명으로 그리고 바로 되돌린다
+    public static void RenderWithSceneLighting(Camera camera)
+    {
+        if (!Instance || !Instance.lightingApplied)
         {
-            sceneLighting.sun.color = sceneLighting.color;
-            sceneLighting.sun.intensity = sceneLighting.intensity;
-            sceneLighting.sun.transform.rotation = sceneLighting.rotation;
+            camera.Render();
+            return;
         }
-        RenderSettings.ambientMode = sceneLighting.ambientMode;
-        RenderSettings.ambientLight = sceneLighting.ambientLight;
-        // Flat로 바꾸면 스카이박스에서 구운 환경광이 덮이므로 따로 되돌린다
-        RenderSettings.ambientProbe = sceneLighting.ambientProbe;
+        SceneLighting spaceLighting = SceneLighting.Read(Instance.sceneLighting.sun);
+        try
+        {
+            Instance.sceneLighting.Apply();
+            camera.Render();
+        }
+        finally
+        {
+            spaceLighting.Apply();
+        }
     }
 
     // 저장값이 없으면 0, 형식이 틀리면 그 공간 값만 버리고 warn(s15)

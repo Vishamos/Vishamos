@@ -42,6 +42,11 @@ public class WeaponSockets : MonoBehaviour
         return hand == WeaponData.EWeaponHand.left ? leftHeld : rightHeld;
     }
 
+    public WeaponData GetData(WeaponData.EWeaponHand hand)
+    {
+        return hand == WeaponData.EWeaponHand.left ? leftData : rightData;
+    }
+
     // 그 손에 든 무기의 기능 컴포넌트(명세 10 w41). 없으면 null
     public WeaponFunctions GetFunctions(WeaponData.EWeaponHand hand)
     {

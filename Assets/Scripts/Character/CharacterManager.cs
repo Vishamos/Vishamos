@@ -34,6 +34,7 @@ public class CharacterManager : SingletonMonoBehaviour<CharacterManager>
     private CharacterColor currentColor;
     private EyeTextureSet currentEye;
     private bool socketWarned;
+    private CharacterPhoto photo;
 
     public static int CurrentWeapon => Instance ? Instance.currentWeapon : 0;
     public static string CurrentPoseState => Instance ? Instance.PoseState : null;
@@ -42,9 +43,23 @@ public class CharacterManager : SingletonMonoBehaviour<CharacterManager>
     public static EyeTextureSet CurrentEye => Instance ? Instance.currentEye : null;
     public static bool HasCharacter => Instance && Instance.currentObject;
     public static GameObject CurrentObject => Instance ? Instance.currentObject : null;
+    public static CharacterPreset CurrentPreset => Instance ? Instance.currentPreset : null;
+    public static CharacterPreset.Outfit CurrentOutfit => Instance ? Instance.currentOutfit : null;
+
+    // 명세 16. 인스펙터 값을 바꿔 두려고 미리 붙였으면 그것을 쓴다
+    public static CharacterPhoto Photo
+    {
+        get
+        {
+            if (Instance && !Instance.photo && !Instance.TryGetComponent(out Instance.photo))
+                Instance.photo = Instance.gameObject.AddComponent<CharacterPhoto>();
+            return Instance ? Instance.photo : null;
+        }
+    }
 
     protected override void OnStart()
     {
+        _ = Photo; // 명세 16 ph20: 컨텍스트 메뉴를 쓸 수 있게 시작할 때 붙인다
         rootLocked = FileIOManager.SavedRootLocked ?? true;
         game = FileIOManager.LastGame;
         if (currentObject)

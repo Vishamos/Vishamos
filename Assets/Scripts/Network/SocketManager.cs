@@ -513,6 +513,7 @@ public class SocketManager : SingletonMonoBehaviour<SocketManager>
     public const int FrontObjectsSetConfigOrder = 16; // 14 v5: 전면부는 공간과 관계없어 뒤에 둔다
     public const int FrontObjectAddConfigOrder = 17;
     public const int FrontObjectsConfigOrder = 18;
+    public const int CharacterPhotoConfigOrder = 19;
 
     // 처리 중인 config.set의 data. 처리기가 같은 메시지의 다른 키를 볼 때 쓴다(character·motion, weapon·sub_weapon). 처리 밖에서는 null
     public static JObject CurrentConfigSet { get; private set; }

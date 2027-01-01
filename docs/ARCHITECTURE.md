@@ -24,6 +24,7 @@
 - 몸 적용(02): `HumanoidCharacter`가 순서를 맡고 `HumanoidBody`(팔·척추·손), `HumanoidHead`, `HumanoidRoot`, `HumanoidAway`(자리비움)를 부른다. 보조: `BodyColliderShape`, `HandTrack`, `TrackedBone`, `LostFade`
 - 얼굴·눈(04): `FaceExpression`·`FaceExpressionProfile`(에셋), `FaceLostFade`, `EyeGaze` → `EyeGazeDriver`(`EyeGazeUvDriver`), `EyeChanger`(사용자 제작, 고치지 않음)
 - 색(11): `CharacterColor`, `EyeTextureSet`
+- 촬영(16): `CharacterPhoto`(`character_photo` 키, 프레임 나누기, 촬영 카메라. `CharacterManager`가 자기 오브젝트에 붙임) → `CharacterPhotoPose`(방송 캐릭터의 한 순간 기억) → `CharacterPhotoModel`(그리기만 남긴 촬영용 캐릭터) → `CharacterPhotoStore`(투명 PNG 저장)
 - 게임 입력 동작(06): `GameInputKeys`(`action_keys`·`set_keys`·`move_keys`·`states` 형식과 JSON 해석), `GameInputMotion`(그 목록을 Animator에 적용)
 - 손 모양(13): `HandGesture`(눌림·뗌을 무기로 보냄. `fist`·`point`는 `ShapeTaker`가 먼저 가져갈 수 있음)
 - 무기(10): `WeaponData`(에셋), `WeaponSockets`(손에 붙이기), `WeaponGrip`(받치는 손), `WeaponFunctionInput` → `WeaponFunctions` → `WeaponFunction` 구현(`WeaponChargeEffect`·`WeaponChargeBurst`·`WeaponChargeBeam`·`WeaponLaser`(누르는 동안 레이저)·`WeaponSummon`·`WeaponLightning`), `WeaponBeam`(빔 두 무기가 함께 쓰는 검지 계산과 시작·끝점을 알리는 `Fired` 이벤트), `WorldUpright`
