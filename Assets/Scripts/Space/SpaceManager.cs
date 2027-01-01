@@ -70,11 +70,19 @@ public class SpaceManager : SingletonMonoBehaviour<SpaceManager>
     [Tooltip("전면부 오브젝트를 두는 카메라 앞 거리(m). 카메라 near보다 0.1m 넘게 크게 둔다(명세 14 v7)")]
     [SerializeField] private float frontDistance = 0.5f;
 
+    [Tooltip("컨트롤러로 캐릭터 위치·회전을 조정할 때 따라가는 시간(초). 크면 부드럽고 늦다. 0이면 바로 옮긴다")]
+    [SerializeField] [Min(0f)] private float poseSmoothTime = 0.15f;
+
     private SpaceCatalog.Entry[] presets = new SpaceCatalog.Entry[0];
     private SpaceCatalog.Entry[] objectPresets = new SpaceCatalog.Entry[0];
     private bool initialized;
     private int current = -1;
-    private Pose currentPose;
+    private Pose currentPose; // 저장·답에 쓰는 목표 값
+    private Pose shownPose;   // 화면에 적용한 값(s8b)
+    private Vector3 poseVelocity;
+    private float yawVelocity;
+    private bool poseMoving;
+    private int spaceKeyFrame = -1;
     private GameObject currentInstance;
     private SpaceFaceSet faces;
     private SpaceObjectSet objects;
@@ -154,9 +162,37 @@ public class SpaceManager : SingletonMonoBehaviour<SpaceManager>
         Activate(index);
     }
 
+    private void Update()
+    {
+        if (poseMoving)
+            MovePose();
+    }
+
     private void LateUpdate()
     {
         frontObjects?.Refresh();
+    }
+
+    // 명세 09 s8b
+    private void MovePose()
+    {
+        var target = new Vector3(currentPose.x, currentPose.y, currentPose.z);
+        Vector3 position = Vector3.SmoothDamp(new Vector3(shownPose.x, shownPose.y, shownPose.z), target, ref poseVelocity, poseSmoothTime);
+        float yaw = Mathf.SmoothDampAngle(shownPose.yaw, currentPose.yaw, ref yawVelocity, poseSmoothTime);
+        if ((position - target).sqrMagnitude < 1e-8f && Mathf.Abs(Mathf.DeltaAngle(yaw, currentPose.yaw)) < 0.01f
+            && poseVelocity.sqrMagnitude < 1e-6f && Mathf.Abs(yawVelocity) < 0.1f)
+            SnapPose();
+        else
+            shownPose = new Pose { x = position.x, y = position.y, z = position.z, yaw = yaw };
+        CharacterManager.PlaceCurrent();
+    }
+
+    private void SnapPose()
+    {
+        shownPose = currentPose;
+        poseVelocity = Vector3.zero;
+        yawVelocity = 0f;
+        poseMoving = false;
     }
 
     // 방송 카메라가 SpaceManager의 LateUpdate 뒤에 화각을 바꿨을 때(17 k14b)
@@ -244,6 +280,7 @@ public class SpaceManager : SingletonMonoBehaviour<SpaceManager>
         }
         ApplyLighting(preset.Id);
         currentPose = LoadPose(preset.Id);
+        SnapPose();
     }
 
     // 명세 09 s17·s17a
@@ -359,7 +396,7 @@ public class SpaceManager : SingletonMonoBehaviour<SpaceManager>
         Transform point = Instance.CurrentPoint();
         if (!point)
             return false;
-        Pose p = Instance.currentPose;
+        Pose p = Instance.shownPose;
         position = point.position + point.rotation * new Vector3(p.x, p.y, p.z);
         rotation = point.rotation * Quaternion.Euler(0f, p.yaw, 0f);
         return true;
@@ -402,6 +439,13 @@ public class SpaceManager : SingletonMonoBehaviour<SpaceManager>
             return false;
         currentPose = pose;
         FileIOManager.SetSpacePose(presets[current].Id, pose.ToJson());
+        // 공간 프리셋 적용은 space와 space_pose가 한 config.set에 온다(공간이 그대로여도 바로 옮긴다)
+        if (poseSmoothTime > 0f && spaceKeyFrame != Time.frameCount)
+        {
+            poseMoving = true;
+            return true;
+        }
+        SnapPose();
         CharacterManager.PlaceCurrent();
         return true;
     }
@@ -551,6 +595,7 @@ public class SpaceManager : SingletonMonoBehaviour<SpaceManager>
         {
             if (!Instance)
                 return CharacterManager.NoManager(nameof(SpaceManager), "space");
+            Instance.spaceKeyFrame = Time.frameCount;
             string id = SocketManager.AsString(value);
             if (id == null || !Instance.TrySwitch(id, out bool changed))
                 return SocketManager.EConfigResult.Invalid;
