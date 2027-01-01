@@ -28,7 +28,7 @@
 - 촬영(16): `CharacterPhoto`(`character_photo` 키, 프레임 나누기, 촬영 카메라. `CharacterManager`가 자기 오브젝트에 붙임) → `CharacterPhotoPose`(방송 캐릭터의 한 순간 기억) → `CharacterPhotoModel`(그리기만 남긴 촬영용 캐릭터) → `CharacterPhotoStore`(투명 PNG 저장)
 - 게임 입력 동작(06): `GameInputKeys`(`action_keys`·`set_keys`·`move_keys`·`states` 형식과 JSON 해석), `GameInputMotion`(그 목록을 Animator에 적용)
 - 손 모양(13): `HandGesture`(눌림·뗌을 무기로 보냄. `fist`·`point`는 `ShapeTaker`가 먼저 가져갈 수 있음)
-- 무기(10): `WeaponData`(에셋), `WeaponSockets`(손에 붙이기), `WeaponGrip`(받치는 손), `WeaponFunctionInput` → `WeaponFunctions` → `WeaponFunction` 구현(`WeaponChargeEffect`·`WeaponChargeBurst`·`WeaponChargeBeam`·`WeaponLaser`(누르는 동안 레이저)·`WeaponSummon`·`WeaponLightning`), `WeaponBeam`(빔 두 무기가 함께 쓰는 검지 계산과 시작·끝점을 알리는 `Fired` 이벤트), `WorldUpright`
+- 무기(10): `WeaponData`(에셋), `WeaponSockets`(손에 붙이기), `WeaponGrip`(받치는 손), `WeaponFunctionInput` → `WeaponFunctions` → `WeaponFunction` 구현(`WeaponChargeEffect`·`WeaponChargeBurst`·`WeaponChargeBeam`·`WeaponLaser`(누르는 동안 레이저)·`WeaponSummon`·`WeaponLightning`), `WeaponBeam`(빔 두 무기가 함께 쓰는 검지 계산과 시작·끝점을 알리는 `Fired` 이벤트), `WorldUpright`, `BonePhysicsAnchor`(매달린 본 피직스의 기준점, 순간이동 처리 12 p8)
 - 테스트용: `MainCharacter`(Body 점 기즈모, 지금 안 쓰지만 그대로 둠. 2026-12-08 사용자), `SimpleCharacter`(2D 마이크 입. 립싱크 Char-2 전까지 그대로 둠. 2026-12-08 사용자)
 
 ### 공간 (`Space/`, 명세 09)

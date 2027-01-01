@@ -81,6 +81,25 @@ MonoBehaviour:
     - name: Santa
       material: {fileID: 2100000, guid: 1d383015ef2b98846a353f958bfc4a81, type: 2}
       slot: 1
+  - id: Hanbok
+    clothes: {fileID: 8260485458711669843, guid: bb91dd0a127ad6241a58a88a4f1651d7, type: 3}
+    hideMask: {fileID: 2800000, guid: 185ebeee0bd680746a0e3cead55e7845, type: 3}
+    colors:
+    - name: Body
+      material: {fileID: 2100000, guid: aded5fffa7e930041a8b9fcb3d34be52, type: 2}
+      slot: 0
+    - name: Vest
+      material: {fileID: 2100000, guid: 1fba4eb872b8cf845af455fcab4cc797, type: 2}
+      slot: 0
+    - name: Pants
+      material: {fileID: 2100000, guid: 1fba4eb872b8cf845af455fcab4cc797, type: 2}
+      slot: 1
+    - name: Sleeve
+      material: {fileID: 2100000, guid: 1fba4eb872b8cf845af455fcab4cc797, type: 2}
+      slot: 2
+    - name: Ribbon
+      material: {fileID: 2100000, guid: 1fba4eb872b8cf845af455fcab4cc797, type: 2}
+      slot: 3
   weapons:
   - {fileID: 11400000, guid: 0bd2c13fdd8271f499f6c2b4bc6b048e, type: 2}
   - {fileID: 11400000, guid: ddb35dd39f5be5b469d2e5c9acb2aa9f, type: 2}
@@ -122,6 +141,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 5c5f7d93d376dac46bc79da9022a9d60, type: 2}
   - {fileID: 11400000, guid: 18119046c3e94bf45b92ef28ff8a2443, type: 2}
   - {fileID: 11400000, guid: 3c3cac967f11a32409896103bf21fa50, type: 2}
+  - {fileID: 11400000, guid: 0cf9767dfc00e584ab2009ce0683524e, type: 2}
   trackingMotion: {fileID: 11400000, guid: 4f6d4e017d20bf3419c236759de325cb, type: 2}
   animatorMotion: {fileID: 11400000, guid: 7be47ff2541a3dd4fb1fd78129c15ff0, type: 2}
   eyes:
@@ -5149,6 +5169,173 @@ MonoBehaviour:
     - layer: Upper
       state: Twin_Spin
   - names: []
+  - names:
+    - layer: Base Layer
+      state: Idle
+    - layer: Pose
+      state: Empty
+    - layer: Pose
+      state: Crouch
+    - layer: Action
+      state: Empty
+    - layer: Action
+      state: Dismiss
+    - layer: Action
+      state: Dance
+    - layer: Action
+      state: Dance_Loop
+    - layer: Action
+      state: Jump
+    - layer: Action
+      state: Blade_Lunge
+    - layer: Action
+      state: Blade_Spin
+    - layer: Action
+      state: Dodge_Left
+    - layer: Action
+      state: Dodge_Right
+    - layer: Action
+      state: Dodge_Back
+    - layer: Action
+      state: Hit_Heavy
+    - layer: Action
+      state: Down
+    - layer: Action
+      state: GetUp
+    - layer: Action
+      state: Victory
+    - layer: Action
+      state: Fist_Palm
+    - layer: Action
+      state: Fist_Kick
+    - layer: Action
+      state: Fist_SpinKick
+    - layer: Action
+      state: Glaive_Sweep
+    - layer: Action
+      state: Glaive_Leap
+    - layer: Action
+      state: Great_Slam
+    - layer: Action
+      state: Great_Spin
+    - layer: Action
+      state: Gun_Charge
+    - layer: Action
+      state: Hammer_Slam
+    - layer: Action
+      state: Hammer_Whirl
+    - layer: Action
+      state: Hammer_Charge
+    - layer: Action
+      state: Staff_Slam
+    - layer: Action
+      state: Staff_Meteor
+    - layer: Action
+      state: Smith_Forge
+    - layer: Action
+      state: Smith_Strike
+    - layer: Action
+      state: Smith_Smash
+    - layer: Action
+      state: Smith_Summon
+    - layer: UpperPose
+      state: Empty
+    - layer: UpperPose
+      state: HandHold
+    - layer: UpperPose
+      state: OrbHold
+    - layer: UpperPose
+      state: Blade_Guard
+    - layer: UpperPose
+      state: Shield_Guard
+    - layer: UpperPose
+      state: Fist_Guard
+    - layer: UpperPose
+      state: Glaive_Guard
+    - layer: UpperPose
+      state: Great_Guard
+    - layer: UpperPose
+      state: Gun_Aim
+    - layer: UpperPose
+      state: Gun_DualAim
+    - layer: UpperPose
+      state: Hammer_Guard
+    - layer: UpperPose
+      state: Staff_Guard
+    - layer: UpperPose
+      state: Smith_Guard
+    - layer: UpperPose
+      state: Twin_Guard
+    - layer: Upper
+      state: Empty
+    - layer: Upper
+      state: HandWork
+    - layer: Upper
+      state: Reach
+    - layer: Upper
+      state: Throw
+    - layer: Upper
+      state: Slash
+    - layer: Upper
+      state: SlashFast
+    - layer: Upper
+      state: SlashDown
+    - layer: Upper
+      state: SlashUp
+    - layer: Upper
+      state: SlashUpBack
+    - layer: Upper
+      state: SlashSide
+    - layer: Upper
+      state: SlashSideBack
+    - layer: Upper
+      state: Thrust
+    - layer: Upper
+      state: Blade_Cross
+    - layer: Upper
+      state: Blade_Flurry
+    - layer: Upper
+      state: Hit_Light
+    - layer: Upper
+      state: Shield_Block
+    - layer: Upper
+      state: Shield_Bash
+    - layer: Upper
+      state: Fist_Jab
+    - layer: Upper
+      state: Fist_Cross
+    - layer: Upper
+      state: Fist_Upper
+    - layer: Upper
+      state: Fist_Rush
+    - layer: Upper
+      state: Glaive_Thrust
+    - layer: Upper
+      state: Glaive_Flurry
+    - layer: Upper
+      state: Great_Slash
+    - layer: Upper
+      state: Great_Rise
+    - layer: Upper
+      state: Great_Block
+    - layer: Upper
+      state: Gun_Fire
+    - layer: Upper
+      state: Gun_DualFire
+    - layer: Upper
+      state: Gun_Reload
+    - layer: Upper
+      state: Hammer_Swing
+    - layer: Upper
+      state: Staff_Cast
+    - layer: Upper
+      state: Staff_Channel
+    - layer: Upper
+      state: Smith_Inspect
+    - layer: Upper
+      state: Smith_Swing
+    - layer: Upper
+      state: Twin_Spin
   - names:
     - layer: Base Layer
       state: Idle
