@@ -263,8 +263,8 @@ public class BroadcastCamera : MonoBehaviour
             instance.snapRequested = true;
     }
 
-    // k13: 카메라를 full 구도에 둔 채로 계산하고 같은 프레임에 되돌린다(그리는 중이 아니라 화면에는 안 보인다)
-    public static bool RunInFullView(Func<bool> action)
+    // k13, 명세 16 ph15: 카메라를 full 구도에 둔 채로 계산하고 같은 프레임에 되돌린다(그리는 중이 아니라 화면에는 안 보인다)
+    public static T RunInFullView<T>(Func<T> action)
     {
         if (!instance)
             return action();

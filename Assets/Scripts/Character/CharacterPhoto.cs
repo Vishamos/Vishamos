@@ -140,7 +140,7 @@ public class CharacterPhoto : MonoBehaviour
         }
         else
             outfits.Add(CharacterManager.CurrentOutfit);
-        pose = new CharacterPhotoPose(CharacterManager.CurrentObject, preset, CharacterManager.CurrentOutfit, Camera.main);
+        pose = BroadcastCamera.RunInFullView(() => new CharacterPhotoPose(CharacterManager.CurrentObject, preset, CharacterManager.CurrentOutfit, Camera.main));
     }
 
     private void Shoot()
